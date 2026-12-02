@@ -501,50 +501,64 @@
 
     async receive (envelope) {
       const { sealedHeader, encrypted } = envelope
-      const h = await C.unsealHeader(this.ik.privateKey, sealedHeader)
+      let h
+      try {
+        h = await C.unsealHeader(this.ik.privateKey, sealedHeader)
+      } catch (e) {
+        throw new Error(
+          'Header unseal failed (sender used outdated Identity Key)'
+        )
+      }
       const sender = h.from
 
-      if (!this.sess[sender]) {
-        if (!h.x3dh)
-          throw new Error(
-            'Received message without X3DH handshake for unknown session'
-          )
-        await this.x3dhIn(sender, h.x3dh, h.ratchetPub)
-      }
+      try {
+        if (!this.sess[sender]) {
+          if (!h.x3dh) {
+            throw new Error('Missing X3DH handshake for unknown/reset session')
+          }
+          await this.x3dhIn(sender, h.x3dh, h.ratchetPub)
+        }
 
-      const s = this.sess[sender]
-      s.x3dh = null
+        const s = this.sess[sender]
+        s.x3dh = null
 
-      if ((s.DHr ? await C.expPub(s.DHr) : null) !== h.ratchetPub) {
-        s.DHr = await C.impDHPub(h.ratchetPub)
-        const d = await C.kdfRK(s.RK, await C.dh(s.DHs.privateKey, s.DHr))
-        s.RK = d.rk
-        s.CKr = d.ck
-        s.CKs = null
-        s.Nr = 0
-        this.log(`Ratchet: DH Recv Step <- RK:${fp(s.RK)}`, 70)
-      }
+        if ((s.DHr ? await C.expPub(s.DHr) : null) !== h.ratchetPub) {
+          s.DHr = await C.impDHPub(h.ratchetPub)
+          const d = await C.kdfRK(s.RK, await C.dh(s.DHs.privateKey, s.DHr))
+          s.RK = d.rk
+          s.CKr = d.ck
+          s.CKs = null
+          s.Nr = 0
+          this.log(`Ratchet: DH Recv Step <- RK:${fp(s.RK)}`, 70)
+        }
 
-      const { mk, ck } = await C.kdfCK(s.CKr)
-      s.CKr = ck
-      s.Nr++
+        const { mk, ck } = await C.kdfCK(s.CKr)
+        s.CKr = ck
+        s.Nr++
 
-      const pt = await C.dec(mk, encrypted.iv, encrypted.ct, h.ratchetPub)
-      if (pt.from !== sender)
-        throw new Error('Sealed sender spoofing detected!')
+        const pt = await C.dec(mk, encrypted.iv, encrypted.ct, h.ratchetPub)
+        if (pt.from !== sender)
+          throw new Error('Sealed sender spoofing detected!')
 
-      await this.save()
-      this.log(
-        `Unsealed & decrypted Msg #${h.n} from ${sender} (MK:${fp(mk)})`,
-        100
-      )
+        await this.save()
+        this.log(
+          `Unsealed & decrypted Msg #${h.n} from ${sender} (MK:${fp(mk)})`,
+          100
+        )
 
-      return {
-        from: sender,
-        text: pt.text,
-        img: pt.img,
-        ts: pt.ts,
-        meta: `MK:${fp(mk)} | RK:${fp(s.RK)} | Msg#${h.n}`
+        return {
+          from: sender,
+          text: pt.text,
+          img: pt.img,
+          ts: pt.ts,
+          meta: `MK:${fp(mk)} | RK:${fp(s.RK)} | Msg#${h.n}`
+        }
+      } catch (err) {
+        if (this.sess[sender]) {
+          delete this.sess[sender]
+          await this.save()
+        }
+        throw err
       }
     }
 

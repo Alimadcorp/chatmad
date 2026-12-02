@@ -5,11 +5,15 @@ const path = require('path')
 class SignalServer {
   constructor (storage) {
     this.storage = storage
+    this.kvUrl =
+      process.env.STORAGE_KV_REST_API_URL || process.env.KV_REST_API_URL
+    this.kvToken =
+      process.env.STORAGE_KV_REST_API_TOKEN || process.env.KV_REST_API_TOKEN
+
     if (this.storage == null) {
-      this.usersFile = 'users'
-      this.messagesFile = 'messages'
-      this.users = {}
-      this.messages = []
+      this.usersFile = 'signal:users'
+      this.messagesFile = 'signal:messages'
+      this.mem = { 'signal:users': {}, 'signal:messages': [] }
     } else {
       this.usersFile = path.join(storage, 'users.json')
       this.messagesFile = path.join(storage, 'messages.json')
@@ -20,45 +24,67 @@ class SignalServer {
     }
   }
 
-  readJson (filePath) {
-    if (!filePath.endsWith('.json')) {
-      return this[filePath]
+  async readJson (keyOrPath) {
+    if (!keyOrPath.endsWith('.json')) {
+      if (this.kvUrl && this.kvToken) {
+        const res = await fetch(
+          `${this.kvUrl}/get/${encodeURIComponent(keyOrPath)}`,
+          {
+            headers: { Authorization: `Bearer ${this.kvToken}` }
+          }
+        )
+        const data = await res.json()
+        if (!data.result) return keyOrPath.endsWith('users') ? {} : []
+        return JSON.parse(data.result)
+      }
+      return this.mem[keyOrPath]
     }
-    return JSON.parse(fs.readFileSync(filePath, 'utf8'))
+    return JSON.parse(fs.readFileSync(keyOrPath, 'utf8'))
   }
 
-  writeJson (filePath, data) {
-    if (!filePath.endsWith('.json')) {
-      this[filePath] = data
+  async writeJson (keyOrPath, data) {
+    if (!keyOrPath.endsWith('.json')) {
+      if (this.kvUrl && this.kvToken) {
+        await fetch(`${this.kvUrl}/set/${encodeURIComponent(keyOrPath)}`, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${this.kvToken}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(JSON.stringify(data))
+        })
+        return
+      }
+      this.mem[keyOrPath] = data
       return
     }
-    fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf8')
+    fs.writeFileSync(keyOrPath, JSON.stringify(data, null, 2), 'utf8')
   }
 
-  registerUser (username, bundle) {
-    const users = this.readJson(this.usersFile)
+  async registerUser (username, bundle) {
+    const users = await this.readJson(this.usersFile)
     const existing = users[username]
     if (existing && existing.identityKey === bundle.identityKey) {
       existing.signedPreKey = bundle.signedPreKey
-      if (existing.oneTimePreKeys.length === 0) {
+      if (!existing.oneTimePreKeys || existing.oneTimePreKeys.length === 0) {
         existing.oneTimePreKeys = bundle.oneTimePreKeys
       }
     } else {
       users[username] = bundle
     }
-    this.writeJson(this.usersFile, users)
+    await this.writeJson(this.usersFile, users)
   }
 
-  replenishOPKs (username, newOpks) {
-    const users = this.readJson(this.usersFile)
+  async replenishOPKs (username, newOpks) {
+    const users = await this.readJson(this.usersFile)
     if (!users[username]) return false
     users[username].oneTimePreKeys.push(...newOpks)
-    this.writeJson(this.usersFile, users)
+    await this.writeJson(this.usersFile, users)
     return true
   }
 
-  getPreKeyBundle (username) {
-    const users = this.readJson(this.usersFile)
+  async getPreKeyBundle (username) {
+    const users = await this.readJson(this.usersFile)
     const user = users[username]
     if (!user) return { error: 'User not found', code: 404 }
     if (!user.oneTimePreKeys || user.oneTimePreKeys.length === 0) {
@@ -70,7 +96,7 @@ class SignalServer {
     }
 
     const opk = user.oneTimePreKeys.shift()
-    this.writeJson(this.usersFile, users)
+    await this.writeJson(this.usersFile, users)
 
     return {
       bundle: {
@@ -82,24 +108,26 @@ class SignalServer {
     }
   }
 
-  enqueueMessage (to, payload) {
-    const users = this.readJson(this.usersFile)
+  async enqueueMessage (to, payload) {
+    const users = await this.readJson(this.usersFile)
     if (!users[to]) return false
-    const messages = this.readJson(this.messagesFile)
+    const messages = await this.readJson(this.messagesFile)
     messages.push({
       id: Date.now() + '-' + Math.random().toString(36).slice(2, 9),
       to,
       payload
     })
-    this.writeJson(this.messagesFile, messages)
+    await this.writeJson(this.messagesFile, messages)
     return true
   }
 
-  dequeueMessages (username) {
-    const messages = this.readJson(this.messagesFile)
+  async dequeueMessages (username) {
+    const messages = await this.readJson(this.messagesFile)
     const forUser = messages.filter(m => m.to === username)
-    const remaining = messages.filter(m => m.to !== username)
-    this.writeJson(this.messagesFile, remaining)
+    if (forUser.length > 0) {
+      const remaining = messages.filter(m => m.to !== username)
+      await this.writeJson(this.messagesFile, remaining)
+    }
     return forUser
   }
 }
@@ -107,44 +135,70 @@ class SignalServer {
 const app = express()
 app.use(express.json({ limit: '25mb' }))
 app.use(express.static(path.join(__dirname, 'public')))
+app.get('/', (req, res) =>
+  res.sendFile(path.join(__dirname, 'public', 'client.html'))
+)
 
 const server = new SignalServer(
   process.env.VERCEL ? null : path.join(__dirname, 'storage')
 )
 
-app.post('/api/register', (req, res) => {
-  const { username, bundle } = req.body
-  if (!username || !bundle)
-    return res.status(400).json({ error: 'Invalid payload' })
-  server.registerUser(username, bundle)
-  res.json({ ok: true })
+app.post('/api/register', async (req, res) => {
+  try {
+    const { username, bundle } = req.body
+    if (!username || !bundle)
+      return res.status(400).json({ error: 'Invalid payload' })
+    await server.registerUser(username, bundle)
+    res.json({ ok: true })
+  } catch (err) {
+    res.status(500).json({ error: err.message })
+  }
 })
 
-app.post('/api/opks', (req, res) => {
-  const { username, opks } = req.body
-  if (!username || !Array.isArray(opks))
-    return res.status(400).json({ error: 'Invalid payload' })
-  if (!server.replenishOPKs(username, opks))
-    return res.status(404).json({ error: 'User not found' })
-  res.json({ ok: true })
+app.post('/api/opks', async (req, res) => {
+  try {
+    const { username, opks } = req.body
+    if (!username || !Array.isArray(opks))
+      return res.status(400).json({ error: 'Invalid payload' })
+    if (!(await server.replenishOPKs(username, opks)))
+      return res.status(404).json({ error: 'User not found' })
+    res.json({ ok: true })
+  } catch (err) {
+    res.status(500).json({ error: err.message })
+  }
 })
 
-app.get('/api/bundle/:username', (req, res) => {
-  const result = server.getPreKeyBundle(req.params.username)
-  if (result.error) return res.status(result.code).json({ error: result.error })
-  res.json(result.bundle)
+app.get('/api/bundle/:username', async (req, res) => {
+  try {
+    const result = await server.getPreKeyBundle(req.params.username)
+    if (result.error)
+      return res.status(result.code).json({ error: result.error })
+    res.json(result.bundle)
+  } catch (err) {
+    res.status(500).json({ error: err.message })
+  }
 })
 
-app.post('/api/send', (req, res) => {
-  const { to, payload } = req.body
-  if (!to || !payload) return res.status(400).json({ error: 'Invalid payload' })
-  if (!server.enqueueMessage(to, payload))
-    return res.status(404).json({ error: 'Recipient not found' })
-  res.json({ ok: true })
+app.post('/api/send', async (req, res) => {
+  try {
+    const { to, payload } = req.body
+    if (!to || !payload)
+      return res.status(400).json({ error: 'Invalid payload' })
+    if (!(await server.enqueueMessage(to, payload)))
+      return res.status(404).json({ error: 'Recipient not found' })
+    res.json({ ok: true })
+  } catch (err) {
+    res.status(500).json({ error: err.message })
+  }
 })
 
-app.get('/api/messages/:username', (req, res) => {
-  res.json(server.dequeueMessages(req.params.username))
+app.get('/api/messages/:username', async (req, res) => {
+  try {
+    const r = await server.dequeueMessages(req.params.username)
+    res.json(r)
+  } catch (err) {
+    res.status(500).json({ error: err.message })
+  }
 })
 
 if (!process.env.VERCEL) {
