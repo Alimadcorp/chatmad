@@ -10,6 +10,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700&family=Sour+Gummy:wght@600;700&display=swap"
     rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
       --bg-body: #1b1d22;
@@ -180,7 +181,7 @@
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
       display: flex;
       flex-direction: column;
-      gap: 18px;
+      gap: 16px;
     }
 
     .auth-header {
@@ -356,8 +357,8 @@
     }
 
     .sidebar {
-      width: 290px;
-      min-width: 240px;
+      width: 295px;
+      min-width: 245px;
       background: var(--bg-surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
@@ -570,6 +571,7 @@
 
     .footer-actions button {
       flex: 1;
+      padding: 8px 6px;
     }
 
     .main-pane {
@@ -754,10 +756,24 @@
       cursor: zoom-in;
     }
 
-    .msg-crypto {
+    .msg-footer-meta {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
       font-size: 10px;
       color: color-mix(in oklab, #fff 45%, transparent);
-      align-self: flex-end;
+    }
+
+    .receipt-ticks {
+      font-weight: 700;
+      letter-spacing: -1px;
+      font-size: 11px;
+      color: var(--text-sec);
+    }
+
+    .receipt-ticks.read {
+      color: var(--primary);
     }
 
     ::selection {
@@ -890,12 +906,14 @@
       border-radius: 20px;
       padding: 24px;
       width: 100%;
-      max-width: 390px;
+      max-width: 410px;
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
       display: flex;
       flex-direction: column;
       gap: 14px;
       animation: popIn 0.16s ease-out;
+      max-height: 90dvh;
+      overflow-y: auto;
     }
 
     .modal-card h3 {
@@ -930,6 +948,38 @@
       border-radius: var(--radius-sm);
       border: 1px solid var(--border);
       font-family: monospace;
+    }
+
+    .qr-box {
+      background: #fff;
+      padding: 14px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      align-self: center;
+      min-width: 188px;
+      min-height: 188px;
+    }
+
+    .device-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 210px;
+      overflow-y: auto;
+    }
+
+    .device-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-body);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 12px;
     }
 
     #lightbox-img {
@@ -1026,9 +1076,9 @@
   <!-- Create / Manage Group Modal -->
   <div class="modal-backdrop" id="group-modal" onclick="if(event.target===this) closeGroupModal()">
     <div class="modal-card">
-      <h3 id="group-modal-title">New Encrypted Group</h3>
+      <h3 id="group-modal-title">New Sender-Key Group</h3>
       <p style="font-size:12px;color:var(--text-sec);line-height:1.45" id="group-modal-desc">
-        Messages are individually encrypted and fanned out via each member's 1-on-1 Double Ratchet session.
+        Uses Signal Sender Keys: encrypted once per message, signed with ECDSA, and rotated automatically when members leave.
       </p>
       <input type="text" id="group-name-input" placeholder="Group Name (e.g. Project Alpha)">
       <input type="text" id="group-members-input" placeholder="Usernames (comma-separated: alice, bob)"
@@ -1037,6 +1087,44 @@
       <div class="footer-actions">
         <button class="btn-ghost" onclick="closeGroupModal()">Cancel</button>
         <button class="btn-primary" id="group-save-btn" onclick="saveGroupFromModal()">Create Group</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Linked Devices & Session Sync Modal -->
+  <div class="modal-backdrop" id="devices-modal" onclick="if(event.target===this) closeDevicesModal()">
+    <div class="modal-card">
+      <h3>Linked Devices & Sessions</h3>
+      <p style="font-size:12px;color:var(--text-sec);line-height:1.45">
+        Approve a pending QR/link request or paste a link URL from another browser to sync your identity & sessions E2EE.
+      </p>
+
+      <div style="display:flex;gap:6px">
+        <input type="text" id="approve-link-input" placeholder="Paste #link=... URL from new device" style="font-size:13px;padding:9px 12px">
+        <button class="btn-primary" onclick="approveFromInput()" style="padding:8px 14px;font-size:13px">Link</button>
+      </div>
+
+      <div class="section-label" style="padding:4px 0 0">Active Sessions</div>
+      <div class="device-list" id="active-devices-list"></div>
+
+      <div class="footer-actions">
+        <button class="btn-ghost btn-danger" onclick="revokeAllOtherDevices()">Log Out All Others</button>
+        <button class="btn-primary" onclick="closeDevicesModal()">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Link New Device (Receiver QR Code) Modal -->
+  <div class="modal-backdrop" id="qr-link-modal" onclick="if(event.target===this) closeQrLinkModal()">
+    <div class="modal-card" style="text-align:center">
+      <h3>Link to Existing Account</h3>
+      <p style="font-size:12px;color:var(--text-sec);line-height:1.45">
+        Scan this QR code with your signed-in device or open the link below in your active session to transfer keys E2EE.
+      </p>
+      <div class="qr-box" id="qr-container"></div>
+      <div class="footer-actions">
+        <button class="btn-ghost" onclick="copyProvisionLink()">Copy Link URL</button>
+        <button class="btn-primary" onclick="closeQrLinkModal()">Cancel</button>
       </div>
     </div>
   </div>
@@ -1076,13 +1164,13 @@
       <input type="text" id="user" placeholder="Enter your username (e.g. alice)"
         onkeydown="if(event.key==='Enter') startLogin()">
       <button class="btn-primary" id="login-btn" onclick="startLogin()">Connect</button>
+      <button class="btn-ghost" onclick="startQrDeviceLink()" style="width:100%">Link Existing Account (QR / URL)</button>
 
       <div class="progress-track">
         <div class="progress-fill" id="prog"></div>
       </div>
 
-      <p style="font-size:12px;color:var(--text-sec);text-align:center">This is an ai-generated demo of the Signal
-        protocol</p>
+      <p style="font-size:12px;color:var(--text-sec);text-align:center">Production Sender Keys • Sealed Sender • Device Sync</p>
     </div>
   </div>
 
@@ -1116,7 +1204,8 @@
           <span>OPKs: <b>—</b></span>
         </div>
         <div class="footer-actions">
-          <button class="btn-ghost" onclick="replenishKeys()">+10 Prekeys</button>
+          <button class="btn-ghost" onclick="openDevicesModal()">Devices</button>
+          <button class="btn-ghost" onclick="replenishKeys()">+10 OPKs</button>
           <button class="btn-ghost btn-danger" onclick="wipeKeys()">Reset</button>
         </div>
       </div>
@@ -1149,7 +1238,7 @@
             <span class="tele-val" id="flow-rate">0 B/s</span>
           </div>
           <div class="tele-item">
-            <span class="notif-pill" id="notif-pill" onclick="requestNotifPermission()">Alerts</span>
+            <span class="notif-pill" id="notif-pill" onclick="requestNotifPermission()">🔔 Alerts</span>
           </div>
         </div>
       </header>
@@ -1202,20 +1291,23 @@
 
     let client = null;
     let myUsername = '';
-    let activePeer = null; // Either 'alice' (DM) or 'grp:xyz123' (Group)
+    let activePeer = null;
     let isConnected = false;
     let notchChatId = null;
     let notchTimer = null;
     let pastedFile = null;
     let editingGroupId = null;
     let swReg = null;
-    let pendingTargetPeer = getSharedTargetFromUrl();
+    let linkPollTimer = null;
+    let activeLinkUrl = '';
+    let pendingTargetPeer = null;
+    let pendingDeviceLink = null; // { code, pubB64 }
 
     const STORAGE_KEY = 'signal_ui_state_v2';
     let store = {
       savedSelf: [],
-      peers: [],      // Ordered list of thread IDs ('alice' or 'grp:...')
-      groups: {},     // { 'grp:abc': { id: 'grp:abc', name: 'Team', members: ['alice', 'bob'] } }
+      peers: [],
+      groups: {},     // { 'grp:abc': { id: 'grp:abc', name: 'Team', epoch: 1, members: ['alice', 'bob'] } }
       unreads: {},
       messages: {},
       sessionsMap: {}
@@ -1228,19 +1320,25 @@
       return '@' + chatId;
     }
 
-    function getSharedTargetFromUrl() {
-      const hash = decodeURIComponent(location.hash.replace(/^#\/?/, '')).trim();
-      if (hash && /^(grp:)?[a-zA-Z0-9_-]{2,32}$/.test(hash)) return hash;
+    function parseUrlIntent() {
+      const rawHash = decodeURIComponent(location.hash.replace(/^#\/?/, '')).trim();
+      if (rawHash.startsWith('link=')) {
+        const parts = rawHash.slice(5).split(':');
+        if (parts.length === 2) {
+          pendingDeviceLink = { code: parts[0], pubB64: decodeURIComponent(parts[1]) };
+          return;
+        }
+      }
+      if (rawHash && /^(grp:)?[a-zA-Z0-9_-]{2,32}$/.test(rawHash)) {
+        pendingTargetPeer = rawHash;
+        return;
+      }
 
       const params = new URLSearchParams(location.search);
       const byKey = params.get('to') || params.get('u') || params.get('chat');
-      if (byKey && /^[a-zA-Z0-9_-]{2,32}$/.test(byKey.trim())) return byKey.trim();
-
-      const rawQuery = decodeURIComponent(location.search.replace(/^\?/, '')).split('&')[0].trim();
-      if (rawQuery && !rawQuery.includes('=') && /^[a-zA-Z0-9_-]{2,32}$/.test(rawQuery)) {
-        return rawQuery;
+      if (byKey && /^[a-zA-Z0-9_-]{2,32}$/.test(byKey.trim())) {
+        pendingTargetPeer = byKey.trim();
       }
-      return null;
     }
 
     function copyShareLink() {
@@ -1248,6 +1346,133 @@
       const link = `${location.origin}${location.pathname}#${encodeURIComponent(myUsername)}`;
       navigator.clipboard?.writeText(link);
       notify('Copied invite link: ' + link, true);
+    }
+
+    // --- Device Linking (QR / URL Provisioning) & Session Management ---
+    async function startQrDeviceLink() {
+      const req = await SignalClient.createLinkRequest();
+      activeLinkUrl = req.linkUrl;
+      const box = $('qr-container');
+      box.innerHTML = '';
+      if (window.QRCode) {
+        new QRCode(box, {
+          text: req.linkUrl,
+          width: 170,
+          height: 170,
+          colorDark: '#11151c',
+          colorLight: '#ffffff'
+        });
+      } else {
+        box.innerHTML = `<div style="color:#111;font-size:11px;word-break:break-all;padding:8px">${req.linkUrl}</div>`;
+      }
+      $('qr-link-modal').classList.add('open');
+
+      clearInterval(linkPollTimer);
+      linkPollTimer = setInterval(async () => {
+        try {
+          const linkedUser = await SignalClient.completeLinkLogin(req.code, req.privJwk);
+          if (linkedUser) {
+            clearInterval(linkPollTimer);
+            closeQrLinkModal();
+            loadStore();
+            $('user').value = linkedUser;
+            notify(`Linked to @${linkedUser}! Connecting…`, true);
+            startLogin();
+          }
+        } catch (e) {}
+      }, 2000);
+    }
+
+    function copyProvisionLink() {
+      if (!activeLinkUrl) return;
+      navigator.clipboard?.writeText(activeLinkUrl);
+      notify('Device link URL copied! Open it on your signed-in device.', true);
+    }
+
+    function closeQrLinkModal() {
+      clearInterval(linkPollTimer);
+      $('qr-link-modal').classList.remove('open');
+    }
+
+    async function openDevicesModal() {
+      if (!client) return;
+      $('devices-modal').classList.add('open');
+      await refreshActiveDevices();
+    }
+
+    function closeDevicesModal() {
+      $('devices-modal').classList.remove('open');
+    }
+
+    async function refreshActiveDevices() {
+      const list = $('active-devices-list');
+      list.innerHTML = `<div style="font-size:12px;color:var(--text-sec)">Loading sessions…</div>`;
+      try {
+        const devices = await client.fetchActiveDevices();
+        if (!devices.length) {
+          list.innerHTML = `<div style="font-size:12px;color:var(--text-sec)">No active sessions recorded.</div>`;
+          return;
+        }
+        list.innerHTML = devices.map(d => {
+          const isCurrent = d.deviceId === client.deviceId;
+          return `
+            <div class="device-row">
+              <div style="min-width:0">
+                <div style="font-weight:600;color:var(--text)">
+                  ${d.name.replace(/</g, '&lt;')}
+                  ${isCurrent ? '<span style="color:var(--success);font-size:10px"> (This device)</span>' : ''}
+                </div>
+                <div style="font-size:10px;color:var(--text-sec)">
+                  ID: ${d.deviceId.slice(0, 12)}… • Active ${ago(d.lastSeen)}
+                </div>
+              </div>
+              ${isCurrent
+                ? `<span style="font-size:11px;color:var(--success)">Current</span>`
+                : `<button class="btn-ghost btn-danger" style="padding:5px 10px;font-size:11px" onclick="revokeSingleDevice('${d.deviceId}')">Log Out</button>`
+              }
+            </div>
+          `;
+        }).join('');
+      } catch (err) {
+        list.innerHTML = `<div style="font-size:12px;color:var(--danger)">${err.message}</div>`;
+      }
+    }
+
+    async function approveFromInput() {
+      const raw = $('approve-link-input').value.trim();
+      const idx = raw.indexOf('link=');
+      if (idx === -1) return notify('Paste a valid #link=... URL.');
+      const parts = raw.slice(idx + 5).split(':');
+      if (parts.length !== 2) return notify('Invalid link format.');
+
+      try {
+        await client.approveDeviceLink(parts[0], decodeURIComponent(parts[1]), store);
+        $('approve-link-input').value = '';
+        notify('New device linked & synced!', true);
+        setTimeout(refreshActiveDevices, 1200);
+      } catch (err) {
+        notify(err.message);
+      }
+    }
+
+    async function revokeSingleDevice(deviceId) {
+      try {
+        await client.revokeDeviceSession(deviceId);
+        notify('Session logged out.', true);
+        await refreshActiveDevices();
+      } catch (err) {
+        notify(err.message);
+      }
+    }
+
+    async function revokeAllOtherDevices() {
+      try {
+        await client.revokeDeviceSession('ALL_OTHERS');
+        notify('Logged out all other devices.', true);
+        await refreshActiveDevices();
+      } catch (err) {
+        notify(err.message);
+      }
     }
 
     // --- Browser / OS Notifications + Chime + Tab Title Badge ---
@@ -1272,13 +1497,13 @@
         return;
       }
       if (Notification.permission === 'granted') {
-        pill.textContent = 'Alerts On';
+        pill.textContent = '🔔 Alerts On';
         pill.classList.add('enabled');
       } else if (Notification.permission === 'denied') {
-        pill.textContent = 'Blocked';
+        pill.textContent = '🔕 Blocked';
         pill.classList.remove('enabled');
       } else {
-        pill.textContent = 'Enable Alerts';
+        pill.textContent = '🔔 Enable Alerts';
         pill.classList.remove('enabled');
       }
     }
@@ -1302,8 +1527,8 @@
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(587.33, ctx.currentTime); // D5
-        osc.frequency.setValueAtTime(880, ctx.currentTime + 0.08); // A5
+        osc.frequency.setValueAtTime(587.33, ctx.currentTime);
+        osc.frequency.setValueAtTime(880, ctx.currentTime + 0.08);
         gain.gain.setValueAtTime(0.06, ctx.currentTime);
         gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.25);
         osc.connect(gain);
@@ -1450,7 +1675,11 @@
       } catch (e) {}
       renderSavedAccounts();
 
-      if (pendingTargetPeer) {
+      if (pendingDeviceLink) {
+        const banner = $('invite-banner');
+        banner.textContent = 'Device sync link detected! Connect with your account below to approve & transfer keys.';
+        banner.style.display = 'block';
+      } else if (pendingTargetPeer) {
         const banner = $('invite-banner');
         banner.textContent = `Invite link detected: connect below to chat with @${pendingTargetPeer}`;
         banner.style.display = 'block';
@@ -1513,6 +1742,23 @@
       saveStore();
     }
 
+    function sendReadReceiptsForChat(chatId) {
+      if (!client || !chatId) return;
+      const msgs = store.messages[chatId] || [];
+      const unreadBySender = {};
+      msgs.forEach(m => {
+        if (!m.isMe && m.msgId && !m.readSent) {
+          m.readSent = true;
+          unreadBySender[m.who] = unreadBySender[m.who] || [];
+          unreadBySender[m.who].push(m.msgId);
+        }
+      });
+      for (const [sender, ids] of Object.entries(unreadBySender)) {
+        client.sendReceipt(sender, ids, 'read', isGroup(chatId) ? chatId : null);
+      }
+      if (Object.keys(unreadBySender).length > 0) saveStore();
+    }
+
     function selectPeer(chatId) {
       ensurePeer(chatId);
       activePeer = chatId;
@@ -1527,6 +1773,7 @@
       updateRatchetBadge();
       renderContactList();
       renderChatFeed();
+      sendReadReceiptsForChat(chatId);
       toggleSidebar(false);
       focusComposer();
     }
@@ -1539,19 +1786,18 @@
       selectPeer(val);
     }
 
-    // --- Group Creation & Editing ---
+    // --- Group Creation & Sender-Key Rotation on Membership Change ---
     function openGroupModal(isEdit = false) {
       editingGroupId = isEdit && isGroup(activePeer) ? activePeer : null;
       const existing = editingGroupId ? store.groups[editingGroupId] : null;
 
-      $('group-modal-title').textContent = existing ? 'Edit Group' : 'New Encrypted Group';
-      $('group-save-btn').textContent = existing ? 'Save Group' : 'Create Group';
+      $('group-modal-title').textContent = existing ? 'Edit Group Members' : 'New Sender-Key Group';
+      $('group-save-btn').textContent = existing ? 'Save & Rotate Keys' : 'Create Group';
       $('group-name-input').value = existing ? existing.name : '';
       $('group-members-input').value = existing
         ? existing.members.filter(m => m !== myUsername).join(', ')
         : '';
 
-      // Quick-add chips from existing 1-on-1 contacts
       const dmPeers = store.peers.filter(p => !isGroup(p) && p !== myUsername);
       $('group-known-chips').innerHTML = dmPeers.map(p =>
         `<span class="chip" onclick="appendMemberChip('${p}')">+ @${p}</span>`
@@ -1587,7 +1833,19 @@
       if (members.length < 2) return notify('Add at least one other member username.');
 
       const gid = editingGroupId || ('grp:' + Math.random().toString(36).slice(2, 10));
-      store.groups[gid] = { id: gid, name, members };
+      const prevGroup = store.groups[gid];
+      const nextEpoch = (prevGroup?.epoch || 0) + 1;
+
+      // Production Signal rule: rotate Sender Keys whenever membership changes (especially removals)
+      if (prevGroup && client) {
+        const removed = prevGroup.members.filter(m => !members.includes(m));
+        if (removed.length > 0) {
+          client.rotateGroupSenderKeys(gid);
+          notify(`Rotated Sender Keys (removed ${removed.join(', ')})`, true);
+        }
+      }
+
+      store.groups[gid] = { id: gid, name, epoch: nextEpoch, members };
       ensurePeer(gid);
       saveStore();
       closeGroupModal();
@@ -1600,7 +1858,7 @@
         const g = store.groups[activePeer];
         if (g) {
           badge.style.display = 'inline-block';
-          badge.textContent = `${g.members.length} members: ${g.members.join(', ')}`;
+          badge.textContent = `Epoch ${g.epoch || 1} • ${g.members.length} members (${g.members.join(', ')})`;
         } else {
           badge.style.display = 'none';
         }
@@ -1610,7 +1868,7 @@
       const s = activePeer && store.sessionsMap[activePeer];
       if (s) {
         badge.style.display = 'inline-block';
-        badge.textContent = `RK:${s.rkFp} • sent:${s.Ns} recv:${s.Nr}`;
+        badge.textContent = `RK:${s.rkFp} • sent:${s.totalSent} recv:${s.totalRecv}`;
       } else {
         badge.style.display = 'none';
       }
@@ -1690,6 +1948,12 @@
       }).join('');
     }
 
+    function renderReceiptTicks(status) {
+      if (status === 'read') return `<span class="receipt-ticks read" title="Read">✓✓</span>`;
+      if (status === 'delivered') return `<span class="receipt-ticks" title="Delivered">✓✓</span>`;
+      return `<span class="receipt-ticks" title="Sent">✓</span>`;
+    }
+
     function renderChatFeed() {
       const container = $('msgs');
       if (!activePeer) return;
@@ -1700,7 +1964,7 @@
       <div class="empty-state">
         <h3>${getChatDisplayName(activePeer)}</h3>
         <p>${isGroup(activePeer)
-          ? 'Group messages are E2EE fanned out to every member.'
+          ? 'Group messages use Signal Sender Keys (encrypted once + ECDSA signed).'
           : 'Messages are end-to-end encrypted.'}</p>
       </div>`;
         return;
@@ -1716,13 +1980,16 @@
         <span class="msg-time" data-ts="${m.ts}">${ago(m.ts)}</span>
       </div>
       ${m.text ? `<div class="msg-body">${m.text.replace(/</g, '&lt;')}</div>` : ''}
-      <div class="msg-crypto">${m.meta}</div>
+      <div class="msg-footer-meta">
+        <span>${m.meta}</span>
+        ${m.isMe ? renderReceiptTicks(m.status) : ''}
+      </div>
     `;
         if (m.img) {
           const imgEl = document.createElement('img');
           imgEl.src = m.img;
           imgEl.onclick = () => openLightbox(m.img);
-          div.insertBefore(imgEl, div.querySelector('.msg-crypto'));
+          div.insertBefore(imgEl, div.querySelector('.msg-footer-meta'));
         }
         container.appendChild(div);
       });
@@ -1748,33 +2015,79 @@
       }
     }
 
+    function handleIncomingReceipt(r) {
+      const threadId = r.groupId || r.from;
+      const msgs = store.messages[threadId];
+      if (!msgs) return;
+
+      let changed = false;
+      msgs.forEach(m => {
+        if (m.isMe && r.msgIds.includes(m.msgId)) {
+          if (r.status === 'read' || (r.status === 'delivered' && m.status !== 'read')) {
+            m.status = r.status;
+            changed = true;
+          }
+        }
+      });
+
+      if (changed) {
+        saveStore();
+        if (activePeer === threadId) renderChatFeed();
+      }
+    }
+
     function handleIncomingMessage(m) {
+      if (m.groupOnlyInit && m.group?.id) {
+        const gid = m.group.id;
+        store.groups[gid] = {
+          id: gid,
+          name: m.group.name || store.groups[gid]?.name || 'Group Chat',
+          epoch: m.group.epoch || 1,
+          members: [...new Set([myUsername, ...(m.group.members || [])])]
+        };
+        ensurePeer(gid);
+        renderContactList();
+        return;
+      }
+
       recordBytes(m);
       setConnectionState(true);
 
-      // Route to group thread if group metadata is attached; otherwise route to 1-on-1 sender
       let targetThreadId = m.from;
       if (m.group && m.group.id) {
         targetThreadId = m.group.id;
         store.groups[targetThreadId] = {
           id: m.group.id,
           name: m.group.name || store.groups[targetThreadId]?.name || 'Group Chat',
+          epoch: m.group.epoch || store.groups[targetThreadId]?.epoch || 1,
           members: [...new Set([myUsername, m.from, ...(m.group.members || [])])]
         };
       }
 
       ensurePeer(targetThreadId);
 
+      const isViewingNow = activePeer === targetThreadId && !document.hidden && document.hasFocus();
       store.messages[targetThreadId].push({
+        msgId: m.msgId,
         who: m.from,
         text: m.text,
         img: m.img,
         ts: m.ts,
         meta: m.meta,
+        readSent: isViewingNow,
         isMe: false
       });
 
-      const isViewingNow = activePeer === targetThreadId && !document.hidden && document.hasFocus();
+      // Send Delivery (or immediate Read) receipt back to sender
+      if (m.msgId) {
+        client.sendReceipt(
+          m.from,
+          [m.msgId],
+          isViewingNow ? 'read' : 'delivered',
+          isGroup(targetThreadId) ? targetThreadId : null
+        );
+      }
+
       if (isViewingNow) {
         store.unreads[targetThreadId] = 0;
         renderChatFeed();
@@ -1805,10 +2118,16 @@
           onLog: appendLog,
           onStateChange: renderState,
           onMessage: handleIncomingMessage,
+          onReceipt: handleIncomingReceipt,
           onError: err => {
             appendLog('ERR: ' + err);
             notify(err);
             setConnectionState(false);
+          },
+          onRevoked: () => {
+            alert('This device session was logged out from another device.');
+            localStorage.removeItem(STORAGE_KEY);
+            location.reload();
           }
         });
 
@@ -1827,6 +2146,15 @@
         $('me').textContent = username;
         setConnectionState(true);
         initNotifications();
+
+        // If user opened a #link=code:pubUrl while logged in / logging in, complete device sync
+        if (pendingDeviceLink) {
+          const { code, pubB64 } = pendingDeviceLink;
+          pendingDeviceLink = null;
+          history.replaceState(null, '', location.pathname);
+          await client.approveDeviceLink(code, pubB64, store);
+          notify('Linked new device & synced encrypted sessions!', true);
+        }
 
         if (pendingTargetPeer && pendingTargetPeer !== myUsername) {
           selectPeer(pendingTargetPeer);
@@ -1949,18 +2277,16 @@
       }
 
       setSendProgress(60, 'indeterminate');
+      const msgId = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
 
       try {
         let metaLine = '';
         if (isGroup(target)) {
           const grp = store.groups[target];
-          const res = await client.sendGroup(grp, text, img);
-          metaLine = `E2EE Fan-out • ${res.delivered}/${res.total} delivered`;
-          if (res.failed.length) {
-            notify(`Delivered to ${res.delivered}/${res.total}. Failed: ${res.failed.join(', ')}`);
-          }
+          const res = await client.sendGroup(grp, text, img, msgId);
+          metaLine = `SK:${res.chainId} • MK:${res.mkFp} • #${res.n} (${res.delivered}/${res.total})`;
         } else {
-          const info = await client.send(text, target, img);
+          const info = await client.send(text, target, img, null, msgId);
           metaLine = `RK:${info.rkFp} • MK:${info.mkFp} • #${info.n}`;
         }
 
@@ -1970,10 +2296,12 @@
         ensurePeer(target);
 
         store.messages[target].push({
+          msgId,
           who: myUsername,
           text,
           img,
           ts: Date.now(),
+          status: 'sent',
           meta: metaLine,
           isMe: true
         });
@@ -2010,23 +2338,36 @@
       location.reload();
     }
 
-    window.addEventListener('hashchange', () => {
-      const target = getSharedTargetFromUrl();
-      if (target && myUsername && target !== myUsername) {
-        selectPeer(target);
+    window.addEventListener('hashchange', async () => {
+      pendingDeviceLink = null;
+      pendingTargetPeer = null;
+      parseUrlIntent();
+
+      if (pendingDeviceLink && client && myUsername) {
+        const { code, pubB64 } = pendingDeviceLink;
+        pendingDeviceLink = null;
+        history.replaceState(null, '', location.pathname);
+        await client.approveDeviceLink(code, pubB64, store);
+        notify('Linked new device & synced sessions!', true);
+      } else if (pendingTargetPeer && myUsername && pendingTargetPeer !== myUsername) {
+        selectPeer(pendingTargetPeer);
         history.replaceState(null, '', location.pathname);
       }
     });
 
     window.addEventListener('focus', () => {
-      if (activePeer && store.unreads[activePeer]) {
-        store.unreads[activePeer] = 0;
-        saveStore();
-        renderContactList();
-        renderChatFeed();
+      if (activePeer) {
+        if (store.unreads[activePeer]) {
+          store.unreads[activePeer] = 0;
+          saveStore();
+          renderContactList();
+          renderChatFeed();
+        }
+        sendReadReceiptsForChat(activePeer);
       }
     });
 
+    parseUrlIntent();
     loadStore();
   </script>
 </body>

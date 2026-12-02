@@ -14,13 +14,19 @@ class SignalServer {
     if (this.storage == null) {
       this.memUsers = {}
       this.memMsgs = {}
+      this.memBlobs = {}
+      this.memProv = {}
     } else {
       this.usersFile = path.join(storage, 'users.json')
       this.messagesFile = path.join(storage, 'messages.json')
+      this.blobsFile = path.join(storage, 'blobs.json')
+      this.provFile = path.join(storage, 'prov.json')
       if (!fs.existsSync(storage)) fs.mkdirSync(storage, { recursive: true })
       if (!fs.existsSync(this.usersFile)) fs.writeFileSync(this.usersFile, '{}')
       if (!fs.existsSync(this.messagesFile))
         fs.writeFileSync(this.messagesFile, '{}')
+      if (!fs.existsSync(this.blobsFile)) fs.writeFileSync(this.blobsFile, '{}')
+      if (!fs.existsSync(this.provFile)) fs.writeFileSync(this.provFile, '{}')
     }
   }
 
@@ -91,7 +97,36 @@ class SignalServer {
     return typeof ts === 'number' && Math.abs(Date.now() - ts) < 60_000
   }
 
-  async registerUser (username, bundle, auth) {
+  verifyDeviceAuth (user, action, username, auth) {
+    if (!auth || !this.validateAuthWindow(auth.ts)) return { ok: false, error: 'Expired auth timestamp', code: 401 }
+    if (!this.verifyAuth(user.identitySigningKey, `${action}:${username}:${auth.ts}`, auth.sig)) {
+      return { ok: false, error: 'Invalid identity signature', code: 401 }
+    }
+    if (auth.deviceId && Array.isArray(user.revokedDevices) && user.revokedDevices.includes(auth.deviceId)) {
+      return { ok: false, error: 'DEVICE_REVOKED', code: 403 }
+    }
+    return { ok: true }
+  }
+
+  touchDeviceSession (user, deviceMeta) {
+    if (!deviceMeta || !deviceMeta.deviceId) return false
+    user.devices = user.devices || []
+    user.revokedDevices = user.revokedDevices || []
+    if (user.revokedDevices.includes(deviceMeta.deviceId)) return false
+
+    const idx = user.devices.findIndex(d => d.deviceId === deviceMeta.deviceId)
+    const entry = {
+      deviceId: deviceMeta.deviceId,
+      name: String(deviceMeta.name || 'Browser Session').slice(0, 48),
+      createdAt: idx >= 0 ? user.devices[idx].createdAt : Date.now(),
+      lastSeen: Date.now()
+    }
+    if (idx >= 0) user.devices[idx] = entry
+    else user.devices.unshift(entry)
+    return true
+  }
+
+  async registerUser (username, bundle, auth, deviceMeta) {
     if (!/^[a-zA-Z0-9_-]{2,32}$/.test(username)) {
       return { error: 'Username must be 2-32 alphanumeric chars', code: 400 }
     }
@@ -115,31 +150,116 @@ class SignalServer {
           code: 403
         }
       }
+      if (deviceMeta?.deviceId && existing.revokedDevices?.includes(deviceMeta.deviceId)) {
+        return { error: 'DEVICE_REVOKED', code: 403 }
+      }
       existing.signedPreKey = bundle.signedPreKey
       if (!existing.oneTimePreKeys || existing.oneTimePreKeys.length === 0) {
         existing.oneTimePreKeys = bundle.oneTimePreKeys
       }
+      this.touchDeviceSession(existing, deviceMeta)
       await this.setUser(username, existing)
     } else {
+      bundle.devices = []
+      bundle.revokedDevices = []
+      this.touchDeviceSession(bundle, deviceMeta)
       await this.setUser(username, bundle)
     }
     return { ok: true }
   }
 
+  async getDevices (username, auth) {
+    const user = await this.getUser(username)
+    if (!user) return { error: 'User not found', code: 404 }
+    const check = this.verifyDeviceAuth(user, 'DEVICES', username, auth)
+    if (!check.ok) return check
+    return { devices: user.devices || [] }
+  }
+
+  async revokeDevice (username, targetDeviceId, auth) {
+    const user = await this.getUser(username)
+    if (!user) return { error: 'User not found', code: 404 }
+    const check = this.verifyDeviceAuth(user, 'REVOKE', username, auth)
+    if (!check.ok) return check
+
+    user.revokedDevices = user.revokedDevices || []
+    user.devices = user.devices || []
+
+    if (targetDeviceId === 'ALL_OTHERS') {
+      const keepId = auth.deviceId
+      user.devices.forEach(d => {
+        if (d.deviceId !== keepId && !user.revokedDevices.includes(d.deviceId)) {
+          user.revokedDevices.push(d.deviceId)
+        }
+      })
+      user.devices = user.devices.filter(d => d.deviceId === keepId)
+    } else {
+      if (!user.revokedDevices.includes(targetDeviceId)) {
+        user.revokedDevices.push(targetDeviceId)
+      }
+      user.devices = user.devices.filter(d => d.deviceId !== targetDeviceId)
+    }
+
+    await this.setUser(username, user)
+    return { ok: true, devices: user.devices }
+  }
+
+  // Ephemeral encrypted rendezvous for QR / Link Device Provisioning
+  async putProvisioning (code, payload) {
+    if (!/^[a-zA-Z0-9_-]{8,64}$/.test(code)) return { error: 'Invalid link code', code: 400 }
+    const entry = JSON.stringify({ payload, ts: Date.now() })
+    if (this.storage == null) {
+      if (this.kvUrl && this.kvToken) {
+        await this.kvCmd('SET', `sig:prov:${code}`, entry, 'EX', 300)
+        return { ok: true }
+      }
+      this.memProv[code] = JSON.parse(entry)
+      return { ok: true }
+    }
+    const all = JSON.parse(fs.readFileSync(this.provFile, 'utf8'))
+    all[code] = JSON.parse(entry)
+    fs.writeFileSync(this.provFile, JSON.stringify(all, null, 2))
+    return { ok: true }
+  }
+
+  async popProvisioning (code) {
+    if (!/^[a-zA-Z0-9_-]{8,64}$/.test(code)) return { error: 'Invalid link code', code: 400 }
+    if (this.storage == null) {
+      if (this.kvUrl && this.kvToken) {
+        const res = await fetch(`${this.kvUrl}/multi-exec`, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${this.kvToken}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify([
+            ['GET', `sig:prov:${code}`],
+            ['DEL', `sig:prov:${code}`]
+          ])
+        })
+        const data = await res.json()
+        const raw = data[0]?.result
+        if (!raw) return { pending: true }
+        return { payload: JSON.parse(raw).payload }
+      }
+      const item = this.memProv[code]
+      if (!item) return { pending: true }
+      delete this.memProv[code]
+      return { payload: item.payload }
+    }
+    const all = JSON.parse(fs.readFileSync(this.provFile, 'utf8'))
+    const item = all[code]
+    if (!item) return { pending: true }
+    delete all[code]
+    fs.writeFileSync(this.provFile, JSON.stringify(all, null, 2))
+    return { payload: item.payload }
+  }
+
   async replenishOPKs (username, newOpks, auth) {
     const user = await this.getUser(username)
     if (!user) return { error: 'User not found', code: 404 }
-    if (
-      !auth ||
-      !this.validateAuthWindow(auth.ts) ||
-      !this.verifyAuth(
-        user.identitySigningKey,
-        `OPKS:${username}:${auth.ts}`,
-        auth.sig
-      )
-    ) {
-      return { error: 'Unauthorized OPK upload', code: 401 }
-    }
+    const check = this.verifyDeviceAuth(user, 'OPKS', username, auth)
+    if (!check.ok) return check
     if (user.oneTimePreKeys.length > 100)
       return { error: 'OPK limit reached', code: 429 }
 
@@ -183,7 +303,7 @@ class SignalServer {
     if (this.storage == null) {
       if (this.kvUrl && this.kvToken) {
         await this.kvCmd('RPUSH', `sig:q:${to}`, item)
-        await this.kvCmd('LTRIM', `sig:q:${to}`, -200, -1)
+        await this.kvCmd('LTRIM', `sig:q:${to}`, -300, -1)
         return true
       }
       this.memMsgs[to] = this.memMsgs[to] || []
@@ -198,19 +318,56 @@ class SignalServer {
     return true
   }
 
-  async dequeueMessages (username, auth) {
+  // Production Sender-Key Group Fan-Out: stores ciphertext blob ONCE and fans out pointers
+  async fanoutGroupMessage (recipients, packet) {
+    const blobId = Date.now() + '-' + crypto.randomBytes(8).toString('hex')
+    const blobStr = JSON.stringify(packet)
+
+    if (this.storage == null) {
+      if (this.kvUrl && this.kvToken) {
+        await this.kvCmd('SET', `sig:blob:${blobId}`, blobStr, 'EX', 604800)
+      } else {
+        this.memBlobs[blobId] = packet
+      }
+    } else {
+      const blobs = JSON.parse(fs.readFileSync(this.blobsFile, 'utf8'))
+      blobs[blobId] = packet
+      fs.writeFileSync(this.blobsFile, JSON.stringify(blobs, null, 2))
+    }
+
+    let delivered = 0
+    for (const member of recipients) {
+      const ok = await this.enqueueMessage(member, {
+        type: 'GROUP_MSG',
+        blobId
+      })
+      if (ok) delivered++
+    }
+    return { delivered, blobId }
+  }
+
+  async getBlob (blobId) {
+    if (!/^[a-zA-Z0-9_-]{8,64}$/.test(blobId)) return null
+    if (this.storage == null) {
+      if (this.kvUrl && this.kvToken) {
+        const raw = await this.kvCmd('GET', `sig:blob:${blobId}`)
+        return raw ? JSON.parse(raw) : null
+      }
+      return this.memBlobs[blobId] || null
+    }
+    const blobs = JSON.parse(fs.readFileSync(this.blobsFile, 'utf8'))
+    return blobs[blobId] || null
+  }
+
+  async dequeueMessages (username, auth, deviceMeta) {
     const user = await this.getUser(username)
     if (!user) return { error: 'User not found', code: 404 }
-    if (
-      !auth ||
-      !this.validateAuthWindow(auth.ts) ||
-      !this.verifyAuth(
-        user.identitySigningKey,
-        `POLL:${username}:${auth.ts}`,
-        auth.sig
-      )
-    ) {
-      return { error: 'Unauthorized poll', code: 401 }
+    const check = this.verifyDeviceAuth(user, 'POLL', username, auth)
+    if (!check.ok) return check
+
+    if (deviceMeta && deviceMeta.deviceId) {
+      this.touchDeviceSession(user, deviceMeta)
+      await this.setUser(username, user)
     }
 
     if (this.storage == null) {
@@ -259,13 +416,59 @@ const server = new SignalServer(
 
 app.post('/api/register', async (req, res) => {
   try {
-    const { username, bundle, auth } = req.body
+    const { username, bundle, auth, device } = req.body
     if (!username || !bundle)
       return res.status(400).json({ error: 'Invalid payload' })
-    const result = await server.registerUser(username, bundle, auth)
+    const result = await server.registerUser(username, bundle, auth, device)
     if (result.error)
       return res.status(result.code).json({ error: result.error })
     res.json({ ok: true })
+  } catch (err) {
+    res.status(500).json({ error: err.message })
+  }
+})
+
+app.post('/api/devices/:username', async (req, res) => {
+  try {
+    const result = await server.getDevices(req.params.username, req.body.auth)
+    if (result.error)
+      return res.status(result.code).json({ error: result.error })
+    res.json(result)
+  } catch (err) {
+    res.status(500).json({ error: err.message })
+  }
+})
+
+app.post('/api/devices/:username/revoke', async (req, res) => {
+  try {
+    const { targetDeviceId, auth } = req.body
+    const result = await server.revokeDevice(req.params.username, targetDeviceId, auth)
+    if (result.error)
+      return res.status(result.code).json({ error: result.error })
+    res.json(result)
+  } catch (err) {
+    res.status(500).json({ error: err.message })
+  }
+})
+
+app.post('/api/device/provision', async (req, res) => {
+  try {
+    const { code, payload } = req.body
+    const result = await server.putProvisioning(code, payload)
+    if (result.error)
+      return res.status(result.code).json({ error: result.error })
+    res.json(result)
+  } catch (err) {
+    res.status(500).json({ error: err.message })
+  }
+})
+
+app.get('/api/device/provision/:code', async (req, res) => {
+  try {
+    const result = await server.popProvisioning(req.params.code)
+    if (result.error)
+      return res.status(result.code).json({ error: result.error })
+    res.json(result)
   } catch (err) {
     res.status(500).json({ error: err.message })
   }
@@ -310,11 +513,34 @@ app.post('/api/send', async (req, res) => {
   }
 })
 
+app.post('/api/group/send', async (req, res) => {
+  try {
+    const { recipients, packet } = req.body
+    if (!Array.isArray(recipients) || !packet)
+      return res.status(400).json({ error: 'Invalid group payload' })
+    const result = await server.fanoutGroupMessage(recipients, packet)
+    res.json({ ok: true, ...result })
+  } catch (err) {
+    res.status(500).json({ error: err.message })
+  }
+})
+
+app.get('/api/blob/:blobId', async (req, res) => {
+  try {
+    const packet = await server.getBlob(req.params.blobId)
+    if (!packet) return res.status(404).json({ error: 'Blob not found' })
+    res.json(packet)
+  } catch (err) {
+    res.status(500).json({ error: err.message })
+  }
+})
+
 app.post('/api/messages/:username', async (req, res) => {
   try {
     const result = await server.dequeueMessages(
       req.params.username,
-      req.body.auth
+      req.body.auth,
+      req.body.device
     )
     if (result.error)
       return res.status(result.code).json({ error: result.error })

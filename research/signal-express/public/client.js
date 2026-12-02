@@ -23,6 +23,23 @@
     return r.buffer
   }
 
+  function detectDeviceName () {
+    const ua = navigator.userAgent || ''
+    let os = 'Device'
+    if (/Android/i.test(ua)) os = 'Android'
+    else if (/iPhone|iPad/i.test(ua)) os = 'iOS'
+    else if (/Mac/i.test(ua)) os = 'macOS'
+    else if (/Linux/i.test(ua)) os = 'Linux'
+    else if (/Windows/i.test(ua)) os = 'Windows'
+
+    let browser = 'Browser'
+    if (/Edg\//i.test(ua)) browser = 'Edge'
+    else if (/Chrome\//i.test(ua)) browser = 'Chrome'
+    else if (/Firefox\//i.test(ua)) browser = 'Firefox'
+    else if (/Safari\//i.test(ua)) browser = 'Safari'
+    return `${browser} on ${os}`
+  }
+
   const C = {
     dhAlg: { name: 'ECDH', namedCurve: 'P-256' },
     signAlg: { name: 'ECDSA', namedCurve: 'P-256' },
@@ -131,13 +148,23 @@
       }
       this.u = username
       this.storageKey = `signal_v3_${username}`
+      this.deviceIdKey = `signal_dev_id_${username}`
+      this.deviceId =
+        localStorage.getItem(this.deviceIdKey) ||
+        'dev_' + hex(crypto.getRandomValues(new Uint8Array(8)))
+      localStorage.setItem(this.deviceIdKey, this.deviceId)
+      this.deviceName = detectDeviceName()
+
       this.hooks = {
         onLog: hooks.onLog || (() => {}),
         onMessage: hooks.onMessage || (() => {}),
+        onReceipt: hooks.onReceipt || (() => {}),
         onStateChange: hooks.onStateChange || (() => {}),
-        onError: hooks.onError || (() => {})
+        onError: hooks.onError || (() => {}),
+        onRevoked: hooks.onRevoked || (() => {})
       }
       this.sess = {}
+      this.senderKeys = {} // { [groupId]: { [senderUsername]: { chainId, iteration, chainKey, sigPubB64, sigPrivJwk?, distributedTo?, skipped? } } }
       this.opks = {}
       this.trustedKeys = {}
       this.opkCounter = 0
@@ -156,6 +183,8 @@
     getState () {
       return {
         username: this.u,
+        deviceId: this.deviceId,
+        deviceName: this.deviceName,
         curve: 'P-256',
         ikPub: this.ikPubB64 || '',
         spkPub: this.spkPubB64 || '',
@@ -165,6 +194,8 @@
           rkFp: fp(s.RK),
           Ns: s.Ns,
           Nr: s.Nr,
+          totalSent: s.totalSent ?? s.Ns,
+          totalRecv: s.totalRecv ?? s.Nr,
           hasX3dhPending: !!s.x3dh
         }))
       }
@@ -176,10 +207,10 @@
         this.sk.privateKey,
         te.encode(`${action}:${this.u}:${ts}`)
       )
-      return { ts, sig }
+      return { ts, sig, deviceId: this.deviceId }
     }
 
-    async save () {
+    async exportBundleSnapshot () {
       const opksSer = {}
       for (const [id, kp] of Object.entries(this.opks)) {
         opksSer[id] = {
@@ -201,15 +232,18 @@
           CKr: s.CKr ? b64(s.CKr) : null,
           Ns: s.Ns,
           Nr: s.Nr,
+          totalSent: s.totalSent ?? s.Ns,
+          totalRecv: s.totalRecv ?? s.Nr,
           x3dh: s.x3dh || null,
           peerIkPub: s.peerIkPub || null,
           skipped: s.skipped || {}
         }
       }
 
-      const data = {
+      return {
         opkCounter: this.opkCounter,
         trustedKeys: this.trustedKeys,
+        senderKeys: this.senderKeys,
         ik: { pub: this.ikPubB64, priv: await C.expPriv(this.ik.privateKey) },
         sk: { pub: this.skPubB64, priv: await C.expPriv(this.sk.privateKey) },
         spk: {
@@ -219,16 +253,18 @@
         opks: opksSer,
         sess: sessSer
       }
+    }
+
+    async save () {
+      const data = await this.exportBundleSnapshot()
       localStorage.setItem(this.storageKey, JSON.stringify(data))
       this.emitState()
     }
 
-    async load () {
-      const raw = localStorage.getItem(this.storageKey)
-      if (!raw) return false
-      const d = JSON.parse(raw)
+    async importBundleSnapshot (d) {
       this.opkCounter = d.opkCounter || 0
       this.trustedKeys = d.trustedKeys || {}
+      this.senderKeys = d.senderKeys || {}
       this.ikPubB64 = d.ik.pub
       this.skPubB64 = d.sk.pub
       this.spkPubB64 = d.spk.pub
@@ -247,7 +283,7 @@
       }
 
       this.opks = {}
-      for (const [id, kp] of Object.entries(d.opks)) {
+      for (const [id, kp] of Object.entries(d.opks || {})) {
         this.opks[id] = {
           publicKey: await C.impDHPub(kp.pub),
           privateKey: await C.impDHPriv(kp.priv)
@@ -255,7 +291,7 @@
       }
 
       this.sess = {}
-      for (const [peer, s] of Object.entries(d.sess)) {
+      for (const [peer, s] of Object.entries(d.sess || {})) {
         this.sess[peer] = {
           DHs: {
             publicKey: await C.impDHPub(s.DHs.pub),
@@ -267,11 +303,19 @@
           CKr: s.CKr ? ub64(s.CKr) : null,
           Ns: s.Ns,
           Nr: s.Nr,
+          totalSent: s.totalSent ?? s.Ns,
+          totalRecv: s.totalRecv ?? s.Nr,
           x3dh: s.x3dh,
           peerIkPub: s.peerIkPub,
           skipped: s.skipped || {}
         }
       }
+    }
+
+    async load () {
+      const raw = localStorage.getItem(this.storageKey)
+      if (!raw) return false
+      await this.importBundleSnapshot(JSON.parse(raw))
       return true
     }
 
@@ -287,6 +331,7 @@
         body: JSON.stringify({
           username: this.u,
           auth: await this.makeAuth('REGISTER'),
+          device: { deviceId: this.deviceId, name: this.deviceName },
           bundle: {
             identityKey: this.ikPubB64,
             identitySigningKey: this.skPubB64,
@@ -297,6 +342,10 @@
       })
       if (!res.ok) {
         const err = await res.json()
+        if (err.error === 'DEVICE_REVOKED') {
+          this.resetAccount()
+          this.hooks.onRevoked()
+        }
         throw new Error(err.error || 'Server rejected identity registration')
       }
     }
@@ -329,6 +378,74 @@
       await this.syncBundleToServer()
       await this.save()
       this.log('Identity registered & locked to your signing key.', 100)
+    }
+
+    // --- Device Linking (QR / URL Provisioning) & Session Management ---
+    static async createLinkRequest () {
+      const code = hex(crypto.getRandomValues(new Uint8Array(12)))
+      const eph = await C.genDH()
+      const pubB64 = await C.expPub(eph.publicKey)
+      const privJwk = await C.expPriv(eph.privateKey)
+      const linkUrl = `${location.origin}${location.pathname}#link=${code}:${encodeURIComponent(pubB64)}`
+      return { code, pubB64, privJwk, linkUrl }
+    }
+
+    static async completeLinkLogin (code, privJwk, uiSnapshot = null) {
+      const res = await fetch(`/api/device/provision/${encodeURIComponent(code)}`)
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || 'Provisioning failed')
+      if (data.pending) return null
+
+      const privKey = await C.impDHPriv(privJwk)
+      const decrypted = await C.unsealHeader(privKey, data.payload)
+      const { username, cryptoState, uiState } = decrypted
+
+      localStorage.setItem(`signal_v3_${username}`, JSON.stringify(cryptoState))
+      if (uiState) {
+        localStorage.setItem('signal_ui_state_v2', JSON.stringify(uiState))
+      }
+      return username
+    }
+
+    async approveDeviceLink (code, targetDevPubB64, uiState = null) {
+      const cryptoState = await this.exportBundleSnapshot()
+      const sealed = await C.sealHeader(targetDevPubB64, {
+        username: this.u,
+        cryptoState,
+        uiState
+      })
+      const res = await fetch('/api/device/provision', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, payload: sealed })
+      })
+      if (!res.ok) throw new Error('Failed to push encrypted session to device')
+      this.log('Linked new device via E2EE provisioning.')
+    }
+
+    async fetchActiveDevices () {
+      const res = await fetch(`/api/devices/${encodeURIComponent(this.u)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ auth: await this.makeAuth('DEVICES') })
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || 'Failed to load sessions')
+      return data.devices || []
+    }
+
+    async revokeDeviceSession (targetDeviceId) {
+      const res = await fetch(`/api/devices/${encodeURIComponent(this.u)}/revoke`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          targetDeviceId,
+          auth: await this.makeAuth('REVOKE')
+        })
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || 'Failed to revoke session')
+      return data.devices || []
     }
 
     async generateOPKBatch (count) {
@@ -414,6 +531,8 @@
         CKr: null,
         Ns: 0,
         Nr: 0,
+        totalSent: 0,
+        totalRecv: 0,
         peerIkPub: data.identityKey,
         x3dh: {
           identityKey: this.ikPubB64,
@@ -468,6 +587,9 @@
         await C.dh(this.spk.privateKey, dhr)
       )
 
+      const prevSent = this.sess[sender]?.totalSent || 0
+      const prevRecv = this.sess[sender]?.totalRecv || 0
+
       this.sess[sender] = {
         DHs: this.spk,
         DHr: dhr,
@@ -476,6 +598,8 @@
         CKr,
         Ns: 0,
         Nr: 0,
+        totalSent: prevSent,
+        totalRecv: prevRecv,
         peerIkPub: x3dh.identityKey
       }
 
@@ -525,45 +649,221 @@
       }
     }
 
-    send (text, target, img = null, groupMeta = null) {
+    // --- Production Sender Keys Protocol for Groups ---
+    rotateGroupSenderKeys (groupId) {
+      delete this.senderKeys[groupId]
+    }
+
+    async ensureAndDistributeMySenderKey (group) {
+      const gid = group.id
+      const recipients = (group.members || []).filter(m => m && m !== this.u)
+      if (!recipients.length) throw new Error('Group has no other members')
+
+      this.senderKeys[gid] = this.senderKeys[gid] || {}
+      let mySk = this.senderKeys[gid][this.u]
+
+      if (!mySk) {
+        const signKp = await C.genSign()
+        mySk = {
+          chainId: hex(crypto.getRandomValues(new Uint8Array(6))),
+          iteration: 0,
+          chainKey: b64(crypto.getRandomValues(new Uint8Array(32))),
+          sigPubB64: await C.expPub(signKp.publicKey),
+          sigPrivJwk: await C.expPriv(signKp.privateKey),
+          distributedTo: []
+        }
+        this.senderKeys[gid][this.u] = mySk
+      }
+
+      // Distribute current SenderKey state to any member who hasn't received it yet
+      const missingMembers = recipients.filter(
+        m => !(mySk.distributedTo || []).includes(m)
+      )
+
+      if (missingMembers.length > 0) {
+        const distPayload = {
+          type: 'SENDER_KEY_DIST',
+          group: {
+            id: gid,
+            name: group.name,
+            epoch: group.epoch || 1,
+            members: [...new Set([this.u, ...recipients])]
+          },
+          senderKey: {
+            chainId: mySk.chainId,
+            iteration: mySk.iteration,
+            chainKey: mySk.chainKey,
+            sigPubB64: mySk.sigPubB64
+          }
+        }
+
+        await Promise.all(
+          missingMembers.map(async member => {
+            await this.send('', member, null, distPayload)
+            mySk.distributedTo.push(member)
+          })
+        )
+        this.log(`SenderKey distributed to ${missingMembers.length} member(s) for ${group.name}.`)
+      }
+
+      return mySk
+    }
+
+    sendGroup (group, text, img = null, msgId = null) {
+      const lockKey = `grp:${group.id}`
+      const prev = this.sendLocks[lockKey] || Promise.resolve()
+      const next = prev
+        .catch(() => {})
+        .then(() => this._sendGroupInternal(group, text, img, msgId))
+      this.sendLocks[lockKey] = next
+      return next
+    }
+
+    async _sendGroupInternal (group, text, img = null, msgId = null) {
+      const recipients = (group.members || []).filter(m => m && m !== this.u)
+      if (!recipients.length) throw new Error('Group has no other members')
+
+      const mySk = await this.ensureAndDistributeMySenderKey(group)
+
+      // O(1) Symmetric Sender-Key Ratchet step
+      const { mk, ck } = await C.kdfCK(ub64(mySk.chainKey))
+      mySk.chainKey = b64(ck)
+      const iter = mySk.iteration++
+
+      const ad = `${group.id}:${mySk.chainId}:${iter}`
+      const encrypted = await C.enc(
+        mk,
+        {
+          msgId: msgId || hex(crypto.getRandomValues(new Uint8Array(8))),
+          from: this.u,
+          text,
+          img,
+          ts: Date.now(),
+          group: {
+            id: group.id,
+            name: group.name,
+            epoch: group.epoch || 1,
+            members: [...new Set([this.u, ...recipients])]
+          }
+        },
+        ad
+      )
+
+      const signPriv = await C.impSignPriv(mySk.sigPrivJwk)
+      const signature = await C.sign(
+        signPriv,
+        te.encode(`${ad}:${encrypted.iv}:${encrypted.ct}`)
+      )
+
+      const packet = {
+        groupId: group.id,
+        sender: this.u,
+        chainId: mySk.chainId,
+        iteration: iter,
+        encrypted,
+        signature
+      }
+
+      // Single upload to relay -> server fans out pointers to all recipients
+      const res = await fetch('/api/group/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ recipients, packet })
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || 'Group relay failed')
+
+      await this.save()
+      this.log(`SenderKey Msg #${iter} uploaded once -> fanned out to ${data.delivered} member(s).`)
+      return {
+        chainId: mySk.chainId,
+        mkFp: fp(mk),
+        n: iter,
+        delivered: data.delivered,
+        total: recipients.length
+      }
+    }
+
+    async receiveGroupPacket (packet) {
+      const { groupId, sender, chainId, iteration, encrypted, signature } = packet
+      if (sender === this.u) return null
+
+      const peerSk = this.senderKeys[groupId]?.[sender]
+      if (!peerSk || peerSk.chainId !== chainId) {
+        throw new Error(`Missing SenderKey from @${sender} for group`)
+      }
+
+      const ad = `${groupId}:${chainId}:${iteration}`
+      const sigValid = await C.verify(
+        await C.impSignPub(peerSk.sigPubB64),
+        signature,
+        te.encode(`${ad}:${encrypted.iv}:${encrypted.ct}`)
+      )
+      if (!sigValid) throw new Error(`Invalid group signature from @${sender}!`)
+
+      peerSk.skipped = peerSk.skipped || {}
+      let mk
+      if (peerSk.skipped[iteration]) {
+        mk = ub64(peerSk.skipped[iteration])
+        delete peerSk.skipped[iteration]
+      } else {
+        if (iteration < peerSk.iteration) {
+          throw new Error(`Duplicate/expired group packet #${iteration}`)
+        }
+        if (peerSk.iteration + 100 < iteration) {
+          throw new Error('Too many skipped group messages')
+        }
+        let ckBuf = ub64(peerSk.chainKey)
+        while (peerSk.iteration < iteration) {
+          const step = await C.kdfCK(ckBuf)
+          ckBuf = step.ck
+          peerSk.skipped[peerSk.iteration] = b64(step.mk)
+          peerSk.iteration++
+        }
+        const finalStep = await C.kdfCK(ckBuf)
+        mk = finalStep.mk
+        peerSk.chainKey = b64(finalStep.ck)
+        peerSk.iteration++
+      }
+
+      const pt = await C.dec(mk, encrypted.iv, encrypted.ct, ad)
+      if (pt.from !== sender) throw new Error('Group sender spoofing detected!')
+
+      await this.save()
+      this.log(`Decrypted SenderKey Msg #${iteration} from @${sender} (SK:${chainId})`)
+
+      return {
+        msgId: pt.msgId,
+        from: sender,
+        text: pt.text,
+        img: pt.img,
+        ts: pt.ts,
+        group: pt.group,
+        meta: `SK:${chainId} • MK:${fp(mk)} • #${iteration}`
+      }
+    }
+
+    // --- 1-on-1 Double Ratchet + Control Messages (SenderKey Dist & Receipts) ---
+    send (text, target, img = null, controlPayload = null, msgId = null) {
       const prev = this.sendLocks[target] || Promise.resolve()
       const next = prev
         .catch(() => {})
-        .then(() => this._sendInternal(text, target, img, groupMeta))
+        .then(() => this._sendInternal(text, target, img, controlPayload, msgId))
       this.sendLocks[target] = next
       return next
     }
 
-    async sendGroup (group, text, img = null) {
-      const recipients = (group.members || []).filter(m => m && m !== this.u)
-      if (!recipients.length) throw new Error('Group has no other members')
-
-      const groupMeta = {
-        id: group.id,
-        name: group.name,
-        members: [...new Set([this.u, ...recipients])]
-      }
-
-      const results = await Promise.allSettled(
-        recipients.map(member => this.send(text, member, img, groupMeta))
-      )
-
-      const succeeded = results.filter(r => r.status === 'fulfilled')
-      const failed = recipients.filter((_, i) => results[i].status === 'rejected')
-
-      if (!succeeded.length) {
-        const firstErr = results[0]?.reason?.message || 'All group deliveries failed'
-        throw new Error(firstErr)
-      }
-
-      return {
-        delivered: succeeded.length,
-        total: recipients.length,
-        failed
-      }
+    async sendReceipt (target, msgIds, status, groupId = null) {
+      if (!target || target === this.u || !msgIds?.length) return
+      return this.send('', target, null, {
+        type: 'RECEIPT',
+        status, // 'delivered' | 'read'
+        msgIds,
+        groupId
+      }).catch(() => {})
     }
 
-    async _sendInternal (text, target, img = null, groupMeta = null) {
+    async _sendInternal (text, target, img = null, controlPayload = null, msgId = null) {
       if (target === this.u) throw new Error('Cannot message yourself')
       const isNewSession = !this.sess[target]
       if (isNewSession) await this.x3dhOut(target)
@@ -584,6 +884,10 @@
 
         const rPub = await C.expPub(s.DHs.publicKey)
         const msgNum = s.Ns++
+        const isControl = !!controlPayload
+        if (!isControl) {
+          s.totalSent = (s.totalSent || 0) + 1
+        }
 
         const sealedHeader = await C.sealHeader(s.peerIkPub, {
           from: this.u,
@@ -592,13 +896,18 @@
           x3dh: s.x3dh || null
         })
 
-        const encrypted = await C.enc(
-          mk,
-          { from: this.u, text, img, ts: Date.now(), group: groupMeta },
-          rPub
-        )
+        const bodyObj = isControl
+          ? { from: this.u, control: controlPayload, ts: Date.now() }
+          : {
+              msgId: msgId || hex(crypto.getRandomValues(new Uint8Array(8))),
+              from: this.u,
+              text,
+              img,
+              ts: Date.now()
+            }
 
-        this.log(`Sending Sealed Packet #${msgNum} (MK:${fp(mk)})...`, 90)
+        const encrypted = await C.enc(mk, bodyObj, rPub)
+
         const res = await fetch('/api/send', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -613,11 +922,15 @@
         }
 
         await this.save()
-        this.log(
-          `Sealed Packet #${msgNum} queued on relay (sender hidden).`,
-          100
-        )
-        return { rkFp: fp(s.RK), mkFp: fp(mk), n: msgNum }
+        if (!isControl) {
+          this.log(`Sealed Packet #${msgNum} queued on relay (sender hidden).`, 100)
+        }
+        return {
+          rkFp: fp(s.RK),
+          mkFp: fp(mk),
+          n: msgNum,
+          totalSent: s.totalSent || 0
+        }
       } catch (err) {
         if (isNewSession) delete this.sess[target]
         throw err
@@ -636,6 +949,14 @@
     }
 
     async receive (envelope) {
+      // Handle Group Blob Pointer from server fan-out
+      if (envelope.type === 'GROUP_MSG' && envelope.blobId) {
+        const res = await fetch(`/api/blob/${encodeURIComponent(envelope.blobId)}`)
+        if (!res.ok) throw new Error('Group ciphertext blob expired or missing')
+        const packet = await res.json()
+        return this.receiveGroupPacket(packet)
+      }
+
       const { sealedHeader, encrypted } = envelope
       let h
       try {
@@ -693,6 +1014,36 @@
         if (pt.from !== sender)
           throw new Error('Sealed sender spoofing detected!')
 
+        // Handle Control Messages (SenderKey Distribution or Read/Delivery Receipts)
+        if (pt.control) {
+          await this.save()
+          if (pt.control.type === 'SENDER_KEY_DIST') {
+            const { group, senderKey } = pt.control
+            this.senderKeys[group.id] = this.senderKeys[group.id] || {}
+            this.senderKeys[group.id][sender] = {
+              chainId: senderKey.chainId,
+              iteration: senderKey.iteration,
+              chainKey: senderKey.chainKey,
+              sigPubB64: senderKey.sigPubB64,
+              skipped: {}
+            }
+            await this.save()
+            this.log(`Stored SenderKey (${senderKey.chainId}) from @${sender} for ${group.name}.`)
+            return { controlHandled: true, groupMeta: group }
+          }
+
+          if (pt.control.type === 'RECEIPT') {
+            this.hooks.onReceipt({
+              from: sender,
+              status: pt.control.status,
+              msgIds: pt.control.msgIds,
+              groupId: pt.control.groupId || null
+            })
+            return { controlHandled: true }
+          }
+        }
+
+        s.totalRecv = (s.totalRecv || 0) + 1
         await this.save()
         this.log(
           `Unsealed & decrypted Msg #${h.n} from ${sender} (MK:${fp(mk)})`,
@@ -700,11 +1051,12 @@
         )
 
         return {
+          msgId: pt.msgId,
           from: sender,
           text: pt.text,
           img: pt.img,
           ts: pt.ts,
-          group: pt.group || null,
+          group: null,
           meta: `MK:${fp(mk)} | RK:${fp(s.RK)} | Msg#${h.n}`
         }
       } catch (err) {
@@ -723,9 +1075,17 @@
         const res = await fetch(`/api/messages/${encodeURIComponent(this.u)}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ auth: await this.makeAuth('POLL') })
+          body: JSON.stringify({
+            auth: await this.makeAuth('POLL'),
+            device: { deviceId: this.deviceId, name: this.deviceName }
+          })
         })
 
+        if (res.status === 403) {
+          this.resetAccount()
+          this.hooks.onRevoked()
+          return
+        }
         if (res.status === 404) {
           await this.syncBundleToServer()
           return
@@ -736,7 +1096,11 @@
         for (const item of envelopes) {
           try {
             const msg = await this.receive(item.payload)
-            this.hooks.onMessage(msg)
+            if (msg && !msg.controlHandled) {
+              this.hooks.onMessage(msg)
+            } else if (msg?.groupMeta) {
+              this.hooks.onMessage({ groupOnlyInit: true, group: msg.groupMeta })
+            }
           } catch (err) {
             this.hooks.onError(`Decrypt/Unseal failed: ${err.message}`)
           }
