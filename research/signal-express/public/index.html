@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-  <title>Signal</title>
+  <title>Singal</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
@@ -1260,7 +1260,7 @@
 
   <div id="notice" onclick="dismissNotice()">
     <div class="notice-content">
-      <div class="notice-title" id="notice-title">Signal</div>
+      <div class="notice-title" id="notice-title">Singal</div>
       <div class="notice-body" id="notice-body"></div>
     </div>
     <div class="notice-ribbon-track">
@@ -1394,7 +1394,7 @@
   <div id="auth-screen">
     <div class="auth-card">
       <div class="auth-header">
-        <h1>Signal</h1>
+        <h1>Singal</h1>
         <p>Simple, private messaging</p>
       </div>
 
@@ -1416,7 +1416,7 @@
     <div class="sidebar-backdrop" id="sidebar-backdrop" onclick="toggleSidebar(false)"></div>
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-header">
-        <div class="brand">Signal</div>
+        <div class="brand">Singal</div>
         <div style="display:flex;align-items:center;gap:5px">
           <button class="btn-ghost" onclick="openProfileModal()" title="Edit Profile" style="padding:4px 8px;font-size:11px">Profile</button>
           <div class="user-pill" onclick="copyShareLink()" title="Copy your invite link">
@@ -1472,7 +1472,7 @@
 
       <div id="msgs">
         <div class="empty-state">
-          <h3>Welcome to Signal</h3>
+          <h3>Welcome to Singal</h3>
           <p>Choose a chat on the left or enter a username to start messaging.</p>
         </div>
       </div>
@@ -2199,7 +2199,7 @@
 
     function updateTabTitle() {
       const totalUnread = Object.values(store.unreads).reduce((a, b) => a + (b || 0), 0);
-      document.title = totalUnread > 0 ? `(${totalUnread}) Signal` : 'Signal';
+      document.title = totalUnread > 0 ? `(${totalUnread}) Singal` : 'Singal';
     }
 
     async function triggerIncomingNotification(chatId, sender, text) {
@@ -2342,7 +2342,7 @@
       const ribbonEl = $('notice-ribbon');
 
       clearTimeout(noticeTimer);
-      titleEl.textContent = title || (isInfo ? 'Signal' : 'Notice');
+      titleEl.textContent = title || (isInfo ? 'Singal' : 'Notice');
       bodyEl.textContent = msg;
       box.classList.toggle('info', isInfo);
       noticeClickHandler = onClick;
