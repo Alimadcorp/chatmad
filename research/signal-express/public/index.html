@@ -23,8 +23,8 @@
       --border: color-mix(in oklab, #fff 10%, transparent);
       --danger: #ff6b6b;
       --success: #4ade80;
-      --radius: 16px;
-      --radius-sm: 10px;
+      --radius: 14px;
+      --radius-sm: 9px;
     }
 
     * {
@@ -57,8 +57,8 @@
     }
 
     ::-webkit-scrollbar {
-      width: 5px;
-      height: 5px;
+      width: 4px;
+      height: 4px;
     }
 
     ::-webkit-scrollbar-track {
@@ -72,17 +72,17 @@
 
     #notice {
       position: fixed;
-      top: calc(16px + env(safe-area-inset-top));
+      top: calc(12px + env(safe-area-inset-top));
       left: 50%;
       transform: translateX(-50%);
-      z-index: 999;
+      z-index: 1200;
       display: none;
       background: color-mix(in oklab, #ff4d4d 20%, var(--bg-surface));
       border: 1px solid var(--danger);
       color: var(--text);
-      padding: 10px 18px;
+      padding: 7px 14px;
       border-radius: 99px;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 500;
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
       backdrop-filter: blur(8px);
@@ -95,93 +95,25 @@
       border-color: var(--primary);
     }
 
-    #notch {
-      position: fixed;
-      top: calc(10px + env(safe-area-inset-top));
-      left: 50%;
-      transform: translate(-50%, -140%);
-      z-index: 998;
-      background: var(--bg-surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      width: min(360px, 92vw);
-      overflow: hidden;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
-      transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1);
-      cursor: pointer;
-      user-select: none;
-    }
-
-    #notch.show {
-      transform: translate(-50%, 0);
-    }
-
-    .notch-content {
-      padding: 10px 14px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .notch-avatar {
-      width: 30px;
-      height: 30px;
-      border-radius: 9px;
-      background: var(--bg-body);
-      color: var(--primary);
-      font-family: 'Sour Gummy', cursive;
-      font-size: 14px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-
-    .notch-text {
-      flex: 1;
-      min-width: 0;
-    }
-
-    .notch-sender {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--primary);
-    }
-
-    .notch-msg {
-      font-size: 13px;
-      color: var(--text);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .notch-ribbon {
-      height: 3px;
-      width: 100%;
-      background: var(--primary);
-      transform-origin: left;
-    }
-
     #auth-screen {
       flex: 1;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 20px;
+      padding: 16px;
     }
 
     .auth-card {
       background: var(--bg-surface);
       border: 1px solid var(--border);
-      border-radius: 24px;
-      padding: 36px 32px;
+      border-radius: 20px;
+      padding: 28px 24px;
       width: 100%;
-      max-width: 380px;
+      max-width: 360px;
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 12px;
     }
 
     .auth-header {
@@ -189,15 +121,15 @@
     }
 
     .auth-header h1 {
-      font-size: 36px;
+      font-size: 32px;
       color: var(--primary);
       line-height: 1.1;
     }
 
     .auth-header p {
       color: var(--text-sec);
-      font-size: 14px;
-      margin-top: 6px;
+      font-size: 13px;
+      margin-top: 4px;
     }
 
     .invite-banner {
@@ -205,16 +137,16 @@
       background: var(--primary-dim);
       border: 1px solid color-mix(in oklab, var(--primary) 35%, transparent);
       color: var(--primary);
-      padding: 8px 12px;
+      padding: 7px 10px;
       border-radius: var(--radius-sm);
-      font-size: 12px;
+      font-size: 11px;
       text-align: center;
     }
 
     .saved-chips {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 6px;
       justify-content: center;
     }
 
@@ -222,9 +154,9 @@
       background: var(--bg-body);
       color: var(--text-sec);
       border: 1px solid var(--border);
-      padding: 5px 12px;
+      padding: 4px 10px;
       border-radius: 99px;
-      font-size: 12px;
+      font-size: 11px;
       cursor: pointer;
       transition: 0.2s;
       user-select: none;
@@ -242,8 +174,8 @@
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
-      padding: 12px 14px;
-      font-size: 16px;
+      padding: 9px 12px;
+      font-size: 14px;
       outline: none;
       transition: border-color 0.2s, box-shadow 0.2s;
       width: 100%;
@@ -252,7 +184,7 @@
     input:focus,
     textarea:focus {
       border-color: var(--primary);
-      box-shadow: 0 0 0 3px var(--primary-dim);
+      box-shadow: 0 0 0 2px var(--primary-dim);
     }
 
     input::placeholder,
@@ -264,15 +196,15 @@
       font-family: 'Sour Gummy', sans-serif;
       border: none;
       border-radius: var(--radius-sm);
-      padding: 12px 18px;
-      font-size: 16px;
+      padding: 9px 14px;
+      font-size: 14px;
       font-weight: 700;
       cursor: pointer;
       transition: transform 0.1s, opacity 0.2s, background 0.2s;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
+      gap: 6px;
       user-select: none;
       touch-action: manipulation;
     }
@@ -299,7 +231,7 @@
       background: color-mix(in oklab, #fff 6%, transparent);
       color: var(--text-sec);
       font-weight: 500;
-      padding: 8px 12px;
+      padding: 6px 10px;
       font-size: 12px;
     }
 
@@ -314,7 +246,7 @@
     }
 
     .progress-track {
-      height: 4px;
+      height: 3px;
       background: var(--bg-body);
       border-radius: 99px;
       overflow: hidden;
@@ -350,15 +282,16 @@
       display: none;
       flex: 1;
       height: 100%;
-      padding: 12px;
-      gap: 12px;
+      width: 100%;
+      padding: 8px;
+      gap: 8px;
       position: relative;
       overflow: hidden;
     }
 
     .sidebar {
-      width: 295px;
-      min-width: 245px;
+      width: 265px;
+      min-width: 225px;
       background: var(--bg-surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
@@ -376,38 +309,40 @@
       background: var(--bg-body);
       border: 1px solid var(--border);
       color: var(--text);
-      padding: 6px 10px;
-      font-size: 16px;
+      padding: 5px 9px;
+      font-size: 14px;
     }
 
     .sidebar-header {
-      padding: 18px 18px 14px;
+      padding: 12px 14px;
       border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
     }
 
     .brand {
-      font-size: 26px;
+      font-size: 22px;
       color: var(--primary);
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
     }
 
     .user-pill {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       background: var(--bg-body);
-      padding: 5px 10px;
+      padding: 4px 9px;
       border-radius: 99px;
-      font-size: 12px;
+      font-size: 11px;
       color: var(--text-sec);
       border: 1px solid var(--border);
       cursor: pointer;
       transition: border-color 0.2s;
+      max-width: 145px;
     }
 
     .user-pill:hover {
@@ -415,34 +350,42 @@
       color: var(--text);
     }
 
+    .user-pill span#me {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
     .status-dot {
-      width: 8px;
-      height: 8px;
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
       background: var(--danger);
-      box-shadow: 0 0 8px var(--danger);
+      box-shadow: 0 0 6px var(--danger);
       transition: 0.3s;
+      flex-shrink: 0;
     }
 
     .status-dot.online {
       background: var(--success);
-      box-shadow: 0 0 8px var(--success);
+      box-shadow: 0 0 6px var(--success);
     }
 
     .new-chat-box {
-      padding: 12px;
+      padding: 9px 10px;
       display: flex;
-      gap: 6px;
+      gap: 5px;
       border-bottom: 1px solid var(--border);
     }
 
     .new-chat-box input {
-      padding: 8px 12px;
-      font-size: 14px;
+      padding: 6px 10px;
+      font-size: 13px;
     }
 
     .new-chat-box button {
-      padding: 8px 11px;
+      padding: 6px 9px;
+      font-size: 12px;
       flex-shrink: 0;
     }
 
@@ -450,11 +393,11 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 10px 14px 4px;
+      padding: 8px 12px 2px;
     }
 
     .section-label {
-      font-size: 11px;
+      font-size: 10px;
       text-transform: uppercase;
       letter-spacing: 0.8px;
       color: var(--text-sec);
@@ -464,17 +407,17 @@
     .contact-list {
       flex: 1;
       overflow-y: auto;
-      padding: 4px 10px;
+      padding: 4px 8px;
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 3px;
     }
 
     .contact-item {
       display: flex;
       align-items: center;
-      gap: 12px;
-      padding: 10px 12px;
+      gap: 9px;
+      padding: 7px 9px;
       border-radius: var(--radius-sm);
       cursor: pointer;
       transition: 0.15s;
@@ -492,18 +435,26 @@
     }
 
     .avatar {
-      width: 38px;
-      height: 38px;
-      border-radius: 12px;
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
       background: var(--bg-body);
       color: var(--primary);
       font-family: 'Sour Gummy', cursive;
-      font-size: 18px;
+      font-size: 14px;
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
       border: 1px solid var(--border);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
     }
 
     .avatar.group-av {
@@ -516,9 +467,15 @@
       min-width: 0;
     }
 
+    .contact-name-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
     .contact-name {
       font-weight: 500;
-      font-size: 14px;
+      font-size: 13px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -530,31 +487,36 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      margin-top: 2px;
+      margin-top: 1px;
+    }
+
+    .typing-text {
+      color: var(--primary);
+      font-style: italic;
     }
 
     .unread-badge {
       background: var(--primary);
       color: #11151c;
-      font-size: 11px;
+      font-size: 10px;
       font-weight: 700;
-      padding: 2px 7px;
+      padding: 1px 6px;
       border-radius: 99px;
-      min-width: 20px;
+      min-width: 18px;
       text-align: center;
     }
 
     .sidebar-footer {
-      padding: 12px;
+      padding: 9px 10px;
       border-top: 1px solid var(--border);
       background: color-mix(in oklab, var(--bg-body) 45%, transparent);
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 6px;
     }
 
     .key-stats {
-      font-size: 11px;
+      font-size: 10px;
       color: var(--text-sec);
       display: flex;
       justify-content: space-between;
@@ -566,12 +528,13 @@
 
     .footer-actions {
       display: flex;
-      gap: 6px;
+      gap: 5px;
     }
 
     .footer-actions button {
       flex: 1;
-      padding: 8px 6px;
+      padding: 6px 5px;
+      font-size: 11px;
     }
 
     .main-pane {
@@ -586,132 +549,133 @@
     }
 
     .topbar {
-      padding: 14px 20px;
+      padding: 9px 14px;
       border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
+      gap: 10px;
+      flex-shrink: 0;
     }
 
     .active-peer {
       display: flex;
       align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
     }
 
-    .active-peer h2 {
-      font-size: 22px;
-      color: var(--text);
-    }
-
-    .ratchet-tag {
-      font-size: 11px;
-      background: var(--bg-body);
-      color: var(--primary);
-      padding: 3px 9px;
-      border-radius: 99px;
-      border: 1px solid var(--border);
-    }
-
-    .verify-btn {
-      background: var(--bg-body);
-      border: 1px solid var(--border);
-      color: var(--text-sec);
-      padding: 4px 10px;
-      font-size: 11px;
-      border-radius: 99px;
-      display: none;
-    }
-
-    .verify-btn:hover {
-      border-color: var(--success);
-      color: var(--success);
-    }
-
-    .telemetry {
+    .peer-title-group {
       display: flex;
-      align-items: center;
-      gap: 12px;
-      background: var(--bg-body);
-      padding: 6px 14px;
-      border-radius: 99px;
-      border: 1px solid var(--border);
-      font-size: 12px;
-      color: var(--text-sec);
+      flex-direction: column;
+      min-width: 0;
     }
 
-    .tele-item {
+    .peer-name-line {
       display: flex;
       align-items: center;
       gap: 6px;
     }
 
-    .tele-val {
+    .active-peer h2 {
+      font-size: 18px;
       color: var(--text);
-      font-variant-numeric: tabular-nums;
-      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .peer-sub {
+      font-size: 11px;
+      color: var(--text-sec);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .info-icon-btn {
+      background: var(--bg-body);
+      border: 1px solid var(--border);
+      color: var(--primary);
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: 0.2s;
+    }
+
+    .info-icon-btn:hover {
+      border-color: var(--primary);
+      background: var(--primary-dim);
     }
 
     .notif-pill {
       cursor: pointer;
-      padding: 2px 8px;
+      padding: 4px 8px;
       border-radius: 99px;
-      background: color-mix(in oklab, #fff 6%, transparent);
+      background: var(--bg-body);
+      border: 1px solid var(--border);
       font-size: 11px;
+      color: var(--text-sec);
       transition: 0.2s;
+      flex-shrink: 0;
     }
 
     .notif-pill:hover {
       color: var(--primary);
+      border-color: var(--primary);
     }
 
     .notif-pill.enabled {
       color: var(--success);
-      background: color-mix(in oklab, var(--success) 15%, transparent);
+      border-color: color-mix(in oklab, var(--success) 35%, transparent);
     }
 
     #msgs {
       flex: 1;
       overflow-y: auto;
-      padding: 20px;
+      padding: 12px 14px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 6px;
     }
 
     .empty-state {
       margin: auto;
       text-align: center;
       color: var(--text-sec);
-      max-width: 280px;
+      max-width: 260px;
+      font-size: 13px;
     }
 
     .empty-state h3 {
-      font-size: 24px;
+      font-size: 20px;
       color: var(--primary);
-      margin-bottom: 6px;
+      margin-bottom: 4px;
     }
 
     .msg-bubble {
-      max-width: 72%;
-      padding: 11px 15px;
-      border-radius: 16px;
+      max-width: 74%;
+      padding: 7px 11px;
+      border-radius: 13px;
       background: var(--bg-body);
       border: 1px solid var(--border);
       align-self: flex-start;
       display: flex;
       flex-direction: column;
-      gap: 5px;
-      animation: popIn 0.18s ease-out;
+      gap: 2px;
+      animation: popIn 0.16s ease-out;
     }
 
     @keyframes popIn {
       from {
         opacity: 0;
-        transform: translateY(6px);
+        transform: translateY(4px);
       }
 
       to {
@@ -726,12 +690,19 @@
       border-color: color-mix(in oklab, var(--primary) 35%, transparent);
     }
 
+    .msg-bubble.waiting {
+      border-style: dashed;
+      border-color: color-mix(in oklab, var(--text-sec) 35%, transparent);
+      background: color-mix(in oklab, var(--bg-body) 65%, transparent);
+      color: var(--text-sec);
+    }
+
     .msg-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      font-size: 11px;
+      gap: 8px;
+      font-size: 10px;
       color: var(--text-sec);
     }
 
@@ -741,17 +712,26 @@
     }
 
     .msg-body {
-      font-size: 14px;
-      line-height: 1.45;
+      font-size: 13px;
+      line-height: 1.38;
       word-break: break-word;
       white-space: pre-wrap;
     }
 
+    .msg-waiting-body {
+      font-size: 12px;
+      font-style: italic;
+      color: var(--text-sec);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
     .msg-bubble img {
       max-width: 100%;
-      max-height: 260px;
-      border-radius: 10px;
-      margin-top: 4px;
+      max-height: 220px;
+      border-radius: 8px;
+      margin-top: 3px;
       object-fit: cover;
       cursor: zoom-in;
     }
@@ -760,15 +740,16 @@
       display: flex;
       align-items: center;
       justify-content: flex-end;
-      gap: 6px;
-      font-size: 10px;
+      gap: 5px;
+      font-size: 9.5px;
       color: color-mix(in oklab, #fff 45%, transparent);
+      margin-top: 1px;
     }
 
     .receipt-ticks {
       font-weight: 700;
       letter-spacing: -1px;
-      font-size: 11px;
+      font-size: 10px;
       color: var(--text-sec);
     }
 
@@ -782,13 +763,14 @@
     }
 
     .composer {
-      padding: 14px 18px;
+      padding: 9px 12px;
       border-top: 1px solid var(--border);
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 6px;
       background: color-mix(in oklab, var(--bg-body) 35%, transparent);
       position: relative;
+      flex-shrink: 0;
     }
 
     #send-prog-track {
@@ -796,7 +778,7 @@
       top: 0;
       left: 0;
       right: 0;
-      height: 3px;
+      height: 2px;
       border-radius: 0;
       display: none;
     }
@@ -804,25 +786,26 @@
     .composer-row {
       display: flex;
       align-items: flex-end;
-      gap: 10px;
+      gap: 7px;
     }
 
     .composer textarea {
       resize: none;
-      height: 44px;
-      min-height: 44px;
-      max-height: 132px;
+      height: 36px;
+      min-height: 36px;
+      max-height: 110px;
       overflow-y: hidden;
-      padding: 10px 14px;
-      line-height: 1.4;
+      padding: 7px 11px;
+      font-size: 13.5px;
+      line-height: 1.35;
     }
 
     .file-btn {
       background: var(--bg-body);
       border: 1px solid var(--border);
       color: var(--text-sec);
-      width: 44px;
-      height: 44px;
+      width: 36px;
+      height: 36px;
       border-radius: var(--radius-sm);
       display: flex;
       align-items: center;
@@ -840,43 +823,45 @@
     }
 
     .send-btn {
-      height: 44px;
-      padding: 0 20px;
+      height: 36px;
+      padding: 0 14px;
+      font-size: 13.5px;
       flex-shrink: 0;
     }
 
     #file-preview {
       display: none;
-      font-size: 12px;
+      font-size: 11px;
       color: var(--primary);
       align-items: center;
-      gap: 8px;
+      gap: 6px;
     }
 
     .log-drawer {
       border-top: 1px solid var(--border);
       background: var(--bg-body);
+      flex-shrink: 0;
     }
 
     .log-toggle {
       width: 100%;
-      padding: 6px 18px;
+      padding: 4px 12px;
       background: transparent;
       color: var(--text-sec);
-      font-size: 11px;
+      font-size: 10px;
       justify-content: space-between;
       border-radius: 0;
     }
 
     #log {
       display: none;
-      max-height: 110px;
+      max-height: 90px;
       overflow-y: auto;
-      padding: 8px 18px 12px;
+      padding: 6px 12px 10px;
       font-family: monospace;
-      font-size: 11px;
+      font-size: 10px;
       color: var(--text-sec);
-      line-height: 1.5;
+      line-height: 1.4;
     }
 
     #log.open {
@@ -893,7 +878,7 @@
       display: none;
       align-items: center;
       justify-content: center;
-      padding: 20px;
+      padding: 16px;
     }
 
     .modal-backdrop.open {
@@ -903,21 +888,21 @@
     .modal-card {
       background: var(--bg-surface);
       border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 24px;
+      border-radius: 18px;
+      padding: 20px;
       width: 100%;
-      max-width: 410px;
+      max-width: 390px;
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
       animation: popIn 0.16s ease-out;
       max-height: 90dvh;
       overflow-y: auto;
     }
 
     .modal-card h3 {
-      font-size: 24px;
+      font-size: 21px;
       color: var(--primary);
     }
 
@@ -925,12 +910,12 @@
       background: var(--bg-body);
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
-      padding: 16px;
+      padding: 12px;
       font-family: monospace;
-      font-size: 16px;
+      font-size: 14px;
       font-weight: 700;
-      letter-spacing: 1.5px;
-      line-height: 1.8;
+      letter-spacing: 1.2px;
+      line-height: 1.65;
       text-align: center;
       color: var(--success);
       white-space: pre;
@@ -938,35 +923,88 @@
     }
 
     .key-fp-row {
-      font-size: 11px;
+      font-size: 10.5px;
       color: var(--text-sec);
       display: flex;
       flex-direction: column;
       gap: 4px;
       background: var(--bg-body);
-      padding: 10px 12px;
+      padding: 8px 10px;
       border-radius: var(--radius-sm);
       border: 1px solid var(--border);
       font-family: monospace;
     }
 
+    .info-stat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .info-stat-box {
+      background: var(--bg-body);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font-size: 11px;
+    }
+
+    .info-stat-label {
+      color: var(--text-sec);
+      font-size: 10px;
+      margin-bottom: 2px;
+    }
+
+    .info-stat-val {
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .profile-preview-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .profile-avatar-lg {
+      width: 56px;
+      height: 56px;
+      border-radius: 14px;
+      background: var(--bg-body);
+      border: 1px solid var(--border);
+      color: var(--primary);
+      font-family: 'Sour Gummy', cursive;
+      font-size: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .profile-avatar-lg img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
     .qr-box {
       background: #fff;
-      padding: 14px;
-      border-radius: 14px;
+      padding: 12px;
+      border-radius: 12px;
       display: flex;
       align-items: center;
       justify-content: center;
       align-self: center;
-      min-width: 188px;
-      min-height: 188px;
+      min-width: 170px;
+      min-height: 170px;
     }
 
     .device-list {
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      max-height: 210px;
+      gap: 6px;
+      max-height: 200px;
       overflow-y: auto;
     }
 
@@ -974,25 +1012,41 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
       background: var(--bg-body);
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
-      padding: 10px 12px;
-      font-size: 12px;
+      padding: 8px 10px;
+      font-size: 11px;
     }
 
     #lightbox-img {
       max-width: 92vw;
       max-height: 86dvh;
-      border-radius: 14px;
+      border-radius: 12px;
       box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
     }
 
     @media (max-width: 720px) {
+      body {
+        padding-top: 0;
+        padding-bottom: 0;
+      }
+
       #app {
-        padding: 6px;
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100dvh;
+        padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom) 0;
         gap: 0;
+      }
+
+      .main-pane {
+        border-radius: 0;
+        border: none;
+        width: 100%;
+        height: 100%;
       }
 
       .menu-btn {
@@ -1017,13 +1071,14 @@
 
       .sidebar {
         position: fixed;
-        top: calc(6px + env(safe-area-inset-top));
-        bottom: calc(6px + env(safe-area-inset-bottom));
-        left: 6px;
-        width: min(300px, 82vw);
+        top: env(safe-area-inset-top);
+        bottom: env(safe-area-inset-bottom);
+        left: 0;
+        width: min(290px, 82vw);
         max-height: none;
+        border-radius: 0 14px 14px 0;
         z-index: 50;
-        transform: translateX(calc(-100% - 16px));
+        transform: translateX(-105%);
         transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1);
         box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
       }
@@ -1033,26 +1088,38 @@
       }
 
       .topbar {
-        padding: 10px 12px;
-        gap: 8px;
+        order: 0;
+        padding: 8px 10px;
+      }
+
+      /* Move typing bar and send button to top on phones */
+      .composer {
+        order: 1;
+        border-top: none;
+        border-bottom: 1px solid var(--border);
+        padding: 7px 10px;
+      }
+
+      #send-prog-track {
+        top: auto;
+        bottom: 0;
+      }
+
+      #msgs {
+        order: 2;
+        padding: 10px;
+      }
+
+      .log-drawer {
+        order: 3;
       }
 
       .active-peer h2 {
-        font-size: 18px;
+        font-size: 16px;
       }
 
       .msg-bubble {
-        max-width: 86%;
-      }
-
-      .telemetry {
-        padding: 4px 10px;
-        font-size: 11px;
-        gap: 8px;
-      }
-
-      .composer {
-        padding: 10px 12px;
+        max-width: 85%;
       }
     }
   </style>
@@ -1062,22 +1129,80 @@
 
   <div id="notice"></div>
 
-  <div id="notch" onclick="onNotchClick()">
-    <div class="notch-content">
-      <div class="notch-avatar" id="notch-av"></div>
-      <div class="notch-text">
-        <div class="notch-sender" id="notch-sender"></div>
-        <div class="notch-msg" id="notch-msg"></div>
+  <!-- My Profile Modal -->
+  <div class="modal-backdrop" id="profile-modal" onclick="if(event.target===this) closeProfileModal()">
+    <div class="modal-card">
+      <h3>Your Profile</h3>
+      <p style="font-size:11.5px;color:var(--text-sec);line-height:1.4">
+        Stored locally and encrypted end-to-end as a profile packet whenever a session authenticates.
+      </p>
+      <div class="profile-preview-row">
+        <div class="profile-avatar-lg" id="my-prof-avatar-preview">?</div>
+        <div style="display:flex;flex-direction:column;gap:6px;flex:1">
+          <label class="btn-ghost" style="cursor:pointer;justify-content:center">
+            Upload Avatar (Max 500 KB)
+            <input type="file" id="prof-avatar-input" accept="image/*" style="display:none" onchange="onProfileAvatarSelect()">
+          </label>
+          <button class="btn-ghost btn-danger" type="button" onclick="clearProfileAvatar()">Remove Avatar</button>
+        </div>
+      </div>
+      <input type="text" id="prof-name-input" maxlength="40" placeholder="Display Name (e.g. Alice)">
+      <textarea id="prof-desc-input" rows="2" maxlength="140" placeholder="Bio / Description (optional)" style="resize:none"></textarea>
+      <div class="footer-actions">
+        <button class="btn-ghost" onclick="closeProfileModal()">Cancel</button>
+        <button class="btn-primary" onclick="saveMyProfile()">Save & Sync</button>
       </div>
     </div>
-    <div class="notch-ribbon" id="notch-ribbon"></div>
+  </div>
+
+  <!-- Chat & Security Info Modal (Triggered by info icon next to username) -->
+  <div class="modal-backdrop" id="info-modal" onclick="if(event.target===this) closeInfoModal()">
+    <div class="modal-card">
+      <div class="profile-preview-row">
+        <div class="profile-avatar-lg" id="info-avatar">?</div>
+        <div style="min-width:0;flex:1">
+          <h3 id="info-title" style="line-height:1.15">Chat Info</h3>
+          <div id="info-handle" style="font-size:11.5px;color:var(--text-sec)"></div>
+          <div id="info-bio" style="font-size:12px;color:var(--text);margin-top:4px;word-break:break-word"></div>
+        </div>
+      </div>
+
+      <div class="info-stat-grid">
+        <div class="info-stat-box">
+          <div class="info-stat-label">Peer Status</div>
+          <div class="info-stat-val" id="info-peer-status">Offline</div>
+        </div>
+        <div class="info-stat-box">
+          <div class="info-stat-label">Relay & Flow</div>
+          <div class="info-stat-val" id="info-conn-flow">Offline • 0 B/s</div>
+        </div>
+      </div>
+
+      <div class="key-fp-row" id="info-session-stats">No active session details.</div>
+
+      <div id="info-verify-section" style="display:none;flex-direction:column;gap:8px">
+        <div class="section-label">60-Digit Safety Number</div>
+        <div class="safety-grid" id="verify-digits">—</div>
+        <div class="key-fp-row" id="verify-fps"></div>
+        <button class="btn-ghost" onclick="copySafetyNumber()">Copy Safety Digits</button>
+      </div>
+
+      <div id="info-group-section" style="display:none;flex-direction:column;gap:8px">
+        <div class="section-label">Group Controls</div>
+        <button class="btn-ghost" onclick="closeInfoModal(); openGroupModal(true)">Edit Members & Rotate Keys</button>
+      </div>
+
+      <div class="footer-actions">
+        <button class="btn-primary" onclick="closeInfoModal()">Done</button>
+      </div>
+    </div>
   </div>
 
   <!-- Create / Manage Group Modal -->
   <div class="modal-backdrop" id="group-modal" onclick="if(event.target===this) closeGroupModal()">
     <div class="modal-card">
       <h3 id="group-modal-title">New Sender-Key Group</h3>
-      <p style="font-size:12px;color:var(--text-sec);line-height:1.45" id="group-modal-desc">
+      <p style="font-size:11.5px;color:var(--text-sec);line-height:1.4" id="group-modal-desc">
         Uses Signal Sender Keys: encrypted once per message, signed with ECDSA, and rotated automatically when members leave.
       </p>
       <input type="text" id="group-name-input" placeholder="Group Name (e.g. Project Alpha)">
@@ -1095,16 +1220,16 @@
   <div class="modal-backdrop" id="devices-modal" onclick="if(event.target===this) closeDevicesModal()">
     <div class="modal-card">
       <h3>Linked Devices & Sessions</h3>
-      <p style="font-size:12px;color:var(--text-sec);line-height:1.45">
+      <p style="font-size:11.5px;color:var(--text-sec);line-height:1.4">
         Approve a pending QR/link request or paste a link URL from another browser to sync your identity & sessions E2EE.
       </p>
 
       <div style="display:flex;gap:6px">
-        <input type="text" id="approve-link-input" placeholder="Paste #link=... URL from new device" style="font-size:13px;padding:9px 12px">
-        <button class="btn-primary" onclick="approveFromInput()" style="padding:8px 14px;font-size:13px">Link</button>
+        <input type="text" id="approve-link-input" placeholder="Paste #link=... URL from new device" style="font-size:12px;padding:8px 10px">
+        <button class="btn-primary" onclick="approveFromInput()" style="padding:7px 12px;font-size:12px">Link</button>
       </div>
 
-      <div class="section-label" style="padding:4px 0 0">Active Sessions</div>
+      <div class="section-label" style="padding:2px 0 0">Active Sessions</div>
       <div class="device-list" id="active-devices-list"></div>
 
       <div class="footer-actions">
@@ -1118,30 +1243,13 @@
   <div class="modal-backdrop" id="qr-link-modal" onclick="if(event.target===this) closeQrLinkModal()">
     <div class="modal-card" style="text-align:center">
       <h3>Link to Existing Account</h3>
-      <p style="font-size:12px;color:var(--text-sec);line-height:1.45">
+      <p style="font-size:11.5px;color:var(--text-sec);line-height:1.4">
         Scan this QR code with your signed-in device or open the link below in your active session to transfer keys E2EE.
       </p>
       <div class="qr-box" id="qr-container"></div>
       <div class="footer-actions">
         <button class="btn-ghost" onclick="copyProvisionLink()">Copy Link URL</button>
         <button class="btn-primary" onclick="closeQrLinkModal()">Cancel</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Security Key Verification Modal -->
-  <div class="modal-backdrop" id="verify-modal" onclick="if(event.target===this) closeVerifyModal()">
-    <div class="modal-card">
-      <h3 id="verify-title">Security Key</h3>
-      <p style="font-size:12px;color:var(--text-sec);line-height:1.45" id="verify-desc">
-        Compare this 60-digit Safety Number with your contact. If the digits match, your chat is 100% end-to-end
-        verified.
-      </p>
-      <div class="safety-grid" id="verify-digits">—</div>
-      <div class="key-fp-row" id="verify-fps"></div>
-      <div class="footer-actions">
-        <button class="btn-ghost" onclick="copySafetyNumber()">Copy Digits</button>
-        <button class="btn-primary" onclick="closeVerifyModal()">Done</button>
       </div>
     </div>
   </div>
@@ -1170,7 +1278,7 @@
         <div class="progress-fill" id="prog"></div>
       </div>
 
-      <p style="font-size:12px;color:var(--text-sec);text-align:center">Production Sender Keys • Sealed Sender • Device Sync</p>
+      <p style="font-size:11px;color:var(--text-sec);text-align:center">Production Sender Keys • Sealed Sender • Device Sync</p>
     </div>
   </div>
 
@@ -1179,15 +1287,18 @@
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-header">
         <div class="brand">Signal</div>
-        <div class="user-pill" onclick="copyShareLink()" title="Click to copy your shareable chat link">
-          <span class="status-dot" id="conn-dot"></span>
-          <span id="me"></span>
-          <span style="opacity:0.6">⎘</span>
+        <div style="display:flex;align-items:center;gap:5px">
+          <button class="btn-ghost" onclick="openProfileModal()" title="Edit Profile" style="padding:4px 8px;font-size:11px">Profile</button>
+          <div class="user-pill" onclick="copyShareLink()" title="Click to copy your shareable chat link">
+            <span class="status-dot" id="conn-dot"></span>
+            <span id="me"></span>
+            <span style="opacity:0.6">⎘</span>
+          </div>
         </div>
       </div>
 
       <div class="new-chat-box">
-        <input type="text" id="new-peer" placeholder="Add by username..."
+        <input type="text" id="new-peer" placeholder="Add username..."
           onkeydown="if(event.key==='Enter') addPeerFromInput()">
         <button class="btn-primary" onclick="addPeerFromInput()" title="Start 1-on-1 Chat">+</button>
         <button class="btn-ghost" onclick="openGroupModal()" title="Create Group Chat">Group</button>
@@ -1215,32 +1326,23 @@
       <header class="topbar">
         <div class="active-peer">
           <button class="menu-btn" onclick="toggleSidebar()" aria-label="Chats">☰</button>
-          <h2 id="chat-title">Select a contact</h2>
-          <span class="ratchet-tag" id="ratchet-badge" style="display:none"></span>
-          <button class="verify-btn" id="verify-btn" onclick="openVerifyModal()" title="Verify Security Key">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-              stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-            </svg>
-            Verify Key
-          </button>
-          <button class="verify-btn" id="edit-group-btn" onclick="openGroupModal(true)" title="Edit Group Members">
-            + Members
-          </button>
+          <div class="avatar" id="topbar-avatar" style="display:none;width:30px;height:30px;font-size:12px"></div>
+          <div class="peer-title-group">
+            <div class="peer-name-line">
+              <h2 id="chat-title">Select a contact</h2>
+              <button class="info-icon-btn" id="info-btn" onclick="openInfoModal()" style="display:none" title="Chat & Security Info" aria-label="Chat Info">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="12" y1="16" x2="12" y2="12"></line>
+                  <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                </svg>
+              </button>
+            </div>
+            <div class="peer-sub" id="peer-sub"></div>
+          </div>
         </div>
 
-        <div class="telemetry">
-          <div class="tele-item">
-            <span class="status-dot" id="tele-dot"></span>
-            <span class="tele-val" id="conn-status">Offline</span>
-          </div>
-          <div class="tele-item">
-            <span class="tele-val" id="flow-rate">0 B/s</span>
-          </div>
-          <div class="tele-item">
-            <span class="notif-pill" id="notif-pill" onclick="requestNotifPermission()">🔔 Alerts</span>
-          </div>
-        </div>
+        <span class="notif-pill" id="notif-pill" onclick="requestNotifPermission()">🔔 Alerts</span>
       </header>
 
       <div id="msgs">
@@ -1260,7 +1362,7 @@
         </div>
         <div class="composer-row">
           <label class="file-btn" id="file-label" title="Attach image">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
               stroke-linecap="round" stroke-linejoin="round">
               <rect x="3" y="3" width="18" height="18" rx="2" />
               <circle cx="8.5" cy="8.5" r="1.5" />
@@ -1268,7 +1370,7 @@
             </svg>
             <input type="file" id="img" accept="image/*" style="display:none" onchange="onFileSelect()">
           </label>
-          <textarea id="txt" rows="1" placeholder="Type a message" oninput="autoGrowInput()"
+          <textarea id="txt" rows="1" placeholder="Type a message" oninput="onComposerInput()"
             onpaste="handlePaste(event)"
             onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault();handleSend();}"></textarea>
           <button class="btn-primary send-btn" id="send-btn" onclick="handleSend()">Send</button>
@@ -1293,21 +1395,37 @@
     let myUsername = '';
     let activePeer = null;
     let isConnected = false;
-    let notchChatId = null;
-    let notchTimer = null;
     let pastedFile = null;
     let editingGroupId = null;
     let swReg = null;
     let linkPollTimer = null;
     let activeLinkUrl = '';
     let pendingTargetPeer = null;
-    let pendingDeviceLink = null; // { code, pubB64 }
+    let pendingDeviceLink = null;
+    let draftProfileAvatar = '';
 
+    const CTL_PREFIX = '__SIG_CTL__:';
+    const PROFILE_STORAGE_KEY = 'signal_profile_v1';
     const STORAGE_KEY = 'signal_ui_state_v2';
+
+    let myProfile = {
+      name: '',
+      desc: '',
+      avatar: '',
+      updatedAt: 0
+    };
+
+    const peerPresence = {};
+    const peerTyping = {};
+    const profileSentTo = new Set();
+    let lastTypingSentAt = 0;
+    let stopTypingTimer = null;
+
     let store = {
       savedSelf: [],
       peers: [],
-      groups: {},     // { 'grp:abc': { id: 'grp:abc', name: 'Team', epoch: 1, members: ['alice', 'bob'] } }
+      groups: {},
+      profiles: {},
       unreads: {},
       messages: {},
       sessionsMap: {}
@@ -1315,9 +1433,214 @@
 
     const isGroup = id => typeof id === 'string' && id.startsWith('grp:');
 
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
     function getChatDisplayName(chatId) {
       if (isGroup(chatId)) return store.groups[chatId]?.name || 'Group Chat';
+      const prof = store.profiles?.[chatId];
+      if (prof && prof.name) return prof.name;
       return '@' + chatId;
+    }
+
+    function getAvatarInnerHtml(chatId) {
+      if (isGroup(chatId)) {
+        const title = store.groups[chatId]?.name || 'G';
+        return '#' + escapeHtml(title.slice(0, 1).toUpperCase());
+      }
+      const prof = store.profiles?.[chatId];
+      if (prof && prof.avatar) {
+        return `<img src="${prof.avatar}" alt="">`;
+      }
+      const label = (prof?.name || chatId || '?').slice(0, 2).toUpperCase();
+      return escapeHtml(label);
+    }
+
+    function loadMyProfile() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(PROFILE_STORAGE_KEY));
+        if (saved) myProfile = { ...myProfile, ...saved };
+      } catch (e) {}
+    }
+
+    function openProfileModal() {
+      draftProfileAvatar = myProfile.avatar || '';
+      $('prof-name-input').value = myProfile.name || '';
+      $('prof-desc-input').value = myProfile.desc || '';
+      renderProfileModalAvatar();
+      $('profile-modal').classList.add('open');
+    }
+
+    function closeProfileModal() {
+      $('profile-modal').classList.remove('open');
+    }
+
+    function renderProfileModalAvatar() {
+      const box = $('my-prof-avatar-preview');
+      if (draftProfileAvatar) {
+        box.innerHTML = `<img src="${draftProfileAvatar}" alt="Avatar">`;
+      } else {
+        const fallback = ($('prof-name-input').value.trim() || myUsername || '?').slice(0, 2).toUpperCase();
+        box.textContent = fallback;
+      }
+    }
+
+    function onProfileAvatarSelect() {
+      const file = $('prof-avatar-input').files[0];
+      if (!file) return;
+      if (file.size > 500 * 1024) {
+        $('prof-avatar-input').value = '';
+        return notify('Avatar image must be 500 KB or smaller.');
+      }
+      const fr = new FileReader();
+      fr.onload = () => {
+        draftProfileAvatar = fr.result;
+        renderProfileModalAvatar();
+      };
+      fr.readAsDataURL(file);
+    }
+
+    function clearProfileAvatar() {
+      draftProfileAvatar = '';
+      $('prof-avatar-input').value = '';
+      renderProfileModalAvatar();
+    }
+
+    async function saveMyProfile() {
+      myProfile = {
+        name: $('prof-name-input').value.trim(),
+        desc: $('prof-desc-input').value.trim(),
+        avatar: draftProfileAvatar,
+        updatedAt: Date.now()
+      };
+      try {
+        localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(myProfile));
+      } catch (e) {
+        return notify('Storage full: try a smaller avatar image.');
+      }
+      if (myUsername) {
+        store.profiles[myUsername] = { ...myProfile };
+        saveStore();
+        $('me').textContent = myProfile.name || myUsername;
+      }
+      closeProfileModal();
+      notify('Profile saved! Syncing to active sessions…', true);
+      profileSentTo.clear();
+      await broadcastMyProfileToSessions();
+    }
+
+    async function sendControlPacket(target, payloadObj, imgPayload = null) {
+      if (!client || !target || target === myUsername) return;
+      const wireText = CTL_PREFIX + JSON.stringify(payloadObj);
+      const ctlId = 'ctl-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+      try {
+        if (isGroup(target)) {
+          const grp = store.groups[target];
+          if (grp) await client.sendGroup(grp, wireText, imgPayload, ctlId);
+        } else {
+          await client.send(wireText, target, imgPayload, null, ctlId);
+        }
+        recordBytes(wireText);
+      } catch (e) {}
+    }
+
+    async function sendProfileToPeer(peerId, force = false) {
+      if (!client || !peerId || isGroup(peerId) || peerId === myUsername) return;
+      if (!force && profileSentTo.has(peerId)) return;
+      profileSentTo.add(peerId);
+      await sendControlPacket(peerId, {
+        type: 'profile',
+        name: myProfile.name || '',
+        desc: myProfile.desc || '',
+        updatedAt: myProfile.updatedAt || Date.now()
+      }, myProfile.avatar || null);
+    }
+
+    async function broadcastMyProfileToSessions() {
+      if (!client) return;
+      const targets = new Set([
+        ...Object.keys(store.sessionsMap || {}),
+        ...store.peers.filter(p => !isGroup(p))
+      ]);
+      for (const peer of targets) {
+        await sendProfileToPeer(peer, true);
+      }
+    }
+
+    function onComposerInput() {
+      autoGrowInput();
+      if (!client || !activePeer) return;
+      const now = Date.now();
+      if (now - lastTypingSentAt > 2500) {
+        lastTypingSentAt = now;
+        sendControlPacket(activePeer, { type: 'typing', state: true });
+      }
+      clearTimeout(stopTypingTimer);
+      stopTypingTimer = setTimeout(() => {
+        if (activePeer) sendControlPacket(activePeer, { type: 'typing', state: false });
+      }, 3000);
+    }
+
+    async function sendPresencePing(status = 'online') {
+      if (!client || !myUsername) return;
+      const targets = new Set(Object.keys(store.sessionsMap || {}));
+      if (activePeer && !isGroup(activePeer)) targets.add(activePeer);
+      for (const peer of targets) {
+        sendControlPacket(peer, { type: 'presence', status, ts: Date.now() });
+      }
+    }
+
+    function isPeerOnline(username) {
+      const p = peerPresence[username];
+      if (!p) return false;
+      return p.online && (Date.now() - p.lastSeen < 22000);
+    }
+
+    function getActiveTypers(threadId) {
+      const map = peerTyping[threadId];
+      if (!map) return [];
+      const now = Date.now();
+      return Object.entries(map)
+        .filter(([, exp]) => exp > now)
+        .map(([u]) => u);
+    }
+
+    function updateTopbarSubtitle() {
+      const sub = $('peer-sub');
+      if (!activePeer) {
+        sub.textContent = '';
+        return;
+      }
+      const typers = getActiveTypers(activePeer);
+      if (typers.length > 0) {
+        const label = isGroup(activePeer)
+          ? `${typers.map(u => getChatDisplayName(u)).join(', ')} typing...`
+          : 'typing...';
+        sub.innerHTML = `<span class="typing-text">${escapeHtml(label)}</span>`;
+        return;
+      }
+
+      if (isGroup(activePeer)) {
+        const g = store.groups[activePeer];
+        const onlineCount = (g?.members || []).filter(m => m !== myUsername && isPeerOnline(m)).length;
+        sub.textContent = `${g?.members?.length || 0} members${onlineCount ? ` • ${onlineCount} online` : ''}`;
+      } else {
+        const online = isPeerOnline(activePeer);
+        const last = peerPresence[activePeer]?.lastSeen;
+        const handlePrefix = store.profiles?.[activePeer]?.name ? `@${activePeer} • ` : '';
+        if (online) {
+          sub.innerHTML = `${escapeHtml(handlePrefix)}<span style="color:var(--success)">● Online</span>`;
+        } else if (last) {
+          sub.textContent = `${handlePrefix}Last seen ${ago(last)} ago`;
+        } else {
+          sub.textContent = `${handlePrefix}Offline`;
+        }
+      }
     }
 
     function parseUrlIntent() {
@@ -1348,7 +1671,6 @@
       notify('Copied invite link: ' + link, true);
     }
 
-    // --- Device Linking (QR / URL Provisioning) & Session Management ---
     async function startQrDeviceLink() {
       const req = await SignalClient.createLinkRequest();
       activeLinkUrl = req.linkUrl;
@@ -1357,8 +1679,8 @@
       if (window.QRCode) {
         new QRCode(box, {
           text: req.linkUrl,
-          width: 170,
-          height: 170,
+          width: 156,
+          height: 156,
           colorDark: '#11151c',
           colorLight: '#ffffff'
         });
@@ -1406,11 +1728,11 @@
 
     async function refreshActiveDevices() {
       const list = $('active-devices-list');
-      list.innerHTML = `<div style="font-size:12px;color:var(--text-sec)">Loading sessions…</div>`;
+      list.innerHTML = `<div style="font-size:11px;color:var(--text-sec)">Loading sessions…</div>`;
       try {
         const devices = await client.fetchActiveDevices();
         if (!devices.length) {
-          list.innerHTML = `<div style="font-size:12px;color:var(--text-sec)">No active sessions recorded.</div>`;
+          list.innerHTML = `<div style="font-size:11px;color:var(--text-sec)">No active sessions recorded.</div>`;
           return;
         }
         list.innerHTML = devices.map(d => {
@@ -1419,7 +1741,7 @@
             <div class="device-row">
               <div style="min-width:0">
                 <div style="font-weight:600;color:var(--text)">
-                  ${d.name.replace(/</g, '&lt;')}
+                  ${escapeHtml(d.name)}
                   ${isCurrent ? '<span style="color:var(--success);font-size:10px"> (This device)</span>' : ''}
                 </div>
                 <div style="font-size:10px;color:var(--text-sec)">
@@ -1427,14 +1749,14 @@
                 </div>
               </div>
               ${isCurrent
-                ? `<span style="font-size:11px;color:var(--success)">Current</span>`
-                : `<button class="btn-ghost btn-danger" style="padding:5px 10px;font-size:11px" onclick="revokeSingleDevice('${d.deviceId}')">Log Out</button>`
+                ? `<span style="font-size:10px;color:var(--success)">Current</span>`
+                : `<button class="btn-ghost btn-danger" style="padding:4px 8px;font-size:10px" onclick="revokeSingleDevice('${d.deviceId}')">Log Out</button>`
               }
             </div>
           `;
         }).join('');
       } catch (err) {
-        list.innerHTML = `<div style="font-size:12px;color:var(--danger)">${err.message}</div>`;
+        list.innerHTML = `<div style="font-size:11px;color:var(--danger)">${escapeHtml(err.message)}</div>`;
       }
     }
 
@@ -1475,7 +1797,6 @@
       }
     }
 
-    // --- Browser / OS Notifications + Chime + Tab Title Badge ---
     async function initNotifications() {
       updateNotifPill();
       if ('serviceWorker' in navigator) {
@@ -1497,13 +1818,13 @@
         return;
       }
       if (Notification.permission === 'granted') {
-        pill.textContent = '🔔 Alerts On';
+        pill.textContent = 'Alerts On';
         pill.classList.add('enabled');
       } else if (Notification.permission === 'denied') {
-        pill.textContent = '🔕 Blocked';
+        pill.textContent = 'Alerts Denied';
         pill.classList.remove('enabled');
       } else {
-        pill.textContent = '🔔 Enable Alerts';
+        pill.textContent = 'Enable Alerts';
         pill.classList.remove('enabled');
       }
     }
@@ -1547,9 +1868,10 @@
       playNotifyChime();
       if (!('Notification' in window) || Notification.permission !== 'granted') return;
 
+      const senderLabel = getChatDisplayName(sender);
       const title = isGroup(chatId)
-        ? `${getChatDisplayName(chatId)} • @${sender}`
-        : `@${sender}`;
+        ? `${getChatDisplayName(chatId)} • ${senderLabel}`
+        : senderLabel;
       const body = text || 'Sent an image';
       const opts = {
         body,
@@ -1572,13 +1894,12 @@
       } catch (e) {}
     }
 
-    // --- Auto-Grow Composer ---
     function autoGrowInput() {
       const el = $('txt');
-      el.style.height = '44px';
-      const next = Math.min(el.scrollHeight, 132);
+      el.style.height = '36px';
+      const next = Math.min(el.scrollHeight, 110);
       el.style.height = next + 'px';
-      el.style.overflowY = el.scrollHeight > 132 ? 'auto' : 'hidden';
+      el.style.overflowY = el.scrollHeight > 110 ? 'auto' : 'hidden';
     }
 
     function focusComposer() {
@@ -1595,18 +1916,16 @@
       byteEvents.push({ ts: Date.now(), bytes });
     }
 
-    function updateFlowRate() {
+    function getFormattedFlowRate() {
       const now = Date.now();
       byteEvents = byteEvents.filter(e => now - e.ts <= 3000);
       const totalBytes = byteEvents.reduce((sum, e) => sum + e.bytes, 0);
       const bps = totalBytes / 3;
 
-      let formatted = '0 B/s';
-      if (bps >= 1048576) formatted = (bps / 1048576).toFixed(2) + ' MB/s';
-      else if (bps >= 1024) formatted = (bps / 1024).toFixed(1) + ' KB/s';
-      else if (bps > 0) formatted = Math.round(bps) + ' B/s';
-
-      $('flow-rate').textContent = formatted;
+      if (bps >= 1048576) return (bps / 1048576).toFixed(2) + ' MB/s';
+      if (bps >= 1024) return (bps / 1024).toFixed(1) + ' KB/s';
+      if (bps > 0) return Math.round(bps) + ' B/s';
+      return '0 B/s';
     }
 
     function toggleSidebar(force) {
@@ -1615,34 +1934,6 @@
       const open = typeof force === 'boolean' ? force : !sb.classList.contains('open');
       sb.classList.toggle('open', open);
       bd.classList.toggle('open', open);
-    }
-
-    function showNotch(chatId, sender, text) {
-      notchChatId = chatId;
-      const label = isGroup(chatId) ? `${getChatDisplayName(chatId)} (@${sender})` : '@' + sender;
-      $('notch-av').textContent = (isGroup(chatId) ? getChatDisplayName(chatId) : sender).slice(0, 2).toUpperCase();
-      $('notch-sender').textContent = label;
-      $('notch-msg').textContent = text || 'Sent an image';
-
-      const ribbon = $('notch-ribbon');
-      ribbon.style.transition = 'none';
-      ribbon.style.transform = 'scaleX(1)';
-      void ribbon.offsetWidth;
-
-      $('notch').classList.add('show');
-      ribbon.style.transition = 'transform 2.2s linear';
-      ribbon.style.transform = 'scaleX(0)';
-
-      clearTimeout(notchTimer);
-      notchTimer = setTimeout(() => {
-        $('notch').classList.remove('show');
-      }, 2200);
-    }
-
-    function onNotchClick() {
-      $('notch').classList.remove('show');
-      clearTimeout(notchTimer);
-      if (notchChatId) selectPeer(notchChatId);
     }
 
     function setSendProgress(pct, state) {
@@ -1663,16 +1954,15 @@
     function setConnectionState(connected) {
       isConnected = connected;
       $('conn-dot').classList.toggle('online', connected);
-      $('tele-dot').classList.toggle('online', connected);
-      $('conn-status').textContent = connected ? 'Connected' : 'Reconnecting…';
-      $('conn-status').style.color = connected ? 'var(--success)' : 'var(--danger)';
     }
 
     function loadStore() {
+      loadMyProfile();
       try {
         const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
         if (saved) store = { ...store, ...saved };
       } catch (e) {}
+      if (!store.profiles) store.profiles = {};
       renderSavedAccounts();
 
       if (pendingDeviceLink) {
@@ -1718,7 +2008,7 @@
       box.textContent = msg;
       box.classList.toggle('info', isInfo);
       box.style.display = 'block';
-      setTimeout(() => { box.style.display = 'none'; }, 4500);
+      setTimeout(() => { box.style.display = 'none'; }, 4000);
     }
 
     function appendLog(msg, progress) {
@@ -1747,7 +2037,7 @@
       const msgs = store.messages[chatId] || [];
       const unreadBySender = {};
       msgs.forEach(m => {
-        if (!m.isMe && m.msgId && !m.readSent) {
+        if (!m.isMe && !m.waiting && m.msgId && !m.readSent) {
           m.readSent = true;
           unreadBySender[m.who] = unreadBySender[m.who] || [];
           unreadBySender[m.who].push(m.msgId);
@@ -1759,23 +2049,37 @@
       if (Object.keys(unreadBySender).length > 0) saveStore();
     }
 
+    function updateTopbarHeader() {
+      if (!activePeer) return;
+      const groupMode = isGroup(activePeer);
+      $('chat-title').textContent = getChatDisplayName(activePeer);
+      $('info-btn').style.display = 'inline-flex';
+
+      const av = $('topbar-avatar');
+      av.style.display = 'flex';
+      av.className = 'avatar' + (groupMode ? ' group-av' : '');
+      av.innerHTML = getAvatarInnerHtml(activePeer);
+
+      updateTopbarSubtitle();
+    }
+
     function selectPeer(chatId) {
       ensurePeer(chatId);
       activePeer = chatId;
       store.unreads[chatId] = 0;
       saveStore();
 
-      const groupMode = isGroup(chatId);
-      $('chat-title').textContent = getChatDisplayName(chatId);
-      $('verify-btn').style.display = groupMode ? 'none' : 'inline-flex';
-      $('edit-group-btn').style.display = groupMode ? 'inline-flex' : 'none';
-
-      updateRatchetBadge();
+      updateTopbarHeader();
       renderContactList();
       renderChatFeed();
       sendReadReceiptsForChat(chatId);
       toggleSidebar(false);
       focusComposer();
+
+      if (!isGroup(chatId)) {
+        sendProfileToPeer(chatId, false);
+        sendControlPacket(chatId, { type: 'presence', status: 'online', ts: Date.now() });
+      }
     }
 
     function addPeerFromInput() {
@@ -1786,7 +2090,6 @@
       selectPeer(val);
     }
 
-    // --- Group Creation & Sender-Key Rotation on Membership Change ---
     function openGroupModal(isEdit = false) {
       editingGroupId = isEdit && isGroup(activePeer) ? activePeer : null;
       const existing = editingGroupId ? store.groups[editingGroupId] : null;
@@ -1836,7 +2139,6 @@
       const prevGroup = store.groups[gid];
       const nextEpoch = (prevGroup?.epoch || 0) + 1;
 
-      // Production Signal rule: rotate Sender Keys whenever membership changes (especially removals)
       if (prevGroup && client) {
         const removed = prevGroup.members.filter(m => !members.includes(m));
         if (removed.length > 0) {
@@ -1852,49 +2154,63 @@
       selectPeer(gid);
     }
 
-    function updateRatchetBadge() {
-      const badge = $('ratchet-badge');
-      if (isGroup(activePeer)) {
+    async function openInfoModal() {
+      if (!activePeer) return;
+      const groupMode = isGroup(activePeer);
+      const prof = !groupMode ? store.profiles?.[activePeer] : null;
+
+      $('info-avatar').innerHTML = getAvatarInnerHtml(activePeer);
+      $('info-title').textContent = getChatDisplayName(activePeer);
+
+      if (groupMode) {
         const g = store.groups[activePeer];
-        if (g) {
-          badge.style.display = 'inline-block';
-          badge.textContent = `Epoch ${g.epoch || 1} • ${g.members.length} members (${g.members.join(', ')})`;
-        } else {
-          badge.style.display = 'none';
+        $('info-handle').textContent = `Sender-Key Group • Epoch ${g?.epoch || 1}`;
+        $('info-bio').textContent = `Members: ${(g?.members || []).join(', ')}`;
+        $('info-peer-status').textContent = `${g?.members?.length || 0} participants`;
+        $('info-session-stats').textContent = `Group ID: ${activePeer} • Symmetric Sender Key + ECDSA`;
+        $('info-verify-section').style.display = 'none';
+        $('info-group-section').style.display = 'flex';
+      } else {
+        $('info-handle').textContent = '@' + activePeer;
+        $('info-bio').textContent = prof?.desc || 'No bio set.';
+        const online = isPeerOnline(activePeer);
+        const last = peerPresence[activePeer]?.lastSeen;
+        $('info-peer-status').innerHTML = online
+          ? `<span style="color:var(--success)">Online</span>`
+          : (last ? `Last seen ${ago(last)} ago` : 'Offline');
+
+        const s = store.sessionsMap[activePeer];
+        $('info-session-stats').textContent = s
+          ? `Ratchet RK:${s.rkFp} • Sent: ${s.totalSent} • Recv: ${s.totalRecv}`
+          : 'Double Ratchet not established yet.';
+
+        $('info-group-section').style.display = 'none';
+        $('info-verify-section').style.display = 'flex';
+
+        if (client && typeof client.getSafetyNumber === 'function') {
+          const res = await client.getSafetyNumber(activePeer);
+          if (!res.ready) {
+            $('verify-digits').textContent = 'Not established yet';
+            $('verify-digits').style.color = 'var(--text-sec)';
+            $('verify-fps').textContent = res.reason;
+          } else {
+            $('verify-digits').textContent = res.formatted;
+            $('verify-digits').style.color = 'var(--success)';
+            $('verify-fps').innerHTML =
+              `<div>You (@${myUsername}): ${res.myIkFp}</div>` +
+              `<div>@${activePeer}: ${res.peerIkFp}</div>`;
+          }
         }
-        return;
       }
 
-      const s = activePeer && store.sessionsMap[activePeer];
-      if (s) {
-        badge.style.display = 'inline-block';
-        badge.textContent = `RK:${s.rkFp} • sent:${s.totalSent} recv:${s.totalRecv}`;
-      } else {
-        badge.style.display = 'none';
-      }
+      $('info-conn-flow').innerHTML =
+        `<span style="color:${isConnected ? 'var(--success)' : 'var(--danger)'}">${isConnected ? 'Connected' : 'Reconnecting'}</span> • ${getFormattedFlowRate()}`;
+
+      $('info-modal').classList.add('open');
     }
 
-    async function openVerifyModal() {
-      if (!client || !activePeer || isGroup(activePeer) || typeof client.getSafetyNumber !== 'function') return;
-      const res = await client.getSafetyNumber(activePeer);
-      $('verify-title').textContent = `Verify @${activePeer}`;
-
-      if (!res.ready) {
-        $('verify-digits').textContent = 'Not established yet';
-        $('verify-digits').style.color = 'var(--text-sec)';
-        $('verify-fps').textContent = res.reason;
-      } else {
-        $('verify-digits').textContent = res.formatted;
-        $('verify-digits').style.color = 'var(--success)';
-        $('verify-fps').innerHTML =
-          `<div>You (@${myUsername}): ${res.myIkFp}</div>` +
-          `<div>@${activePeer}: ${res.peerIkFp}</div>`;
-      }
-      $('verify-modal').classList.add('open');
-    }
-
-    function closeVerifyModal() {
-      $('verify-modal').classList.remove('open');
+    function closeInfoModal() {
+      $('info-modal').classList.remove('open');
     }
 
     function copySafetyNumber() {
@@ -1912,7 +2228,7 @@
     function renderContactList() {
       const list = $('contact-list');
       if (!store.peers.length) {
-        list.innerHTML = `<div style="padding:16px;font-size:12px;color:var(--text-sec);text-align:center">No chats yet. Add a username or create a group above.</div>`;
+        list.innerHTML = `<div style="padding:14px;font-size:11.5px;color:var(--text-sec);text-align:center">No chats yet. Add a username or create a group above.</div>`;
         return;
       }
 
@@ -1922,25 +2238,35 @@
         const unread = store.unreads[chatId] || 0;
         const msgs = store.messages[chatId] || [];
         const lastMsg = msgs[msgs.length - 1];
-        const title = groupChat ? (store.groups[chatId]?.name || 'Group') : chatId;
-        const avText = groupChat ? '#' + title.slice(0, 1).toUpperCase() : title.slice(0, 2).toUpperCase();
+        const title = getChatDisplayName(chatId);
+        const online = !groupChat && isPeerOnline(chatId);
+        const typers = getActiveTypers(chatId);
 
-        let preview = '';
-        if (lastMsg) {
-          const prefix = groupChat && !lastMsg.isMe ? `${lastMsg.who}: ` : '';
-          preview = prefix + (lastMsg.text ? lastMsg.text : 'Image');
+        let previewHtml = '';
+        if (typers.length > 0) {
+          previewHtml = `<span class="typing-text">${groupChat ? escapeHtml(getChatDisplayName(typers[0])) + ' typing...' : 'typing...'}</span>`;
+        } else if (lastMsg) {
+          if (lastMsg.waiting) {
+            previewHtml = `<i>Waiting for this message</i>`;
+          } else {
+            const prefix = groupChat && !lastMsg.isMe ? `${getChatDisplayName(lastMsg.who)}: ` : '';
+            previewHtml = escapeHtml(prefix + (lastMsg.text ? lastMsg.text : 'Image'));
+          }
         } else if (groupChat) {
-          preview = `${store.groups[chatId]?.members.length || 0} members`;
+          previewHtml = `${store.groups[chatId]?.members.length || 0} members`;
         } else {
-          preview = store.sessionsMap[chatId] ? 'Ratchet active' : 'Tap to message';
+          previewHtml = escapeHtml(store.profiles?.[chatId]?.desc || (store.sessionsMap[chatId] ? 'Ratchet active' : 'Tap to message'));
         }
 
         return `
       <div class="contact-item ${isActive ? 'active' : ''}" onclick="selectPeer('${chatId}')">
-        <div class="avatar ${groupChat ? 'group-av' : ''}">${avText}</div>
+        <div class="avatar ${groupChat ? 'group-av' : ''}">${getAvatarInnerHtml(chatId)}</div>
         <div class="contact-info">
-          <div class="contact-name">${title.replace(/</g, '&lt;')}</div>
-          <div class="contact-meta">${preview.replace(/</g, '&lt;')}</div>
+          <div class="contact-name-row">
+            <div class="contact-name">${escapeHtml(title)}</div>
+            ${online ? `<span class="status-dot online" title="Online"></span>` : ''}
+          </div>
+          <div class="contact-meta">${previewHtml}</div>
         </div>
         ${unread > 0 ? `<span class="unread-badge">${unread}</span>` : ''}
       </div>
@@ -1949,6 +2275,7 @@
     }
 
     function renderReceiptTicks(status) {
+      if (status === 'failed') return `<span class="receipt-ticks" style="color:var(--danger)" title="Failed">!</span>`;
       if (status === 'read') return `<span class="receipt-ticks read" title="Read">✓✓</span>`;
       if (status === 'delivered') return `<span class="receipt-ticks" title="Delivered">✓✓</span>`;
       return `<span class="receipt-ticks" title="Sent">✓</span>`;
@@ -1962,7 +2289,7 @@
       if (!msgs.length) {
         container.innerHTML = `
       <div class="empty-state">
-        <h3>${getChatDisplayName(activePeer)}</h3>
+        <h3>${escapeHtml(getChatDisplayName(activePeer))}</h3>
         <p>${isGroup(activePeer)
           ? 'Group messages use Signal Sender Keys (encrypted once + ECDSA signed).'
           : 'Messages are end-to-end encrypted.'}</p>
@@ -1973,19 +2300,24 @@
       container.innerHTML = '';
       msgs.forEach(m => {
         const div = document.createElement('div');
-        div.className = 'msg-bubble' + (m.isMe ? ' me' : '');
+        div.className = 'msg-bubble' + (m.isMe ? ' me' : '') + (m.waiting ? ' waiting' : '');
+
+        const senderName = m.isMe ? 'You' : getChatDisplayName(m.who);
+        const bodyHtml = m.waiting
+          ? `<div class="msg-waiting-body">Waiting for this message</div>`
+          : (m.text ? `<div class="msg-body">${escapeHtml(m.text)}</div>` : '');
+
         div.innerHTML = `
       <div class="msg-header">
-        <span class="msg-sender">${m.isMe ? 'You' : '@' + m.who}</span>
+        <span class="msg-sender">${escapeHtml(senderName)}</span>
         <span class="msg-time" data-ts="${m.ts}">${ago(m.ts)}</span>
       </div>
-      ${m.text ? `<div class="msg-body">${m.text.replace(/</g, '&lt;')}</div>` : ''}
+      ${bodyHtml}
       <div class="msg-footer-meta">
-        <span>${m.meta}</span>
         ${m.isMe ? renderReceiptTicks(m.status) : ''}
       </div>
     `;
-        if (m.img) {
+        if (!m.waiting && m.img) {
           const imgEl = document.createElement('img');
           imgEl.src = m.img;
           imgEl.onclick = () => openLightbox(m.img);
@@ -1999,19 +2331,20 @@
     function renderState(state) {
       $('key-info').innerHTML =
         `<span>Suite: <b>${state.curve}</b></span>` +
-        `<span>My OPKs: <b>${state.opkCount}</b></span>`;
+        `<span>OPKs: <b>${state.opkCount}</b></span>`;
 
       store.sessionsMap = {};
       state.sessions.forEach(s => {
         ensurePeer(s.peer);
         store.sessionsMap[s.peer] = s;
+        sendProfileToPeer(s.peer, false);
       });
 
       if (!activePeer && store.peers.length) {
         selectPeer(store.peers[0]);
       } else {
         renderContactList();
-        updateRatchetBadge();
+        updateTopbarHeader();
       }
     }
 
@@ -2036,6 +2369,43 @@
       }
     }
 
+    function handleIncomingControlPacket(m, ctl) {
+      const threadId = m.group?.id || m.from;
+      peerPresence[m.from] = { online: true, lastSeen: Date.now() };
+
+      if (ctl.type === 'profile') {
+        store.profiles[m.from] = {
+          name: ctl.name || '',
+          desc: ctl.desc || '',
+          avatar: m.img || '',
+          updatedAt: ctl.updatedAt || Date.now()
+        };
+        saveStore();
+        renderContactList();
+        if (activePeer === m.from || isGroup(activePeer)) {
+          updateTopbarHeader();
+          renderChatFeed();
+        }
+        sendProfileToPeer(m.from, false);
+      } else if (ctl.type === 'typing') {
+        if (!peerTyping[threadId]) peerTyping[threadId] = {};
+        if (ctl.state) {
+          peerTyping[threadId][m.from] = Date.now() + 3800;
+        } else {
+          delete peerTyping[threadId][m.from];
+        }
+        renderContactList();
+        if (activePeer === threadId) updateTopbarSubtitle();
+      } else if (ctl.type === 'presence') {
+        peerPresence[m.from] = {
+          online: ctl.status !== 'offline',
+          lastSeen: Date.now()
+        };
+        renderContactList();
+        if (activePeer === m.from || isGroup(activePeer)) updateTopbarSubtitle();
+      }
+    }
+
     function handleIncomingMessage(m) {
       if (m.groupOnlyInit && m.group?.id) {
         const gid = m.group.id;
@@ -2053,6 +2423,18 @@
       recordBytes(m);
       setConnectionState(true);
 
+      if (typeof m.text === 'string' && m.text.startsWith(CTL_PREFIX)) {
+        try {
+          const ctl = JSON.parse(m.text.slice(CTL_PREFIX.length));
+          handleIncomingControlPacket(m, ctl);
+        } catch (e) {}
+        return;
+      }
+
+      if (m.from) {
+        peerPresence[m.from] = { online: true, lastSeen: Date.now() };
+      }
+
       let targetThreadId = m.from;
       if (m.group && m.group.id) {
         targetThreadId = m.group.id;
@@ -2064,22 +2446,33 @@
         };
       }
 
+      if (peerTyping[targetThreadId]?.[m.from]) {
+        delete peerTyping[targetThreadId][m.from];
+      }
+
       ensurePeer(targetThreadId);
+
+      const isWaitingPlaceholder = Boolean(
+        m.failed ||
+        m.undecryptable ||
+        m.waiting ||
+        (!m.text && !m.img) ||
+        (typeof m.text === 'string' && m.text.startsWith('[Decryption'))
+      );
 
       const isViewingNow = activePeer === targetThreadId && !document.hidden && document.hasFocus();
       store.messages[targetThreadId].push({
         msgId: m.msgId,
         who: m.from,
-        text: m.text,
-        img: m.img,
-        ts: m.ts,
-        meta: m.meta,
-        readSent: isViewingNow,
+        text: isWaitingPlaceholder ? '' : m.text,
+        img: isWaitingPlaceholder ? null : m.img,
+        waiting: isWaitingPlaceholder,
+        ts: m.ts || Date.now(),
+        readSent: isViewingNow && !isWaitingPlaceholder,
         isMe: false
       });
 
-      // Send Delivery (or immediate Read) receipt back to sender
-      if (m.msgId) {
+      if (m.msgId && !isWaitingPlaceholder) {
         client.sendReceipt(
           m.from,
           [m.msgId],
@@ -2090,11 +2483,11 @@
 
       if (isViewingNow) {
         store.unreads[targetThreadId] = 0;
+        updateTopbarSubtitle();
         renderChatFeed();
       } else {
         store.unreads[targetThreadId] = (store.unreads[targetThreadId] || 0) + 1;
-        showNotch(targetThreadId, m.from, m.text);
-        triggerSystemNotification(targetThreadId, m.from, m.text);
+        triggerSystemNotification(targetThreadId, m.from, isWaitingPlaceholder ? 'Waiting for this message' : m.text);
       }
 
       store.peers = [targetThreadId, ...store.peers.filter(p => p !== targetThreadId)];
@@ -2121,8 +2514,23 @@
           onReceipt: handleIncomingReceipt,
           onError: err => {
             appendLog('ERR: ' + err);
-            notify(err);
             setConnectionState(false);
+            if (activePeer && /decrypt|ratchet|cipher|key|mac/i.test(String(err))) {
+              ensurePeer(activePeer);
+              store.messages[activePeer].push({
+                msgId: 'wait-' + Date.now(),
+                who: activePeer,
+                text: '',
+                waiting: true,
+                ts: Date.now(),
+                isMe: false
+              });
+              saveStore();
+              renderChatFeed();
+              renderContactList();
+            } else {
+              notify(err);
+            }
           },
           onRevoked: () => {
             alert('This device session was logged out from another device.');
@@ -2141,13 +2549,17 @@
           saveStore();
         }
 
+        if (myProfile.name || myProfile.desc || myProfile.avatar) {
+          store.profiles[myUsername] = { ...myProfile };
+          saveStore();
+        }
+
         $('auth-screen').style.display = 'none';
         $('app').style.display = 'flex';
-        $('me').textContent = username;
+        $('me').textContent = myProfile.name || username;
         setConnectionState(true);
         initNotifications();
 
-        // If user opened a #link=code:pubUrl while logged in / logging in, complete device sync
         if (pendingDeviceLink) {
           const { code, pubB64 } = pendingDeviceLink;
           pendingDeviceLink = null;
@@ -2168,6 +2580,9 @@
           setTimeout(() => $('new-peer')?.focus(), 80);
         }
 
+        broadcastMyProfileToSessions();
+        sendPresencePing('online');
+
         setInterval(async () => {
           try {
             recordBytes('poll_ping');
@@ -2179,11 +2594,16 @@
         }, 2000);
 
         setInterval(() => {
-          updateFlowRate();
+          if (!document.hidden) sendPresencePing('online');
+        }, 12000);
+
+        setInterval(() => {
           document.querySelectorAll('.msg-time').forEach(el => {
             el.textContent = ago(Number(el.dataset.ts));
           });
-        }, 1000);
+          updateTopbarSubtitle();
+          renderContactList();
+        }, 1500);
 
         client.poll();
       } catch (err) {
@@ -2260,6 +2680,9 @@
       if (!target) return notify('Select or add a recipient or group first.');
       if (!text.trim() && !file) return;
 
+      clearTimeout(stopTypingTimer);
+      sendControlPacket(target, { type: 'typing', state: false });
+
       const btn = $('send-btn');
       btn.disabled = true;
       setSendProgress(20);
@@ -2280,14 +2703,12 @@
       const msgId = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
 
       try {
-        let metaLine = '';
         if (isGroup(target)) {
           const grp = store.groups[target];
-          const res = await client.sendGroup(grp, text, img, msgId);
-          metaLine = `SK:${res.chainId} • MK:${res.mkFp} • #${res.n} (${res.delivered}/${res.total})`;
+          await client.sendGroup(grp, text, img, msgId);
         } else {
-          const info = await client.send(text, target, img, null, msgId);
-          metaLine = `RK:${info.rkFp} • MK:${info.mkFp} • #${info.n}`;
+          await client.send(text, target, img, null, msgId);
+          sendProfileToPeer(target, false);
         }
 
         setSendProgress(100);
@@ -2302,7 +2723,6 @@
           img,
           ts: Date.now(),
           status: 'sent',
-          meta: metaLine,
           isMe: true
         });
 
@@ -2325,6 +2745,21 @@
         setSendProgress(100, 'error');
         appendLog('Send blocked: ' + err.message);
         notify(err.message);
+        ensurePeer(target);
+        store.messages[target].push({
+          msgId,
+          who: myUsername,
+          text: '',
+          img: null,
+          waiting: true,
+          ts: Date.now(),
+          status: 'failed',
+          isMe: true
+        });
+        saveStore();
+        if (activePeer === target) renderChatFeed();
+        renderContactList();
+
         setTimeout(() => setSendProgress(null), 1200);
       } finally {
         btn.disabled = false;
@@ -2356,6 +2791,7 @@
     });
 
     window.addEventListener('focus', () => {
+      sendPresencePing('online');
       if (activePeer) {
         if (store.unreads[activePeer]) {
           store.unreads[activePeer] = 0;
@@ -2365,6 +2801,18 @@
         }
         sendReadReceiptsForChat(activePeer);
       }
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        sendPresencePing('offline');
+      } else {
+        sendPresencePing('online');
+      }
+    });
+
+    window.addEventListener('beforeunload', () => {
+      sendPresencePing('offline');
     });
 
     parseUrlIntent();
