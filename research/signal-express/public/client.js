@@ -896,8 +896,22 @@
       }).catch(() => {})
     }
 
-    async _sendInternal (text, target, img = null, controlPayload = null, msgId = null, silent) {
+async _sendInternal (text, target, img = null, controlPayload = null, msgId = null, silent) {
       if (target === this.u) throw new Error('Cannot message yourself')
+
+      if (this.sess[target]) {
+        try {
+          const checkRes = await fetch(`/api/bundle/${encodeURIComponent(target)}`)
+          if (checkRes.ok) {
+            const latest = await checkRes.json()
+            if (latest.identityKey && latest.identityKey !== this.sess[target].peerIkPub) {
+              this.log(`Peer @${target} rotated Identity Key. Resetting session...`)
+              delete this.sess[target]
+            }
+          }
+        } catch {}
+      }
+
       const isNewSession = !this.sess[target]
       if (isNewSession) await this.x3dhOut(target)
 
@@ -983,7 +997,6 @@
     }
 
     async receive (envelope) {
-      // Handle Group Blob Pointer from server fan-out
       if (envelope.type === 'GROUP_MSG' && envelope.blobId) {
         const res = await fetch(`/api/blob/${encodeURIComponent(envelope.blobId)}`)
         if (!res.ok) throw new Error('Group ciphertext blob expired or missing')
@@ -991,14 +1004,32 @@
         return this.receiveGroupPacket(packet)
       }
 
+      if (envelope.type === 'SESSION_RESET' && envelope.from) {
+        if (this.sess[envelope.from]) {
+          delete this.sess[envelope.from]
+          await this.save()
+          this.log(`Session with @${envelope.from} reset after peer re-registration.`)
+        }
+        return { controlHandled: true }
+      }
+
       const { sealedHeader, encrypted } = envelope
       let h
       try {
         h = await C.unsealHeader(this.ik.privateKey, sealedHeader)
       } catch {
-        throw new Error(
-          'Header unseal failed (sender used outdated Identity Key)'
-        )
+        if (envelope.hintSender && envelope.hintSender !== this.u) {
+          fetch('/api/send', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              to: envelope.hintSender,
+              payload: { type: 'SESSION_RESET', from: this.u },
+              silent: true
+            })
+          }).catch(() => {})
+        }
+        throw new Error('Sender used outdated Identity Key')
       }
       const sender = h.from
 
@@ -1047,8 +1078,6 @@
         const pt = await C.dec(mk, encrypted.iv, encrypted.ct, h.ratchetPub)
         if (pt.from !== sender)
           throw new Error('Sealed sender spoofing detected!')
-
-        // Handle Control Messages (SenderKey Distribution or Read/Delivery Receipts)
         if (pt.control) {
           await this.save()
           if (pt.control.type === 'SENDER_KEY_DIST') {
