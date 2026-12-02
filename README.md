@@ -42,11 +42,11 @@ i might be aswell, but i wanted to personally learn something new by making this
 
 ## ai disclosure
 
-every letter of source code in this repository corresponds to one keyboard click. 
+every letter of source code in this repository corresponds to one keyboard key click. help from ai and many other digital resources was taken during research and while trying to understand stuff
 
 ## contributing
 
-make a pull request and i'll prolly merge within a week. drop me an email for any queries. 
+make a pull request and i'll prolly check and merge within a week. drop me an email for any queries. 
 
 [[website]](https://alimad.co)
 [[contact]](https://alimad.co/contact)
