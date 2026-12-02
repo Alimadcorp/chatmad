@@ -1115,7 +1115,7 @@ function updateRatchetBadge() {
   const s = activePeer && store.sessionsMap[activePeer];
   if (s) {
     badge.style.display = 'inline-block';
-    badge.textContent = `RK:${s.rkFp} • ↑${s.Ns} ↓${s.Nr}`;
+    badge.textContent = `RK:${s.rkFp} • sent:${s.Ns} recv:${s.Nr}`;
   } else {
     badge.style.display = 'none';
   }
