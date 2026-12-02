@@ -16,6 +16,7 @@ No content in this folder counts as "source code". These are just resources i've
 ├── model-diagram.svg
 ├── graph.webp
 ├── hmac.webp
+├── singal-rust/
 ├── singal
 │   ├── package.json
 │   ├── public
@@ -35,3 +36,5 @@ The `.vp` and `.svg` file is from https://verifpal.com/docs/examples/signal
 The `.webp` files are from https://blog.devgenius.io/signal-protocol-in-pictures-66fb35e1a6b5
 
 `singal` is a demo of the Signal protocol, an end-to-end encrypted client that supports messaging text and images through the browser, generated using Gemini Hydrogen Medium. Live demo at https://testing.chat.alimad.co. Although it is quite good by itself, i'll be using this to learn how to make my own.
+
+`singal-rust` is a rust demo of singal! it does the same exact thing as index.js

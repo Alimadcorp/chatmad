@@ -15,3 +15,7 @@ storage/
 .vercel
 .env.*
 !.env.example
+
+# rust files
+target/
+Cargo.lock
