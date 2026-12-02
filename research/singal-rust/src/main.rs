@@ -74,10 +74,6 @@ fn verify_auth(pub_b64: &str, message: &str, sig_b64: &str) -> bool {
     verifying_key.verify(message.as_bytes(), &signature).is_ok()
 }
 
-// ============================================================================
-// DATABASE & DOMAIN LOGIC
-// ============================================================================
-
 struct Database {
     conn: Mutex<Connection>,
     db_path: PathBuf,
@@ -143,6 +139,7 @@ impl Database {
             let _ = fs::create_dir_all(parent);
         }
         let conn = Connection::open(&db_path)?;
+        conn.busy_timeout(Duration::from_millis(2000))?;
         conn.execute_batch(
             "
             PRAGMA journal_mode = WAL;
@@ -320,14 +317,12 @@ fn touch_device(user: &mut UserRecord, meta: Option<&DeviceMeta>) -> bool {
     true
 }
 
-// ============================================================================
-// HTTP API HANDLER
-// ============================================================================
-
 struct AppState {
     db: Database,
     total_enqueued: AtomicU64,
     total_auto_deleted: AtomicU64,
+    cached_bytes: AtomicU64,
+    cached_queued: AtomicU64,
 }
 
 fn json_resp(code: u16, val: Value) -> Response<std::io::Cursor<Vec<u8>>> {
@@ -351,7 +346,9 @@ fn handle_request(mut req: Request, state: &AppState) {
     let method = req.method().clone();
 
     let resp = match (&method, url.as_str()) {
-        (&Method::Get, "/") => serve_static("client.html"),
+        (&Method::Get, "/") => serve_static("index.html"),
+        (&Method::Get, "/client.js") => serve_static("client.js"),
+        (&Method::Get, "/sw.js") => serve_static("sw.js"),
         (&Method::Get, path) if !path.starts_with("/api/") => {
             serve_static(path.trim_start_matches('/'))
         }
@@ -829,10 +826,6 @@ fn serve_static(rel_path: &str) -> Response<std::io::Cursor<Vec<u8>>> {
     }
 }
 
-// ============================================================================
-// SERVER CONTROLLER (HOT PORT SWITCHING)
-// ============================================================================
-
 struct ServerController {
     port: AtomicU16,
     running: AtomicBool,
@@ -882,10 +875,6 @@ impl ServerController {
     }
 }
 
-// ============================================================================
-// NATIVE DESKTOP UI + SYSTEM TRAY
-// ============================================================================
-
 struct SingalGuiApp {
     state: Arc<AppState>,
     controller: Arc<ServerController>,
@@ -907,11 +896,19 @@ impl eframe::App for SingalGuiApp {
 
         if ctx.input(|i| i.viewport().close_requested()) {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            self.hidden = true;
+            #[cfg(target_os = "linux")]
+            ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
+            #[cfg(not(target_os = "linux"))]
             ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
         }
 
         while let Ok(event) = MenuEvent::receiver().try_recv() {
             if event.id == self.tray_show_id {
+                self.hidden = false;
+                #[cfg(target_os = "linux")]
+                ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
+                #[cfg(not(target_os = "linux"))]
                 ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
                 ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
             } else if event.id == self.tray_quit_id {
@@ -953,14 +950,14 @@ impl eframe::App for SingalGuiApp {
                         ui.end_row();
 
                         ui.label("Memory:");
-                        ui.strong(format_bytes(self.cached_bytes));
+                        ui.strong(format_bytes(self.state.cached_bytes.load(Ordering::Relaxed)));
                         ui.end_row();
 
                         ui.label("Messages:");
                         ui.strong(format!(
                             "{} ({} pending)",
                             self.state.total_enqueued.load(Ordering::Relaxed),
-                            self.cached_queued
+                            self.state.cached_queued.load(Ordering::Relaxed)
                         ));
                         ui.end_row();
 
@@ -998,14 +995,15 @@ impl eframe::App for SingalGuiApp {
                     let port = self.controller.port.load(Ordering::Relaxed);
                     open_in_browser(&format!("http://localhost:{}", port));
                 }
-                if ui.button("Cleanup").clicked() {
-                    let removed = self.state.db.cleanup();
-                    self.state
-                        .total_auto_deleted
-                        .fetch_add(removed as u64, Ordering::Relaxed);
-                    let (b, q) = self.state.db.stats();
-                    self.cached_bytes = b;
-                    self.cached_queued = q;
+                if ui.button("Cleaup").clicked() {
+                    let st = Arc::clone(&self.state);
+                    thread::spawn(move || {
+                        let removed = st.db.cleanup();
+                        st.total_auto_deleted.fetch_add(removed as u64, Ordering::Relaxed);
+                        let (b, q) = st.db.stats();
+                        st.cached_bytes.store(b, Ordering::Relaxed);
+                        st.cached_queued.store(q, Ordering::Relaxed);
+                    });
                 }
                 if ui.button("Quit").clicked() {
                     self.controller.running.store(false, Ordering::Relaxed);
@@ -1014,7 +1012,11 @@ impl eframe::App for SingalGuiApp {
             });
         });
 
-        ctx.request_repaint_after(Duration::from_millis(500));
+        if self.hidden {
+            ctx.request_repaint_after(Duration::from_secs(1));
+        } else {
+            ctx.request_repaint_after(Duration::from_millis(500));
+        }
     }
 }
 
@@ -1107,6 +1109,28 @@ fn main() -> eframe::Result<()> {
             .with_resizable(false),
         ..Default::default()
     };
+
+    let bg_state = Arc::clone(&state);
+    thread::spawn(move || {
+        let mut ticks = 0u32;
+        loop {
+            thread::sleep(Duration::from_secs(1));
+            let (b, q) = bg_state.db.stats();
+            bg_state.cached_bytes.store(b, Ordering::Relaxed);
+            bg_state.cached_queued.store(q, Ordering::Relaxed);
+
+            ticks += 1;
+            if ticks >= 30 {
+                ticks = 0;
+                let removed = bg_state.db.cleanup();
+                if removed > 0 {
+                    bg_state
+                        .total_auto_deleted
+                        .fetch_add(removed as u64, Ordering::Relaxed);
+                }
+            }
+        }
+    });
 
     eframe::run_native(
         "Singal Server",
