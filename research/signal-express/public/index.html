@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<title>Signal Protocol</title>
+<title>The Signal Protocol</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Sour+Gummy:wght@600;700&display=swap" rel="stylesheet">
@@ -653,8 +653,8 @@
 <div id="auth-screen">
   <div class="auth-card">
     <div class="auth-header">
-      <h1>Signal Protocol</h1>
-      <p>End-to-end encrypted minimal messenger</p>
+      <h1>Signal</h1>
+      <p>End-to-end encrypted messanger</p>
     </div>
 
     <div id="saved-accounts" class="saved-chips"></div>
@@ -665,13 +665,15 @@
     <div class="progress-track">
       <div class="progress-fill" id="prog"></div>
     </div>
+
+    <p>This is an ai-generated demo of the Signal protocol</p>
   </div>
 </div>
 
 <div id="app">
   <aside class="sidebar">
     <div class="sidebar-header">
-      <div class="brand">Signal Protocol</div>
+      <div class="brand">Signal</div>
       <div class="user-pill" title="Your Identity">
         <span class="status-dot" id="conn-dot"></span>
         <span id="me"></span>
@@ -683,7 +685,7 @@
       <button class="btn-primary" onclick="addPeerFromInput()" title="Start Chat">+</button>
     </div>
 
-    <div class="section-label">Contacts & Unreads</div>
+    <div class="section-label">Inbox</div>
     <div class="contact-list" id="contact-list"></div>
 
     <div class="sidebar-footer">
@@ -710,8 +712,7 @@
           <span class="status-dot" id="tele-dot"></span>
           <span class="tele-val" id="conn-status">Offline</span>
         </div>
-        <div class="tele-item" title="Live Encrypted Data Throughput">
-          <span>Flow:</span>
+        <div class="tele-item">
           <span class="tele-val" id="flow-rate">0 B/s</span>
         </div>
       </div>
@@ -720,7 +721,7 @@
     <div id="msgs">
       <div class="empty-state">
         <h3>No chat selected</h3>
-        <p>Pick a saved username on the left or type a new one to start an encrypted session.</p>
+        <p>Pick a saved username on the left or type a new one to start a session.</p>
       </div>
     </div>
 
@@ -741,7 +742,7 @@
 
     <div class="log-drawer">
       <button class="log-toggle" onclick="$('log').classList.toggle('open')">
-        <span>Protocol Logs</span>
+        <span>Logs</span>
         <span id="log-latest">Ready</span>
       </button>
       <div id="log"></div>
@@ -758,18 +759,16 @@ let myUsername = '';
 let activePeer = null;
 let isConnected = false;
 
-// Persisted contacts, messages, and unreads
 const STORAGE_KEY = 'signal_ui_state_v1';
 let store = {
-  savedSelf: [],      // previously logged-in usernames
-  peers: [],          // saved contact usernames
-  unreads: {},        // { peer: count }
-  messages: {},       // { peer: [ { who, text, img, ts, meta, isMe } ] }
-  sessionsMap: {}     // { peer: { rkFp, Ns, Nr } }
+  savedSelf: [],
+  peers: [],
+  unreads: {},
+  messages: {},
+  sessionsMap: {}
 };
 
-// Telemetry tracking (bytes transferred over sliding window)
-let byteEvents = []; // { ts, bytes }
+let byteEvents = [];
 function recordBytes(strOrObj) {
   if (!strOrObj) return;
   const raw = typeof strOrObj === 'string' ? strOrObj : JSON.stringify(strOrObj);
@@ -901,7 +900,7 @@ function renderContactList() {
     const msgs = store.messages[peer] || [];
     const lastMsg = msgs[msgs.length - 1];
     const preview = lastMsg
-      ? (lastMsg.text ? lastMsg.text : '📷 Image')
+      ? (lastMsg.text ? lastMsg.text : 'Image')
       : (store.sessionsMap[peer] ? 'Ratchet active' : 'Tap to message');
 
     return `
@@ -992,8 +991,6 @@ function handleIncomingMessage(m) {
   } else {
     store.unreads[m.from] = (store.unreads[m.from] || 0) + 1;
   }
-
-  // Move sender to top of list
   store.peers = [m.from, ...store.peers.filter(p => p !== m.from)];
   saveStore();
   renderContactList();
@@ -1034,10 +1031,9 @@ async function startLogin() {
       renderContactList();
     }
 
-    // Poll loop with connection & data-flow tracking
     setInterval(async () => {
       try {
-        recordBytes('poll_ping'); // baseline heartbeat
+        recordBytes('poll_ping');
         await client.poll();
         setConnectionState(true);
       } catch (e) {
@@ -1045,7 +1041,6 @@ async function startLogin() {
       }
     }, 2000);
 
-    // Relative time & data flow updater
     setInterval(() => {
       updateFlowRate();
       document.querySelectorAll('.msg-time').forEach(el => {
@@ -1063,7 +1058,7 @@ async function startLogin() {
 function onFileSelect() {
   const file = $('img').files[0];
   if (file) {
-    $('file-name').textContent = '📎 ' + file.name;
+    $('file-name').textContent = 'File: ' + file.name;
     $('file-preview').style.display = 'flex';
     $('file-label').classList.add('has-file');
   }
