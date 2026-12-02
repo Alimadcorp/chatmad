@@ -404,6 +404,38 @@
       }
     }
 
+    async getSafetyNumber(peer) {
+      const peerIk =
+        (this.sess[peer] && this.sess[peer].peerIkPub) ||
+        this.trustedKeys[peer];
+
+      if (!peerIk) {
+        return {
+          ready: false,
+          reason: 'Send or receive a message with @' + peer + ' first to exchange Identity Keys.'
+        };
+      }
+
+      const pair = [this.ikPubB64, peerIk].sort();
+      const combined = new TextEncoder().encode(pair[0] + '|' + pair[1]);
+      const hashBuf = await crypto.subtle.digest('SHA-256', combined);
+      const bytes = new Uint8Array(hashBuf);
+
+      const blocks = [];
+      for (let i = 0; i < 30; i += 2) {
+        const num = ((bytes[i] << 8) | bytes[i + 1]) % 100000;
+        blocks.push(String(num).padStart(5, '0'));
+      }
+
+      return {
+        ready: true,
+        peer,
+        formatted: blocks.slice(0, 6).join(' ') + '\n' + blocks.slice(6, 12).join(' '),
+        myIkFp: this.ikPubB64.slice(0, 16) + '…',
+        peerIkFp: peerIk.slice(0, 16) + '…'
+      };
+    }
+
     async send(text, target, img = null) {
       if (target === this.u) throw new Error('Cannot message yourself');
       const isNewSession = !this.sess[target];

@@ -73,6 +73,11 @@
     text-align: center;
   }
 
+  #notice.info {
+    background: color-mix(in oklab, var(--primary) 20%, var(--bg-surface));
+    border-color: var(--primary);
+  }
+
   #notch {
     position: fixed;
     top: calc(10px + env(safe-area-inset-top));
@@ -176,6 +181,17 @@
     color: var(--text-sec);
     font-size: 14px;
     margin-top: 6px;
+  }
+
+  .invite-banner {
+    display: none;
+    background: var(--primary-dim);
+    border: 1px solid color-mix(in oklab, var(--primary) 35%, transparent);
+    color: var(--primary);
+    padding: 8px 12px;
+    border-radius: var(--radius-sm);
+    font-size: 12px;
+    text-align: center;
   }
 
   .saved-chips {
@@ -359,6 +375,13 @@
     font-size: 12px;
     color: var(--text-sec);
     border: 1px solid var(--border);
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+
+  .user-pill:hover {
+    border-color: var(--primary);
+    color: var(--text);
   }
 
   .status-dot {
@@ -528,6 +551,7 @@
     display: flex;
     align-items: center;
     gap: 10px;
+    flex-wrap: wrap;
   }
 
   .active-peer h2 {
@@ -542,6 +566,21 @@
     padding: 3px 9px;
     border-radius: 99px;
     border: 1px solid var(--border);
+  }
+
+  .verify-btn {
+    background: var(--bg-body);
+    border: 1px solid var(--border);
+    color: var(--text-sec);
+    padding: 4px 10px;
+    font-size: 11px;
+    border-radius: 99px;
+    display: none;
+  }
+
+  .verify-btn:hover {
+    border-color: var(--success);
+    color: var(--success);
   }
 
   .telemetry {
@@ -641,6 +680,7 @@
     border-radius: 10px;
     margin-top: 4px;
     object-fit: cover;
+    cursor: zoom-in;
   }
 
   .msg-crypto {
@@ -682,9 +722,11 @@
 
   .composer textarea {
     resize: none;
+    height: 44px;
     min-height: 44px;
-    max-height: 120px;
-    padding: 11px 14px;
+    max-height: 132px;
+    overflow-y: hidden;
+    padding: 10px 14px;
     line-height: 1.4;
   }
 
@@ -750,6 +792,78 @@
   }
 
   #log.open { display: block; }
+
+  /* Security Key & Lightbox Modals */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: rgba(0, 0, 0, 0.65);
+    backdrop-filter: blur(6px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .modal-backdrop.open {
+    display: flex;
+  }
+
+  .modal-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 24px;
+    width: 100%;
+    max-width: 380px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    animation: popIn 0.16s ease-out;
+  }
+
+  .modal-card h3 {
+    font-size: 24px;
+    color: var(--primary);
+  }
+
+  .safety-grid {
+    background: var(--bg-body);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 16px;
+    font-family: monospace;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    line-height: 1.8;
+    text-align: center;
+    color: var(--success);
+    white-space: pre;
+    user-select: all;
+  }
+
+  .key-fp-row {
+    font-size: 11px;
+    color: var(--text-sec);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    background: var(--bg-body);
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    font-family: monospace;
+  }
+
+  #lightbox-img {
+    max-width: 92vw;
+    max-height: 86dvh;
+    border-radius: 14px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.7);
+  }
 
   @media (max-width: 720px) {
     #app {
@@ -824,13 +938,35 @@
   <div class="notch-ribbon" id="notch-ribbon"></div>
 </div>
 
+<!-- Security Key Verification Modal -->
+<div class="modal-backdrop" id="verify-modal" onclick="if(event.target===this) closeVerifyModal()">
+  <div class="modal-card">
+    <h3 id="verify-title">Security Key</h3>
+    <p style="font-size:12px;color:var(--text-sec);line-height:1.45" id="verify-desc">
+      Compare this 60-digit Safety Number with your contact. If the digits match, your chat is 100% end-to-end verified.
+    </p>
+    <div class="safety-grid" id="verify-digits">—</div>
+    <div class="key-fp-row" id="verify-fps"></div>
+    <div class="footer-actions">
+      <button class="btn-ghost" onclick="copySafetyNumber()">Copy Digits</button>
+      <button class="btn-primary" onclick="closeVerifyModal()">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- Fullscreen Image Lightbox -->
+<div class="modal-backdrop" id="lightbox" onclick="this.classList.remove('open')">
+  <img id="lightbox-img" src="" alt="Preview">
+</div>
+
 <div id="auth-screen">
   <div class="auth-card">
     <div class="auth-header">
       <h1>Signal</h1>
-      <p>End-to-end encrypted messanger</p>
+      <p>End-to-end encrypted messenger</p>
     </div>
 
+    <div id="invite-banner" class="invite-banner"></div>
     <div id="saved-accounts" class="saved-chips"></div>
 
     <input type="text" id="user" placeholder="Enter your username (e.g. alice)" onkeydown="if(event.key==='Enter') startLogin()">
@@ -840,7 +976,7 @@
       <div class="progress-fill" id="prog"></div>
     </div>
 
-    <p>This is an ai-generated demo of the Signal protocol</p>
+    <p style="font-size:12px;color:var(--text-sec);text-align:center">This is an ai-generated demo of the Signal protocol</p>
   </div>
 </div>
 
@@ -848,10 +984,11 @@
   <div class="sidebar-backdrop" id="sidebar-backdrop" onclick="toggleSidebar(false)"></div>
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-header">
-      <div class="brand">Signal</div>
-      <div class="user-pill" title="Your Identity">
+      <div class="brand">Signal?</div>
+      <div class="user-pill" onclick="copyShareLink()" title="Click to copy your shareable chat link">
         <span class="status-dot" id="conn-dot"></span>
         <span id="me"></span>
+        <span style="opacity:0.6">⎘</span>
       </div>
     </div>
 
@@ -881,6 +1018,10 @@
         <button class="menu-btn" onclick="toggleSidebar()" aria-label="Chats">☰</button>
         <h2 id="chat-title">Select a contact</h2>
         <span class="ratchet-tag" id="ratchet-badge" style="display:none"></span>
+        <button class="verify-btn" id="verify-btn" onclick="openVerifyModal()" title="Verify Security Key">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          Verify Key
+        </button>
       </div>
 
       <div class="telemetry">
@@ -914,7 +1055,10 @@
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
           <input type="file" id="img" accept="image/*" style="display:none" onchange="onFileSelect()">
         </label>
-        <textarea id="txt" rows="1" placeholder="Type a message" onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault();handleSend();}"></textarea>
+        <textarea id="txt" rows="1" placeholder="Type a message"
+          oninput="autoGrowInput()"
+          onpaste="handlePaste(event)"
+          onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault();handleSend();}"></textarea>
         <button class="btn-primary send-btn" id="send-btn" onclick="handleSend()">Send</button>
       </div>
     </div>
@@ -939,6 +1083,8 @@ let activePeer = null;
 let isConnected = false;
 let notchPeer = null;
 let notchTimer = null;
+let pastedFile = null;
+let pendingTargetPeer = getSharedTargetFromUrl();
 
 const STORAGE_KEY = 'signal_ui_state_v1';
 let store = {
@@ -948,6 +1094,44 @@ let store = {
   messages: {},
   sessionsMap: {}
 };
+
+function getSharedTargetFromUrl() {
+  const hash = decodeURIComponent(location.hash.replace(/^#\/?/, '')).trim();
+  if (hash && /^[a-zA-Z0-9_-]{2,32}$/.test(hash)) return hash;
+
+  const params = new URLSearchParams(location.search);
+  const byKey = params.get('to') || params.get('u') || params.get('chat');
+  if (byKey && /^[a-zA-Z0-9_-]{2,32}$/.test(byKey.trim())) return byKey.trim();
+
+  const rawQuery = decodeURIComponent(location.search.replace(/^\?/, '')).split('&')[0].trim();
+  if (rawQuery && !rawQuery.includes('=') && /^[a-zA-Z0-9_-]{2,32}$/.test(rawQuery)) {
+    return rawQuery;
+  }
+  return null;
+}
+
+function copyShareLink() {
+  if (!myUsername) return;
+  const link = `${location.origin}${location.pathname}#${encodeURIComponent(myUsername)}`;
+  navigator.clipboard?.writeText(link);
+  notify('Copied invite link: ' + link, true);
+}
+
+// Auto-expand textarea height up to 132px as message grows
+function autoGrowInput() {
+  const el = $('txt');
+  el.style.height = '44px';
+  const next = Math.min(el.scrollHeight, 132);
+  el.style.height = next + 'px';
+  el.style.overflowY = el.scrollHeight > 132 ? 'auto' : 'hidden';
+}
+
+function focusComposer() {
+  // Auto-focus on desktop/pointer devices; avoid popping virtual keyboard unsolicited on small touchscreens
+  if (window.innerWidth > 720) {
+    setTimeout(() => $('txt')?.focus(), 40);
+  }
+}
 
 let byteEvents = [];
 function recordBytes(strOrObj) {
@@ -1035,6 +1219,13 @@ function loadStore() {
     if (saved) store = { ...store, ...saved };
   } catch (e) {}
   renderSavedAccounts();
+
+  if (pendingTargetPeer) {
+    const banner = $('invite-banner');
+    banner.textContent = `Invite link detected: connect below to chat with @${pendingTargetPeer}`;
+    banner.style.display = 'block';
+  }
+  $('user').focus();
 }
 
 function saveStore() {
@@ -1062,11 +1253,12 @@ const ago = t => {
   return Math.floor(s / 3600) + 'h';
 };
 
-function notify(msg) {
+function notify(msg, isInfo = false) {
   const box = $('notice');
   box.textContent = msg;
+  box.classList.toggle('info', isInfo);
   box.style.display = 'block';
-  setTimeout(() => { box.style.display = 'none'; }, 5000);
+  setTimeout(() => { box.style.display = 'none'; }, 4500);
 }
 
 function appendLog(msg, progress) {
@@ -1097,15 +1289,18 @@ function selectPeer(peer) {
   saveStore();
 
   $('chat-title').textContent = '@' + peer;
+  $('verify-btn').style.display = 'inline-flex';
   updateRatchetBadge();
   renderContactList();
   renderChatFeed();
   toggleSidebar(false);
+  focusComposer();
 }
 
 function addPeerFromInput() {
-  const val = $('new-peer').value.trim();
+  const val = $('new-peer').value.trim().replace(/^@/, '');
   if (!val) return;
+  if (val === myUsername) return notify('You cannot chat with yourself.');
   $('new-peer').value = '';
   selectPeer(val);
 }
@@ -1119,6 +1314,41 @@ function updateRatchetBadge() {
   } else {
     badge.style.display = 'none';
   }
+}
+
+async function openVerifyModal() {
+  if (!client || !activePeer || typeof client.getSafetyNumber !== 'function') return;
+  const res = await client.getSafetyNumber(activePeer);
+  $('verify-title').textContent = `Verify @${activePeer}`;
+
+  if (!res.ready) {
+    $('verify-digits').textContent = 'Not established yet';
+    $('verify-digits').style.color = 'var(--text-sec)';
+    $('verify-fps').textContent = res.reason;
+  } else {
+    $('verify-digits').textContent = res.formatted;
+    $('verify-digits').style.color = 'var(--success)';
+    $('verify-fps').innerHTML =
+      `<div>You (@${myUsername}): ${res.myIkFp}</div>` +
+      `<div>@${activePeer}: ${res.peerIkFp}</div>`;
+  }
+  $('verify-modal').classList.add('open');
+}
+
+function closeVerifyModal() {
+  $('verify-modal').classList.remove('open');
+}
+
+function copySafetyNumber() {
+  const digits = $('verify-digits').textContent;
+  if (!digits || digits.includes('Not')) return;
+  navigator.clipboard?.writeText(digits.replace(/\s+/g, ' '));
+  notify('Safety Number copied to clipboard.', true);
+}
+
+function openLightbox(src) {
+  $('lightbox-img').src = src;
+  $('lightbox').classList.add('open');
 }
 
 function renderContactList() {
@@ -1179,6 +1409,7 @@ function renderChatFeed() {
     if (m.img) {
       const imgEl = document.createElement('img');
       imgEl.src = m.img;
+      imgEl.onclick = () => openLightbox(m.img);
       div.insertBefore(imgEl, div.querySelector('.msg-crypto'));
     }
     container.appendChild(div);
@@ -1232,7 +1463,7 @@ function handleIncomingMessage(m) {
 }
 
 async function startLogin() {
-  const username = $('user').value.trim();
+  const username = $('user').value.trim().replace(/^@/, '');
   if (!username) return notify('Enter a username first.');
 
   const btn = $('login-btn');
@@ -1269,11 +1500,17 @@ async function startLogin() {
     $('me').textContent = username;
     setConnectionState(true);
 
-    if (store.peers.length) {
+    // Handle shareable #username / ?username URL target
+    if (pendingTargetPeer && pendingTargetPeer !== myUsername) {
+      selectPeer(pendingTargetPeer);
+      history.replaceState(null, '', location.pathname);
+      pendingTargetPeer = null;
+    } else if (store.peers.length) {
       selectPeer(store.peers[0]);
     } else {
       renderContactList();
       toggleSidebar(true);
+      setTimeout(() => $('new-peer')?.focus(), 80);
     }
 
     setInterval(async () => {
@@ -1326,14 +1563,36 @@ async function replenishKeys() {
 function onFileSelect() {
   const file = $('img').files[0];
   if (file) {
+    pastedFile = null;
     $('file-name').textContent = 'File: ' + file.name;
     $('file-preview').style.display = 'flex';
     $('file-label').classList.add('has-file');
+    focusComposer();
+  }
+}
+
+function handlePaste(event) {
+  const items = event.clipboardData?.items;
+  if (!items) return;
+  for (const item of items) {
+    if (item.type.startsWith('image/')) {
+      const file = item.getAsFile();
+      if (file) {
+        pastedFile = file;
+        $('img').value = '';
+        $('file-name').textContent = 'Pasted image';
+        $('file-preview').style.display = 'flex';
+        $('file-label').classList.add('has-file');
+        event.preventDefault();
+        break;
+      }
+    }
   }
 }
 
 function clearFile() {
   $('img').value = '';
+  pastedFile = null;
   $('file-preview').style.display = 'none';
   $('file-label').classList.remove('has-file');
 }
@@ -1341,10 +1600,10 @@ function clearFile() {
 async function handleSend() {
   const target = activePeer || $('new-peer').value.trim();
   const text = $('txt').value;
-  const file = $('img').files[0];
+  const file = pastedFile || $('img').files[0];
 
   if (!target) return notify('Select or add a recipient username first.');
-  if (!text && !file) return;
+  if (!text.trim() && !file) return;
 
   const btn = $('send-btn');
   btn.disabled = true;
@@ -1391,7 +1650,9 @@ async function handleSend() {
     }
 
     $('txt').value = '';
+    autoGrowInput();
     clearFile();
+    focusComposer();
     setTimeout(() => setSendProgress(null), 350);
   } catch (err) {
     setSendProgress(100, 'error');
@@ -1409,6 +1670,14 @@ function wipeKeys() {
   localStorage.removeItem(STORAGE_KEY);
   location.reload();
 }
+
+window.addEventListener('hashchange', () => {
+  const target = getSharedTargetFromUrl();
+  if (target && myUsername && target !== myUsername) {
+    selectPeer(target);
+    history.replaceState(null, '', location.pathname);
+  }
+});
 
 loadStore();
 </script>
