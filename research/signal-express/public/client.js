@@ -356,7 +356,6 @@
     }
 
     async x3dhIn(sender, x3dh, rPub) {
-      // Verify sender's cryptographic proof inside Sealed Sender header
       if (!x3dh.identitySigningKey || !x3dh.senderProof) {
         throw new Error('Missing sender authenticity signature');
       }
@@ -430,7 +429,7 @@
       return {
         ready: true,
         peer,
-        formatted: blocks.slice(0, 6).join(' ') + '\n' + blocks.slice(6, 12).join(' '),
+        formatted: blocks.slice(0, 3).join(' ') + '\n' + blocks.slice(3, 6).join(' ') + '\n' + blocks.slice(6, 9).join(' ') + '\n' + blocks.slice(9, 12).join(' '),
         myIkFp: this.ikPubB64.slice(0, 16) + '…',
         peerIkFp: peerIk.slice(0, 16) + '…'
       };
