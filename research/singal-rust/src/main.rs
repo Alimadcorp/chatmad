@@ -1108,6 +1108,7 @@ fn main() -> eframe::Result<()> {
     let show_item = MenuItem::new("Open Dashboard", true, None);
     let quit_item = MenuItem::new("Quit Server", true, None);
     let show_id = show_item.id().clone();
+    let quit_id = quit_item.id().clone();
     let quit_id_clone = quit_id.clone();
     let controller_clone = Arc::clone(&controller);
     MenuEvent::set_event_handler(Some(move |event: tray_icon::menu::MenuEvent| {
