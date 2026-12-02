@@ -660,6 +660,7 @@
       display: flex;
       flex-direction: column;
       gap: 3px;
+      flex-shrink: 0;
       position: relative;
       overflow: hidden;
       transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
@@ -1052,24 +1053,43 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 4px 12px;
-      gap: 8px;
+      padding: 5px 12px;
+      gap: 10px;
+      min-width: 0;
     }
 
     .log-toggle {
       flex: 1;
+      min-width: 0;
       padding: 2px 0;
       background: transparent;
       color: var(--text-sec);
       font-size: 10.5px;
+      display: flex;
+      align-items: center;
       justify-content: space-between;
+      gap: 10px;
       border-radius: 0;
+      overflow: hidden;
+    }
+
+    .log-toggle span:first-child {
+      flex-shrink: 0;
+    }
+
+    #log-latest {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      text-align: right;
     }
 
     .log-export-btn {
       padding: 2px 8px;
       font-size: 10px;
       border-radius: 6px;
+      flex-shrink: 0;
     }
 
     #log {
@@ -2244,13 +2264,14 @@
         p.classList.remove('error', 'indeterminate');
         p.style.width = progress + '%';
       }
-      const line = `[${new Date().toISOString()}] ${msg}`;
+      const cleanMsg = String(msg || '').replace(/\s+/g, ' ').trim();
+      const line = `[${new Date().toISOString()}] ${cleanMsg}`;
       logEntries.push(line);
       if (logEntries.length > 2000) logEntries.shift();
 
       const latestEl = $('log-latest');
       const logEl = $('log');
-      if (latestEl) latestEl.textContent = String(msg).slice(0, 48);
+      if (latestEl) latestEl.textContent = cleanMsg;
       if (logEl) {
         const row = document.createElement('div');
         row.textContent = line;
@@ -2714,7 +2735,6 @@
         m.failed ||
         m.undecryptable ||
         m.waiting ||
-        (!m.text && !m.img) ||
         (typeof m.text === 'string' && m.text.startsWith('[Decryption'))
       );
 
