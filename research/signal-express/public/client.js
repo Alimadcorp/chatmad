@@ -440,53 +440,63 @@
 
     async send (text, target, img = null) {
       if (target === this.u) throw new Error('Cannot message yourself')
-      if (!this.sess[target]) await this.x3dhOut(target)
+      const isNewSession = !this.sess[target]
+      if (isNewSession) await this.x3dhOut(target)
 
-      const s = this.sess[target]
-      if (!s.CKs) {
-        s.DHs = await C.genDH()
-        const d = await C.kdfRK(s.RK, await C.dh(s.DHs.privateKey, s.DHr))
-        s.RK = d.rk
-        s.CKs = d.ck
-        s.Ns = 0
-        this.log(`Ratchet: DH Send Step -> RK:${fp(s.RK)}`, 75)
-      }
+      try {
+        const s = this.sess[target]
+        if (!s.CKs) {
+          s.DHs = await C.genDH()
+          const d = await C.kdfRK(s.RK, await C.dh(s.DHs.privateKey, s.DHr))
+          s.RK = d.rk
+          s.CKs = d.ck
+          s.Ns = 0
+          this.log(`Ratchet: DH Send Step -> RK:${fp(s.RK)}`, 75)
+        }
 
-      const { mk, ck } = await C.kdfCK(s.CKs)
-      s.CKs = ck
+        const { mk, ck } = await C.kdfCK(s.CKs)
+        s.CKs = ck
 
-      const rPub = await C.expPub(s.DHs.publicKey)
-      const msgNum = s.Ns++
+        const rPub = await C.expPub(s.DHs.publicKey)
+        const msgNum = s.Ns++
 
-      const sealedHeader = await C.sealHeader(s.peerIkPub, {
-        from: this.u,
-        ratchetPub: rPub,
-        n: msgNum,
-        x3dh: s.x3dh || null
-      })
-
-      const encrypted = await C.enc(
-        mk,
-        { from: this.u, text, img, ts: Date.now() },
-        rPub
-      )
-      await this.save()
-
-      this.log(`Sending Sealed Packet #${msgNum} (MK:${fp(mk)})...`, 90)
-      const res = await fetch('/api/send', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          to: target,
-          payload: { sealedHeader, encrypted }
+        const sealedHeader = await C.sealHeader(s.peerIkPub, {
+          from: this.u,
+          ratchetPub: rPub,
+          n: msgNum,
+          x3dh: s.x3dh || null
         })
-      })
-      if (!res.ok) {
-        const err = await res.json()
-        throw new Error(err.error || 'Relay rejected message')
+
+        const encrypted = await C.enc(
+          mk,
+          { from: this.u, text, img, ts: Date.now() },
+          rPub
+        )
+
+        this.log(`Sending Sealed Packet #${msgNum} (MK:${fp(mk)})...`, 90)
+        const res = await fetch('/api/send', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            to: target,
+            payload: { sealedHeader, encrypted }
+          })
+        })
+        if (!res.ok) {
+          const err = await res.json()
+          throw new Error(err.error || 'Relay rejected message')
+        }
+
+        await this.save()
+        this.log(
+          `Sealed Packet #${msgNum} queued on relay (sender hidden).`,
+          100
+        )
+        return { rkFp: fp(s.RK), mkFp: fp(mk), n: msgNum }
+      } catch (err) {
+        if (isNewSession) delete this.sess[target]
+        throw err
       }
-      this.log(`Sealed Packet #${msgNum} queued on relay (sender hidden).`, 100)
-      return { rkFp: fp(s.RK), mkFp: fp(mk), n: msgNum }
     }
 
     async receive (envelope) {
