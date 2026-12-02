@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-  <title>The Signal Protocol</title>
+  <title>Signal</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
@@ -19,7 +19,7 @@
       --primary: #61d2ff;
       --primary-dim: color-mix(in oklab, #61d2ff 16%, transparent);
       --text: #fff;
-      --text-sec: color-mix(in oklab, #fff 70%, transparent);
+      --text-sec: color-mix(in oklab, #fff 65%, transparent);
       --border: color-mix(in oklab, #fff 10%, transparent);
       --danger: #ff6b6b;
       --success: #4ade80;
@@ -109,7 +109,7 @@
       border-radius: 20px;
       padding: 28px 24px;
       width: 100%;
-      max-width: 360px;
+      max-width: 350px;
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
       display: flex;
       flex-direction: column;
@@ -139,7 +139,7 @@
       color: var(--primary);
       padding: 7px 10px;
       border-radius: var(--radius-sm);
-      font-size: 11px;
+      font-size: 11.5px;
       text-align: center;
     }
 
@@ -515,17 +515,6 @@
       gap: 6px;
     }
 
-    .key-stats {
-      font-size: 10px;
-      color: var(--text-sec);
-      display: flex;
-      justify-content: space-between;
-    }
-
-    .key-stats b {
-      color: var(--text);
-    }
-
     .footer-actions {
       display: flex;
       gap: 5px;
@@ -616,7 +605,7 @@
 
     .notif-pill {
       cursor: pointer;
-      padding: 4px 8px;
+      padding: 4px 9px;
       border-radius: 99px;
       background: var(--bg-body);
       border: 1px solid var(--border);
@@ -649,8 +638,9 @@
       margin: auto;
       text-align: center;
       color: var(--text-sec);
-      max-width: 260px;
+      max-width: 270px;
       font-size: 13px;
+      line-height: 1.45;
     }
 
     .empty-state h3 {
@@ -661,15 +651,18 @@
 
     .msg-bubble {
       max-width: 74%;
-      padding: 7px 11px;
-      border-radius: 13px;
+      padding: 8px 12px;
+      border-radius: 14px;
       background: var(--bg-body);
       border: 1px solid var(--border);
+      color: var(--text);
       align-self: flex-start;
       display: flex;
       flex-direction: column;
-      gap: 2px;
-      animation: popIn 0.16s ease-out;
+      gap: 3px;
+      position: relative;
+      overflow: hidden;
+      transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
     }
 
     @keyframes popIn {
@@ -684,10 +677,53 @@
       }
     }
 
-    .msg-bubble.me {
+    .msg-bubble.me.state-queued {
       align-self: flex-end;
-      background: var(--primary-dim);
-      border-color: color-mix(in oklab, var(--primary) 35%, transparent);
+      background: color-mix(in oklab, var(--bg-body) 85%, #fff 4%);
+      border-color: var(--border);
+      color: var(--text-sec);
+    }
+
+    .msg-bubble.me.state-queued::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        110deg,
+        transparent 20%,
+        color-mix(in oklab, #fff 9%, transparent) 50%,
+        transparent 80%
+      );
+      transform: translateX(-100%);
+      animation: msgGlimmer 1.35s infinite ease-in-out;
+      pointer-events: none;
+    }
+
+    @keyframes msgGlimmer {
+      100% {
+        transform: translateX(100%);
+      }
+    }
+
+    .msg-bubble.me.state-delivered {
+      align-self: flex-end;
+      background: color-mix(in oklab, var(--bg-body) 75%, #fff 10%);
+      border-color: color-mix(in oklab, #fff 14%, transparent);
+      color: #ffffff;
+    }
+
+    .msg-bubble.me.state-seen {
+      align-self: flex-end;
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #11151c;
+    }
+
+    .msg-bubble.me.state-failed {
+      align-self: flex-end;
+      background: color-mix(in oklab, var(--danger) 16%, var(--bg-body));
+      border-color: var(--danger);
+      color: var(--text);
     }
 
     .msg-bubble.waiting {
@@ -701,9 +737,13 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 10px;
       font-size: 10px;
       color: var(--text-sec);
+    }
+
+    .msg-bubble.me.state-seen .msg-header {
+      color: color-mix(in oklab, #11151c 70%, transparent);
     }
 
     .msg-sender {
@@ -711,23 +751,59 @@
       color: var(--primary);
     }
 
+    .msg-bubble.me.state-queued .msg-sender {
+      color: var(--text-sec);
+    }
+
+    .msg-bubble.me.state-delivered .msg-sender {
+      color: color-mix(in oklab, #fff 80%, transparent);
+    }
+
+    .msg-bubble.me.state-seen .msg-sender {
+      color: #11151c;
+    }
+
     .msg-body {
-      font-size: 13px;
-      line-height: 1.38;
+      font-size: 13.5px;
+      line-height: 1.42;
       word-break: break-word;
       white-space: pre-wrap;
+    }
+
+    .msg-body a {
+      color: var(--primary);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      word-break: break-all;
+    }
+
+    .msg-bubble.me.state-seen .msg-body a {
+      color: #092230;
+      font-weight: 600;
+    }
+
+    .msg-emoji {
+      width: 1.35em;
+      height: 1.35em;
+      vertical-align: -0.28em;
+      object-fit: contain;
+      display: inline-block;
+      margin: 0 1px;
+    }
+
+    .msg-body.emoji-only .msg-emoji {
+      width: 2.35em;
+      height: 2.35em;
+      vertical-align: middle;
     }
 
     .msg-waiting-body {
       font-size: 12px;
       font-style: italic;
       color: var(--text-sec);
-      display: flex;
-      align-items: center;
-      gap: 5px;
     }
 
-    .msg-bubble img {
+    .msg-bubble img.msg-attachment {
       max-width: 100%;
       max-height: 220px;
       border-radius: 8px;
@@ -736,25 +812,10 @@
       cursor: zoom-in;
     }
 
-    .msg-footer-meta {
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 5px;
-      font-size: 9.5px;
-      color: color-mix(in oklab, #fff 45%, transparent);
-      margin-top: 1px;
-    }
-
-    .receipt-ticks {
-      font-weight: 700;
-      letter-spacing: -1px;
+    .msg-failed-note {
       font-size: 10px;
-      color: var(--text-sec);
-    }
-
-    .receipt-ticks.read {
-      color: var(--primary);
+      color: var(--danger);
+      font-weight: 500;
     }
 
     ::selection {
@@ -837,38 +898,6 @@
       gap: 6px;
     }
 
-    .log-drawer {
-      border-top: 1px solid var(--border);
-      background: var(--bg-body);
-      flex-shrink: 0;
-    }
-
-    .log-toggle {
-      width: 100%;
-      padding: 4px 12px;
-      background: transparent;
-      color: var(--text-sec);
-      font-size: 10px;
-      justify-content: space-between;
-      border-radius: 0;
-    }
-
-    #log {
-      display: none;
-      max-height: 90px;
-      overflow-y: auto;
-      padding: 6px 12px 10px;
-      font-family: monospace;
-      font-size: 10px;
-      color: var(--text-sec);
-      line-height: 1.4;
-    }
-
-    #log.open {
-      display: block;
-    }
-
-    /* Modals */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -891,7 +920,7 @@
       border-radius: 18px;
       padding: 20px;
       width: 100%;
-      max-width: 390px;
+      max-width: 370px;
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
       display: flex;
       flex-direction: column;
@@ -912,7 +941,7 @@
       border-radius: var(--radius-sm);
       padding: 12px;
       font-family: monospace;
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 700;
       letter-spacing: 1.2px;
       line-height: 1.65;
@@ -923,7 +952,7 @@
     }
 
     .key-fp-row {
-      font-size: 10.5px;
+      font-size: 11px;
       color: var(--text-sec);
       display: flex;
       flex-direction: column;
@@ -935,29 +964,15 @@
       font-family: monospace;
     }
 
-    .info-stat-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-    }
-
-    .info-stat-box {
+    .info-minimal-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
       background: var(--bg-body);
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
-      padding: 8px 10px;
-      font-size: 11px;
-    }
-
-    .info-stat-label {
-      color: var(--text-sec);
-      font-size: 10px;
-      margin-bottom: 2px;
-    }
-
-    .info-stat-val {
-      font-weight: 600;
-      color: var(--text);
+      font-size: 12px;
     }
 
     .profile-preview-row {
@@ -967,8 +982,8 @@
     }
 
     .profile-avatar-lg {
-      width: 56px;
-      height: 56px;
+      width: 54px;
+      height: 54px;
       border-radius: 14px;
       background: var(--bg-body);
       border: 1px solid var(--border);
@@ -1017,7 +1032,7 @@
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
       padding: 8px 10px;
-      font-size: 11px;
+      font-size: 11.5px;
     }
 
     #lightbox-img {
@@ -1025,6 +1040,51 @@
       max-height: 86dvh;
       border-radius: 12px;
       box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+    }
+
+    .log-drawer {
+      border-top: 1px solid var(--border);
+      background: var(--bg-body);
+      flex-shrink: 0;
+    }
+
+    .log-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 12px;
+      gap: 8px;
+    }
+
+    .log-toggle {
+      flex: 1;
+      padding: 2px 0;
+      background: transparent;
+      color: var(--text-sec);
+      font-size: 10.5px;
+      justify-content: space-between;
+      border-radius: 0;
+    }
+
+    .log-export-btn {
+      padding: 2px 8px;
+      font-size: 10px;
+      border-radius: 6px;
+    }
+
+    #log {
+      display: none;
+      max-height: 95px;
+      overflow-y: auto;
+      padding: 6px 12px 10px;
+      font-family: monospace;
+      font-size: 10px;
+      color: var(--text-sec);
+      line-height: 1.45;
+    }
+
+    #log.open {
+      display: block;
     }
 
     @media (max-width: 720px) {
@@ -1092,7 +1152,6 @@
         padding: 8px 10px;
       }
 
-      /* Move typing bar and send button to top on phones */
       .composer {
         order: 1;
         border-top: none;
@@ -1110,10 +1169,6 @@
         padding: 10px;
       }
 
-      .log-drawer {
-        order: 3;
-      }
-
       .active-peer h2 {
         font-size: 16px;
       }
@@ -1129,67 +1184,64 @@
 
   <div id="notice"></div>
 
-  <!-- My Profile Modal -->
   <div class="modal-backdrop" id="profile-modal" onclick="if(event.target===this) closeProfileModal()">
     <div class="modal-card">
-      <h3>Your Profile</h3>
-      <p style="font-size:11.5px;color:var(--text-sec);line-height:1.4">
-        Stored locally and encrypted end-to-end as a profile packet whenever a session authenticates.
+      <h3>Edit Profile</h3>
+      <p style="font-size:12px;color:var(--text-sec);line-height:1.4">
+        Your name and photo are encrypted and shared only with people you message.
       </p>
       <div class="profile-preview-row">
         <div class="profile-avatar-lg" id="my-prof-avatar-preview">?</div>
         <div style="display:flex;flex-direction:column;gap:6px;flex:1">
           <label class="btn-ghost" style="cursor:pointer;justify-content:center">
-            Upload Avatar (Max 500 KB)
+            Choose Photo
             <input type="file" id="prof-avatar-input" accept="image/*" style="display:none" onchange="onProfileAvatarSelect()">
           </label>
-          <button class="btn-ghost btn-danger" type="button" onclick="clearProfileAvatar()">Remove Avatar</button>
+          <button class="btn-ghost btn-danger" type="button" onclick="clearProfileAvatar()">Remove Photo</button>
         </div>
       </div>
-      <input type="text" id="prof-name-input" maxlength="40" placeholder="Display Name (e.g. Alice)">
-      <textarea id="prof-desc-input" rows="2" maxlength="140" placeholder="Bio / Description (optional)" style="resize:none"></textarea>
+      <input type="text" id="prof-name-input" maxlength="40" placeholder="Your name">
+      <textarea id="prof-desc-input" rows="2" maxlength="140" placeholder="Short bio (optional)" style="resize:none"></textarea>
       <div class="footer-actions">
         <button class="btn-ghost" onclick="closeProfileModal()">Cancel</button>
-        <button class="btn-primary" onclick="saveMyProfile()">Save & Sync</button>
+        <button class="btn-primary" onclick="saveMyProfile()">Save</button>
       </div>
     </div>
   </div>
 
-  <!-- Chat & Security Info Modal (Triggered by info icon next to username) -->
   <div class="modal-backdrop" id="info-modal" onclick="if(event.target===this) closeInfoModal()">
     <div class="modal-card">
       <div class="profile-preview-row">
         <div class="profile-avatar-lg" id="info-avatar">?</div>
         <div style="min-width:0;flex:1">
           <h3 id="info-title" style="line-height:1.15">Chat Info</h3>
-          <div id="info-handle" style="font-size:11.5px;color:var(--text-sec)"></div>
+          <div id="info-handle" style="font-size:12px;color:var(--text-sec)"></div>
           <div id="info-bio" style="font-size:12px;color:var(--text);margin-top:4px;word-break:break-word"></div>
         </div>
       </div>
 
-      <div class="info-stat-grid">
-        <div class="info-stat-box">
-          <div class="info-stat-label">Peer Status</div>
-          <div class="info-stat-val" id="info-peer-status">Offline</div>
-        </div>
-        <div class="info-stat-box">
-          <div class="info-stat-label">Relay & Flow</div>
-          <div class="info-stat-val" id="info-conn-flow">Offline • 0 B/s</div>
-        </div>
+      <div class="info-minimal-row">
+        <span style="color:var(--text-sec)">Status</span>
+        <span id="info-peer-status" style="font-weight:500">Offline</span>
       </div>
 
-      <div class="key-fp-row" id="info-session-stats">No active session details.</div>
+      <div class="info-minimal-row">
+        <span style="color:var(--text-sec)">Encryption</span>
+        <span style="color:var(--success);font-weight:500">End-to-end encrypted</span>
+      </div>
+
+      <button class="btn-ghost" id="toggle-security-btn" onclick="toggleSecurityKeySection()" style="display:none;width:100%">
+        Show Security Key
+      </button>
 
       <div id="info-verify-section" style="display:none;flex-direction:column;gap:8px">
-        <div class="section-label">60-Digit Safety Number</div>
         <div class="safety-grid" id="verify-digits">—</div>
         <div class="key-fp-row" id="verify-fps"></div>
-        <button class="btn-ghost" onclick="copySafetyNumber()">Copy Safety Digits</button>
+        <button class="btn-ghost" onclick="copySafetyNumber()">Copy Security Key</button>
       </div>
 
       <div id="info-group-section" style="display:none;flex-direction:column;gap:8px">
-        <div class="section-label">Group Controls</div>
-        <button class="btn-ghost" onclick="closeInfoModal(); openGroupModal(true)">Edit Members & Rotate Keys</button>
+        <button class="btn-ghost" onclick="closeInfoModal(); openGroupModal(true)" style="width:100%">Manage Members</button>
       </div>
 
       <div class="footer-actions">
@@ -1198,15 +1250,14 @@
     </div>
   </div>
 
-  <!-- Create / Manage Group Modal -->
   <div class="modal-backdrop" id="group-modal" onclick="if(event.target===this) closeGroupModal()">
     <div class="modal-card">
-      <h3 id="group-modal-title">New Sender-Key Group</h3>
-      <p style="font-size:11.5px;color:var(--text-sec);line-height:1.4" id="group-modal-desc">
-        Uses Signal Sender Keys: encrypted once per message, signed with ECDSA, and rotated automatically when members leave.
+      <h3 id="group-modal-title">New Group</h3>
+      <p style="font-size:12px;color:var(--text-sec);line-height:1.4">
+        Start a private group chat with multiple people.
       </p>
-      <input type="text" id="group-name-input" placeholder="Group Name (e.g. Project Alpha)">
-      <input type="text" id="group-members-input" placeholder="Usernames (comma-separated: alice, bob)"
+      <input type="text" id="group-name-input" placeholder="Group name">
+      <input type="text" id="group-members-input" placeholder="Usernames (e.g. alice, bob)"
         onkeydown="if(event.key==='Enter') saveGroupFromModal()">
       <div id="group-known-chips" class="saved-chips" style="justify-content:flex-start"></div>
       <div class="footer-actions">
@@ -1216,45 +1267,42 @@
     </div>
   </div>
 
-  <!-- Linked Devices & Session Sync Modal -->
   <div class="modal-backdrop" id="devices-modal" onclick="if(event.target===this) closeDevicesModal()">
     <div class="modal-card">
-      <h3>Linked Devices & Sessions</h3>
-      <p style="font-size:11.5px;color:var(--text-sec);line-height:1.4">
-        Approve a pending QR/link request or paste a link URL from another browser to sync your identity & sessions E2EE.
+      <h3>Linked Devices</h3>
+      <p style="font-size:12px;color:var(--text-sec);line-height:1.4">
+        Sync your chats to another phone or browser by pasting its link URL below.
       </p>
 
       <div style="display:flex;gap:6px">
-        <input type="text" id="approve-link-input" placeholder="Paste #link=... URL from new device" style="font-size:12px;padding:8px 10px">
+        <input type="text" id="approve-link-input" placeholder="Paste #link=... URL" style="font-size:12px;padding:8px 10px">
         <button class="btn-primary" onclick="approveFromInput()" style="padding:7px 12px;font-size:12px">Link</button>
       </div>
 
-      <div class="section-label" style="padding:2px 0 0">Active Sessions</div>
+      <div class="section-label" style="padding:2px 0 0">Signed-in Devices</div>
       <div class="device-list" id="active-devices-list"></div>
 
       <div class="footer-actions">
-        <button class="btn-ghost btn-danger" onclick="revokeAllOtherDevices()">Log Out All Others</button>
+        <button class="btn-ghost btn-danger" onclick="revokeAllOtherDevices()">Sign Out Others</button>
         <button class="btn-primary" onclick="closeDevicesModal()">Done</button>
       </div>
     </div>
   </div>
 
-  <!-- Link New Device (Receiver QR Code) Modal -->
   <div class="modal-backdrop" id="qr-link-modal" onclick="if(event.target===this) closeQrLinkModal()">
     <div class="modal-card" style="text-align:center">
-      <h3>Link to Existing Account</h3>
-      <p style="font-size:11.5px;color:var(--text-sec);line-height:1.4">
-        Scan this QR code with your signed-in device or open the link below in your active session to transfer keys E2EE.
+      <h3>Link Another Device</h3>
+      <p style="font-size:12px;color:var(--text-sec);line-height:1.4">
+        Scan this QR code or open the link on your signed-in device to transfer your chats.
       </p>
       <div class="qr-box" id="qr-container"></div>
       <div class="footer-actions">
-        <button class="btn-ghost" onclick="copyProvisionLink()">Copy Link URL</button>
+        <button class="btn-ghost" onclick="copyProvisionLink()">Copy Link</button>
         <button class="btn-primary" onclick="closeQrLinkModal()">Cancel</button>
       </div>
     </div>
   </div>
 
-  <!-- Fullscreen Image Lightbox -->
   <div class="modal-backdrop" id="lightbox" onclick="this.classList.remove('open')">
     <img id="lightbox-img" src="" alt="Preview">
   </div>
@@ -1263,22 +1311,20 @@
     <div class="auth-card">
       <div class="auth-header">
         <h1>Signal</h1>
-        <p>End-to-end encrypted messenger</p>
+        <p>Simple, private messaging</p>
       </div>
 
       <div id="invite-banner" class="invite-banner"></div>
       <div id="saved-accounts" class="saved-chips"></div>
 
-      <input type="text" id="user" placeholder="Enter your username (e.g. alice)"
+      <input type="text" id="user" placeholder="Choose a username"
         onkeydown="if(event.key==='Enter') startLogin()">
-      <button class="btn-primary" id="login-btn" onclick="startLogin()">Connect</button>
-      <button class="btn-ghost" onclick="startQrDeviceLink()" style="width:100%">Link Existing Account (QR / URL)</button>
+      <button class="btn-primary" id="login-btn" onclick="startLogin()">Continue</button>
+      <button class="btn-ghost" onclick="startQrDeviceLink()" style="width:100%">Link an Existing Account</button>
 
       <div class="progress-track">
         <div class="progress-fill" id="prog"></div>
       </div>
-
-      <p style="font-size:11px;color:var(--text-sec);text-align:center">Production Sender Keys • Sealed Sender • Device Sync</p>
     </div>
   </div>
 
@@ -1289,7 +1335,7 @@
         <div class="brand">Signal</div>
         <div style="display:flex;align-items:center;gap:5px">
           <button class="btn-ghost" onclick="openProfileModal()" title="Edit Profile" style="padding:4px 8px;font-size:11px">Profile</button>
-          <div class="user-pill" onclick="copyShareLink()" title="Click to copy your shareable chat link">
+          <div class="user-pill" onclick="copyShareLink()" title="Copy your invite link">
             <span class="status-dot" id="conn-dot"></span>
             <span id="me"></span>
             <span style="opacity:0.6">⎘</span>
@@ -1298,26 +1344,21 @@
       </div>
 
       <div class="new-chat-box">
-        <input type="text" id="new-peer" placeholder="Add username..."
+        <input type="text" id="new-peer" placeholder="Search or add username..."
           onkeydown="if(event.key==='Enter') addPeerFromInput()">
-        <button class="btn-primary" onclick="addPeerFromInput()" title="Start 1-on-1 Chat">+</button>
-        <button class="btn-ghost" onclick="openGroupModal()" title="Create Group Chat">Group</button>
+        <button class="btn-primary" onclick="addPeerFromInput()" title="New Chat">+</button>
+        <button class="btn-ghost" onclick="openGroupModal()" title="New Group">Group</button>
       </div>
 
       <div class="section-header-row">
-        <span class="section-label">Inbox</span>
+        <span class="section-label">Chats</span>
       </div>
       <div class="contact-list" id="contact-list"></div>
 
       <div class="sidebar-footer">
-        <div class="key-stats" id="key-info">
-          <span>Suite: <b>—</b></span>
-          <span>OPKs: <b>—</b></span>
-        </div>
         <div class="footer-actions">
           <button class="btn-ghost" onclick="openDevicesModal()">Devices</button>
-          <button class="btn-ghost" onclick="replenishKeys()">+10 OPKs</button>
-          <button class="btn-ghost btn-danger" onclick="wipeKeys()">Reset</button>
+          <button class="btn-ghost btn-danger" onclick="wipeKeys()">Log Out</button>
         </div>
       </div>
     </aside>
@@ -1329,8 +1370,8 @@
           <div class="avatar" id="topbar-avatar" style="display:none;width:30px;height:30px;font-size:12px"></div>
           <div class="peer-title-group">
             <div class="peer-name-line">
-              <h2 id="chat-title">Select a contact</h2>
-              <button class="info-icon-btn" id="info-btn" onclick="openInfoModal()" style="display:none" title="Chat & Security Info" aria-label="Chat Info">
+              <h2 id="chat-title">Select a chat</h2>
+              <button class="info-icon-btn" id="info-btn" onclick="openInfoModal()" style="display:none" title="Chat Info" aria-label="Chat Info">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                   <circle cx="12" cy="12" r="10"></circle>
                   <line x1="12" y1="16" x2="12" y2="12"></line>
@@ -1342,13 +1383,13 @@
           </div>
         </div>
 
-        <span class="notif-pill" id="notif-pill" onclick="requestNotifPermission()">🔔 Alerts</span>
+        <span class="notif-pill" id="notif-pill" onclick="requestNotifPermission()">Enable Alerts</span>
       </header>
 
       <div id="msgs">
         <div class="empty-state">
-          <h3>No chat selected</h3>
-          <p>Pick a saved username on the left, create a group, or add a new contact.</p>
+          <h3>Welcome to Signal</h3>
+          <p>Choose a chat on the left or enter a username to start messaging.</p>
         </div>
       </div>
 
@@ -1370,18 +1411,22 @@
             </svg>
             <input type="file" id="img" accept="image/*" style="display:none" onchange="onFileSelect()">
           </label>
-          <textarea id="txt" rows="1" placeholder="Type a message" oninput="onComposerInput()"
+          <textarea id="txt" rows="1" placeholder="Write a message..." oninput="onComposerInput()"
             onpaste="handlePaste(event)"
             onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault();handleSend();}"></textarea>
           <button class="btn-primary send-btn" id="send-btn" onclick="handleSend()">Send</button>
         </div>
       </div>
-
       <div class="log-drawer">
-        <button class="log-toggle" onclick="$('log').classList.toggle('open')">
-          <span>Logs</span>
-          <span id="log-latest">Ready</span>
-        </button>
+        <div class="log-bar">
+          <button class="log-toggle" onclick="$('log').classList.toggle('open')">
+            <span>Logs</span>
+            <span id="log-latest">Ready</span>
+          </button>
+          <button class="btn-ghost log-export-btn" onclick="exportLogsTxt()" title="Download logs as .txt">
+            Export .txt
+          </button>
+        </div>
         <div id="log"></div>
       </div>
     </main>
@@ -1441,6 +1486,197 @@
         .replace(/"/g, '&quot;');
     }
 
+    const emojiUrlCache = new Map();
+    const emojiPendingCache = new Map();
+
+    function resolveEmojiRedirectUrl(shortcode) {
+      const cleanName = shortcode.replace(/[^a-zA-Z0-9_+-]/g, '');
+      const endpoint = `https://emoji.alimad.co/:${encodeURIComponent(cleanName)}`;
+      if (emojiUrlCache.has(cleanName)) {
+        return Promise.resolve(emojiUrlCache.get(cleanName));
+      }
+      if (emojiPendingCache.has(cleanName)) {
+        return emojiPendingCache.get(cleanName);
+      }
+
+      const promise = fetch(endpoint, { method: 'GET', redirect: 'follow' })
+        .then(res => {
+          const finalUrl = res.url || endpoint;
+          emojiUrlCache.set(cleanName, finalUrl);
+          emojiPendingCache.delete(cleanName);
+          return finalUrl;
+        })
+        .catch(() => {
+          emojiUrlCache.set(cleanName, endpoint);
+          emojiPendingCache.delete(cleanName);
+          return endpoint;
+        });
+
+      emojiPendingCache.set(cleanName, promise);
+      return promise;
+    }
+
+    function createEmojiNode(shortcode) {
+      const cleanName = shortcode.replace(/[^a-zA-Z0-9_+-]/g, '');
+      const img = document.createElement('img');
+      img.className = 'msg-emoji';
+      img.alt = `:${cleanName}:`;
+      img.title = `:${cleanName}:`;
+      img.loading = 'lazy';
+
+      img.onerror = () => {
+        if (img.parentNode) {
+          img.parentNode.replaceChild(document.createTextNode(`:${cleanName}:`), img);
+        }
+      };
+
+      resolveEmojiRedirectUrl(cleanName).then(resolvedUrl => {
+        img.src = resolvedUrl;
+      });
+
+      return img;
+    }
+
+    function appendFormattedTokens(parentEl, text) {
+      const tokenRegex = /(https?:\/\/[^\s<>"'`]+)|(\*\*[^*\n]+?\*\*)|(__[^_\n]+?__)|(\*[^*\n]+?\*)|(:[a-zA-Z0-9_+-]{1,32}:)/g;
+      let lastIndex = 0;
+      let match;
+
+      while ((match = tokenRegex.exec(text)) !== null) {
+        if (match.index > lastIndex) {
+          parentEl.appendChild(document.createTextNode(text.slice(lastIndex, match.index)));
+        }
+
+        const [full, urlMatch, boldMatch, underlineMatch, italicMatch, emojiMatch] = match;
+
+        if (urlMatch) {
+          let cleanUrl = urlMatch;
+          let trailing = '';
+          const punctMatch = cleanUrl.match(/[.,!?;:)\]]+$/);
+          if (punctMatch) {
+            trailing = punctMatch[0];
+            cleanUrl = cleanUrl.slice(0, -trailing.length);
+          }
+
+          try {
+            const parsed = new URL(cleanUrl);
+            if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+              const a = document.createElement('a');
+              a.href = parsed.href;
+              a.textContent = cleanUrl;
+              a.target = '_blank';
+              a.rel = 'noopener noreferrer';
+              parentEl.appendChild(a);
+              if (trailing) parentEl.appendChild(document.createTextNode(trailing));
+            } else {
+              parentEl.appendChild(document.createTextNode(full));
+            }
+          } catch {
+            parentEl.appendChild(document.createTextNode(full));
+          }
+        } else if (boldMatch) {
+          const strong = document.createElement('strong');
+          appendFormattedTokens(strong, boldMatch.slice(2, -2));
+          parentEl.appendChild(strong);
+        } else if (underlineMatch) {
+          const u = document.createElement('u');
+          appendFormattedTokens(u, underlineMatch.slice(2, -2));
+          parentEl.appendChild(u);
+        } else if (italicMatch) {
+          const em = document.createElement('em');
+          appendFormattedTokens(em, italicMatch.slice(1, -1));
+          parentEl.appendChild(em);
+        } else if (emojiMatch) {
+          const code = emojiMatch.slice(1, -1);
+          parentEl.appendChild(createEmojiNode(code));
+        }
+
+        lastIndex = tokenRegex.lastIndex;
+      }
+
+      if (lastIndex < text.length) {
+        parentEl.appendChild(document.createTextNode(text.slice(lastIndex)));
+      }
+    }
+
+    function renderMessageBodyNode(rawText) {
+      const div = document.createElement('div');
+      div.className = 'msg-body';
+      const trimmed = String(rawText || '').trim();
+      if (/^(?::[a-zA-Z0-9_+-]{1,32}:\s*)+$/.test(trimmed)) {
+        div.classList.add('emoji-only');
+      }
+      appendFormattedTokens(div, String(rawText || ''));
+      return div;
+    }
+
+    const outgoingQueue = [];
+    let isProcessingOutgoing = false;
+
+    function enqueueOutgoingMessage(job) {
+      outgoingQueue.push(job);
+      processOutgoingQueue();
+    }
+
+    async function processOutgoingQueue() {
+      if (isProcessingOutgoing || outgoingQueue.length === 0) return;
+      isProcessingOutgoing = true;
+
+      while (outgoingQueue.length > 0) {
+        const job = outgoingQueue.shift();
+        const { target, text, img, msgId } = job;
+
+        try {
+          if (isGroup(target)) {
+            const grp = store.groups[target];
+            await client.sendGroup(grp, text, img, msgId);
+          } else {
+            await client.send(text, target, img, null, msgId);
+            sendProfileToPeer(target, false);
+          }
+
+          setConnectionState(true);
+          const thread = store.messages[target] || [];
+          const msgObj = thread.find(m => m.msgId === msgId);
+          if (msgObj && msgObj.status === 'queued') {
+            msgObj.status = 'delivered';
+            saveStore();
+            if (activePeer === target) {
+              updateSingleBubbleState(msgId, 'delivered');
+            }
+          }
+        } catch (err) {
+          appendLog('Send error: ' + err.message);
+          notify(err.message);
+          const thread = store.messages[target] || [];
+          const msgObj = thread.find(m => m.msgId === msgId);
+          if (msgObj) {
+            msgObj.status = 'failed';
+            saveStore();
+            if (activePeer === target) {
+              renderChatFeed();
+            }
+          }
+        }
+      }
+
+      isProcessingOutgoing = false;
+    }
+
+    function getBubbleStateClass(status) {
+      if (status === 'read') return 'state-seen';
+      if (status === 'failed') return 'state-failed';
+      if (status === 'queued') return 'state-queued';
+      return 'state-delivered';
+    }
+
+    function updateSingleBubbleState(msgId, newStatus) {
+      const el = document.querySelector(`.msg-bubble[data-msg-id="${CSS.escape(msgId)}"]`);
+      if (!el) return;
+      el.classList.remove('state-queued', 'state-delivered', 'state-seen', 'state-failed');
+      el.classList.add(getBubbleStateClass(newStatus));
+    }
+
     function getChatDisplayName(chatId) {
       if (isGroup(chatId)) return store.groups[chatId]?.name || 'Group Chat';
       const prof = store.profiles?.[chatId];
@@ -1455,7 +1691,7 @@
       }
       const prof = store.profiles?.[chatId];
       if (prof && prof.avatar) {
-        return `<img src="${prof.avatar}" alt="">`;
+        return `<img src="${escapeHtml(prof.avatar)}" alt="">`;
       }
       const label = (prof?.name || chatId || '?').slice(0, 2).toUpperCase();
       return escapeHtml(label);
@@ -1483,7 +1719,7 @@
     function renderProfileModalAvatar() {
       const box = $('my-prof-avatar-preview');
       if (draftProfileAvatar) {
-        box.innerHTML = `<img src="${draftProfileAvatar}" alt="Avatar">`;
+        box.innerHTML = `<img src="${escapeHtml(draftProfileAvatar)}" alt="Avatar">`;
       } else {
         const fallback = ($('prof-name-input').value.trim() || myUsername || '?').slice(0, 2).toUpperCase();
         box.textContent = fallback;
@@ -1495,7 +1731,7 @@
       if (!file) return;
       if (file.size > 500 * 1024) {
         $('prof-avatar-input').value = '';
-        return notify('Avatar image must be 500 KB or smaller.');
+        return notify('Please choose a photo under 500 KB.');
       }
       const fr = new FileReader();
       fr.onload = () => {
@@ -1521,7 +1757,7 @@
       try {
         localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(myProfile));
       } catch (e) {
-        return notify('Storage full: try a smaller avatar image.');
+        return notify('Storage is full—try a smaller photo.');
       }
       if (myUsername) {
         store.profiles[myUsername] = { ...myProfile };
@@ -1529,7 +1765,7 @@
         $('me').textContent = myProfile.name || myUsername;
       }
       closeProfileModal();
-      notify('Profile saved! Syncing to active sessions…', true);
+      notify('Profile updated!', true);
       profileSentTo.clear();
       await broadcastMyProfileToSessions();
     }
@@ -1545,7 +1781,6 @@
         } else {
           await client.send(wireText, target, imgPayload, null, ctlId, true);
         }
-        recordBytes(wireText);
       } catch (e) {}
     }
 
@@ -1668,7 +1903,7 @@
       if (!myUsername) return;
       const link = `${location.origin}${location.pathname}#${encodeURIComponent(myUsername)}`;
       navigator.clipboard?.writeText(link);
-      notify('Copied invite link: ' + link, true);
+      notify('Invite link copied!', true);
     }
 
     async function startQrDeviceLink() {
@@ -1685,7 +1920,7 @@
           colorLight: '#ffffff'
         });
       } else {
-        box.innerHTML = `<div style="color:#111;font-size:11px;word-break:break-all;padding:8px">${req.linkUrl}</div>`;
+        box.innerHTML = `<div style="color:#111;font-size:11px;word-break:break-all;padding:8px">${escapeHtml(req.linkUrl)}</div>`;
       }
       $('qr-link-modal').classList.add('open');
 
@@ -1698,7 +1933,7 @@
             closeQrLinkModal();
             loadStore();
             $('user').value = linkedUser;
-            notify(`Linked to @${linkedUser}! Connecting…`, true);
+            notify(`Linked to @${linkedUser}!`, true);
             startLogin();
           }
         } catch (e) {}
@@ -1708,7 +1943,7 @@
     function copyProvisionLink() {
       if (!activeLinkUrl) return;
       navigator.clipboard?.writeText(activeLinkUrl);
-      notify('Device link URL copied! Open it on your signed-in device.', true);
+      notify('Link copied! Open it on your signed-in device.', true);
     }
 
     function closeQrLinkModal() {
@@ -1728,11 +1963,11 @@
 
     async function refreshActiveDevices() {
       const list = $('active-devices-list');
-      list.innerHTML = `<div style="font-size:11px;color:var(--text-sec)">Loading sessions…</div>`;
+      list.innerHTML = `<div style="font-size:11px;color:var(--text-sec)">Loading devices…</div>`;
       try {
         const devices = await client.fetchActiveDevices();
         if (!devices.length) {
-          list.innerHTML = `<div style="font-size:11px;color:var(--text-sec)">No active sessions recorded.</div>`;
+          list.innerHTML = `<div style="font-size:11px;color:var(--text-sec)">No other devices found.</div>`;
           return;
         }
         list.innerHTML = devices.map(d => {
@@ -1745,12 +1980,12 @@
                   ${isCurrent ? '<span style="color:var(--success);font-size:10px"> (This device)</span>' : ''}
                 </div>
                 <div style="font-size:10px;color:var(--text-sec)">
-                  ID: ${d.deviceId.slice(0, 12)}… • Active ${ago(d.lastSeen)}
+                  Active ${ago(d.lastSeen)}
                 </div>
               </div>
               ${isCurrent
                 ? `<span style="font-size:10px;color:var(--success)">Current</span>`
-                : `<button class="btn-ghost btn-danger" style="padding:4px 8px;font-size:10px" onclick="revokeSingleDevice('${d.deviceId}')">Log Out</button>`
+                : `<button class="btn-ghost btn-danger" style="padding:4px 8px;font-size:10px" onclick="revokeSingleDevice('${d.deviceId}')">Remove</button>`
               }
             </div>
           `;
@@ -1770,7 +2005,7 @@
       try {
         await client.approveDeviceLink(parts[0], decodeURIComponent(parts[1]), store);
         $('approve-link-input').value = '';
-        notify('New device linked & synced!', true);
+        notify('Device linked!', true);
         setTimeout(refreshActiveDevices, 1200);
       } catch (err) {
         notify(err.message);
@@ -1780,7 +2015,7 @@
     async function revokeSingleDevice(deviceId) {
       try {
         await client.revokeDeviceSession(deviceId);
-        notify('Session logged out.', true);
+        notify('Device removed.', true);
         await refreshActiveDevices();
       } catch (err) {
         notify(err.message);
@@ -1790,7 +2025,7 @@
     async function revokeAllOtherDevices() {
       try {
         await client.revokeDeviceSession('ALL_OTHERS');
-        notify('Logged out all other devices.', true);
+        notify('Signed out of all other devices.', true);
         await refreshActiveDevices();
       } catch (err) {
         notify(err.message);
@@ -1816,9 +2051,9 @@
     }
 
     async function requestNotifPermission() {
-      if (!('Notification' in window)) return notify('Browser notifications not supported.');
+      if (!('Notification' in window)) return notify('Notifications are not supported in this browser.');
       if (Notification.permission === 'denied') {
-        return notify('Notifications are blocked in your browser site settings.');
+        return notify('Notifications are blocked in your browser settings.');
       }
       const perm = await Notification.requestPermission();
       updateNotifPill();
@@ -1830,7 +2065,7 @@
         if (client && swReg) {
           await client.subscribePush(swReg);
         }
-        notify('System & offline push notifications enabled!', true);
+        notify('Notifications enabled!', true);
         playNotifyChime();
       }
     }
@@ -1845,24 +2080,11 @@
         pill.textContent = 'Alerts On';
         pill.classList.add('enabled');
       } else if (Notification.permission === 'denied') {
-        pill.textContent = 'Alerts Denied';
+        pill.textContent = 'Alerts Blocked';
         pill.classList.remove('enabled');
       } else {
         pill.textContent = 'Enable Alerts';
         pill.classList.remove('enabled');
-      }
-    }
-
-    async function requestNotifPermission() {
-      if (!('Notification' in window)) return notify('Browser notifications not supported.');
-      if (Notification.permission === 'denied') {
-        return notify('Notifications are blocked in your browser site settings.');
-      }
-      const perm = await Notification.requestPermission();
-      updateNotifPill();
-      if (perm === 'granted') {
-        notify('System notifications enabled!', true);
-        playNotifyChime();
       }
     }
 
@@ -1885,7 +2107,7 @@
 
     function updateTabTitle() {
       const totalUnread = Object.values(store.unreads).reduce((a, b) => a + (b || 0), 0);
-      document.title = totalUnread > 0 ? `(${totalUnread}) The Signal Protocol` : 'The Signal Protocol';
+      document.title = totalUnread > 0 ? `(${totalUnread}) Signal` : 'Signal';
     }
 
     async function triggerSystemNotification(chatId, sender, text) {
@@ -1896,7 +2118,7 @@
       const title = isGroup(chatId)
         ? `${getChatDisplayName(chatId)} • ${senderLabel}`
         : senderLabel;
-      const body = text || 'Sent an image';
+      const body = text || 'Sent a photo';
       const opts = {
         body,
         tag: 'sig-' + chatId,
@@ -1927,29 +2149,8 @@
     }
 
     function focusComposer() {
-      if (window.innerWidth > 720) {
-        setTimeout(() => $('txt')?.focus(), 40);
-      }
-    }
-
-    let byteEvents = [];
-    function recordBytes(strOrObj) {
-      if (!strOrObj) return;
-      const raw = typeof strOrObj === 'string' ? strOrObj : JSON.stringify(strOrObj);
-      const bytes = new Blob([raw]).size;
-      byteEvents.push({ ts: Date.now(), bytes });
-    }
-
-    function getFormattedFlowRate() {
-      const now = Date.now();
-      byteEvents = byteEvents.filter(e => now - e.ts <= 3000);
-      const totalBytes = byteEvents.reduce((sum, e) => sum + e.bytes, 0);
-      const bps = totalBytes / 3;
-
-      if (bps >= 1048576) return (bps / 1048576).toFixed(2) + ' MB/s';
-      if (bps >= 1024) return (bps / 1024).toFixed(1) + ' KB/s';
-      if (bps > 0) return Math.round(bps) + ' B/s';
-      return '0 B/s';
+      const el = $('txt');
+      if (el) el.focus();
     }
 
     function toggleSidebar(force) {
@@ -1991,11 +2192,11 @@
 
       if (pendingDeviceLink) {
         const banner = $('invite-banner');
-        banner.textContent = 'Device sync link detected! Connect with your account below to approve & transfer keys.';
+        banner.textContent = 'Sign in below to link your new device.';
         banner.style.display = 'block';
       } else if (pendingTargetPeer) {
         const banner = $('invite-banner');
-        banner.textContent = `Invite link detected: connect below to chat with @${pendingTargetPeer}`;
+        banner.textContent = `Sign in below to message @${pendingTargetPeer}`;
         banner.style.display = 'block';
       }
       $('user').focus();
@@ -2015,7 +2216,7 @@
         return;
       }
       container.innerHTML = store.savedSelf.map(u =>
-        `<span class="chip" onclick="$('user').value='${u}';startLogin()">@${u}</span>`
+        `<span class="chip" onclick="$('user').value='${escapeHtml(u)}';startLogin()">@${escapeHtml(u)}</span>`
       ).join('');
     }
 
@@ -2032,8 +2233,10 @@
       box.textContent = msg;
       box.classList.toggle('info', isInfo);
       box.style.display = 'block';
-      setTimeout(() => { box.style.display = 'none'; }, 4000);
+      setTimeout(() => { box.style.display = 'none'; }, 3500);
     }
+
+    const logEntries = [];
 
     function appendLog(msg, progress) {
       if (progress !== null && progress !== undefined) {
@@ -2041,9 +2244,35 @@
         p.classList.remove('error', 'indeterminate');
         p.style.width = progress + '%';
       }
-      const line = `[${new Date().toLocaleTimeString()}] ${msg}`;
-      $('log-latest').textContent = msg.slice(0, 48);
-      $('log').innerHTML = `${line}<br>` + $('log').innerHTML;
+      const line = `[${new Date().toISOString()}] ${msg}`;
+      logEntries.push(line);
+      if (logEntries.length > 2000) logEntries.shift();
+
+      const latestEl = $('log-latest');
+      const logEl = $('log');
+      if (latestEl) latestEl.textContent = String(msg).slice(0, 48);
+      if (logEl) {
+        const row = document.createElement('div');
+        row.textContent = line;
+        logEl.prepend(row);
+      }
+    }
+
+    function exportLogsTxt() {
+      const content = logEntries.length
+        ? logEntries.join('\n')
+        : `[${new Date().toISOString()}] No logs recorded yet.`;
+      const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+      a.href = url;
+      a.download = `signal-logs-${myUsername || 'session'}-${stamp}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      notify('Logs exported as .txt', true);
     }
 
     function ensurePeer(chatId) {
@@ -2109,7 +2338,7 @@
     function addPeerFromInput() {
       const val = $('new-peer').value.trim().replace(/^@/, '');
       if (!val) return;
-      if (val === myUsername) return notify('You cannot chat with yourself.');
+      if (val === myUsername) return notify('You cannot message yourself.');
       $('new-peer').value = '';
       selectPeer(val);
     }
@@ -2118,8 +2347,8 @@
       editingGroupId = isEdit && isGroup(activePeer) ? activePeer : null;
       const existing = editingGroupId ? store.groups[editingGroupId] : null;
 
-      $('group-modal-title').textContent = existing ? 'Edit Group Members' : 'New Sender-Key Group';
-      $('group-save-btn').textContent = existing ? 'Save & Rotate Keys' : 'Create Group';
+      $('group-modal-title').textContent = existing ? 'Manage Group' : 'New Group';
+      $('group-save-btn').textContent = existing ? 'Save Changes' : 'Create Group';
       $('group-name-input').value = existing ? existing.name : '';
       $('group-members-input').value = existing
         ? existing.members.filter(m => m !== myUsername).join(', ')
@@ -2127,7 +2356,7 @@
 
       const dmPeers = store.peers.filter(p => !isGroup(p) && p !== myUsername);
       $('group-known-chips').innerHTML = dmPeers.map(p =>
-        `<span class="chip" onclick="appendMemberChip('${p}')">+ @${p}</span>`
+        `<span class="chip" onclick="appendMemberChip('${escapeHtml(p)}')">+ @${escapeHtml(p)}</span>`
       ).join('');
 
       $('group-modal').classList.add('open');
@@ -2157,7 +2386,7 @@
 
       const members = [...new Set([myUsername, ...rawMembers])];
       if (!name) return notify('Enter a group name.');
-      if (members.length < 2) return notify('Add at least one other member username.');
+      if (members.length < 2) return notify('Add at least one person.');
 
       const gid = editingGroupId || ('grp:' + Math.random().toString(36).slice(2, 10));
       const prevGroup = store.groups[gid];
@@ -2167,7 +2396,7 @@
         const removed = prevGroup.members.filter(m => !members.includes(m));
         if (removed.length > 0) {
           client.rotateGroupSenderKeys(gid);
-          notify(`Rotated Sender Keys (removed ${removed.join(', ')})`, true);
+          notify(`Updated group keys after removing ${removed.join(', ')}`, true);
         }
       }
 
@@ -2178,6 +2407,14 @@
       selectPeer(gid);
     }
 
+    function toggleSecurityKeySection() {
+      const sec = $('info-verify-section');
+      const btn = $('toggle-security-btn');
+      const isOpen = sec.style.display === 'flex';
+      sec.style.display = isOpen ? 'none' : 'flex';
+      btn.textContent = isOpen ? 'Show Security Key' : 'Hide Security Key';
+    }
+
     async function openInfoModal() {
       if (!activePeer) return;
       const groupMode = isGroup(activePeer);
@@ -2186,49 +2423,43 @@
       $('info-avatar').innerHTML = getAvatarInnerHtml(activePeer);
       $('info-title').textContent = getChatDisplayName(activePeer);
 
+      $('info-verify-section').style.display = 'none';
+      $('toggle-security-btn').textContent = 'Show Security Key';
+
       if (groupMode) {
         const g = store.groups[activePeer];
-        $('info-handle').textContent = `Sender-Key Group • Epoch ${g?.epoch || 1}`;
-        $('info-bio').textContent = `Members: ${(g?.members || []).join(', ')}`;
-        $('info-peer-status').textContent = `${g?.members?.length || 0} participants`;
-        $('info-session-stats').textContent = `Group ID: ${activePeer} • Symmetric Sender Key + ECDSA`;
-        $('info-verify-section').style.display = 'none';
+        $('info-handle').textContent = `${g?.members?.length || 0} members`;
+        $('info-bio').textContent = (g?.members || []).map(m => '@' + m).join(', ');
+        $('info-peer-status').textContent = 'Active group';
+        $('toggle-security-btn').style.display = 'none';
         $('info-group-section').style.display = 'flex';
       } else {
         $('info-handle').textContent = '@' + activePeer;
-        $('info-bio').textContent = prof?.desc || 'No bio set.';
+        $('info-bio').textContent = prof?.desc || '';
         const online = isPeerOnline(activePeer);
         const last = peerPresence[activePeer]?.lastSeen;
         $('info-peer-status').innerHTML = online
           ? `<span style="color:var(--success)">Online</span>`
           : (last ? `Last seen ${ago(last)} ago` : 'Offline');
 
-        const s = store.sessionsMap[activePeer];
-        $('info-session-stats').textContent = s
-          ? `Ratchet RK:${s.rkFp} • Sent: ${s.totalSent} • Recv: ${s.totalRecv}`
-          : 'Double Ratchet not established yet.';
-
         $('info-group-section').style.display = 'none';
-        $('info-verify-section').style.display = 'flex';
+        $('toggle-security-btn').style.display = 'inline-flex';
 
         if (client && typeof client.getSafetyNumber === 'function') {
           const res = await client.getSafetyNumber(activePeer);
           if (!res.ready) {
-            $('verify-digits').textContent = 'Not established yet';
+            $('verify-digits').textContent = 'Send a message first to generate';
             $('verify-digits').style.color = 'var(--text-sec)';
-            $('verify-fps').textContent = res.reason;
+            $('verify-fps').textContent = 'Keys will appear once a chat session starts.';
           } else {
             $('verify-digits').textContent = res.formatted;
             $('verify-digits').style.color = 'var(--success)';
             $('verify-fps').innerHTML =
-              `<div>You (@${myUsername}): ${res.myIkFp}</div>` +
-              `<div>@${activePeer}: ${res.peerIkFp}</div>`;
+              `<div>You: ${res.myIkFp}</div>` +
+              `<div>@${escapeHtml(activePeer)}: ${res.peerIkFp}</div>`;
           }
         }
       }
-
-      $('info-conn-flow').innerHTML =
-        `<span style="color:${isConnected ? 'var(--success)' : 'var(--danger)'}">${isConnected ? 'Connected' : 'Reconnecting'}</span> • ${getFormattedFlowRate()}`;
 
       $('info-modal').classList.add('open');
     }
@@ -2239,9 +2470,9 @@
 
     function copySafetyNumber() {
       const digits = $('verify-digits').textContent;
-      if (!digits || digits.includes('Not')) return;
+      if (!digits || digits.includes('Send a message')) return;
       navigator.clipboard?.writeText(digits.replace(/\s+/g, ' '));
-      notify('Safety Number copied to clipboard.', true);
+      notify('Security key copied!', true);
     }
 
     function openLightbox(src) {
@@ -2252,7 +2483,7 @@
     function renderContactList() {
       const list = $('contact-list');
       if (!store.peers.length) {
-        list.innerHTML = `<div style="padding:14px;font-size:11.5px;color:var(--text-sec);text-align:center">No chats yet. Add a username or create a group above.</div>`;
+        list.innerHTML = `<div style="padding:16px;font-size:12px;color:var(--text-sec);text-align:center">No chats yet.<br>Enter a username above to start.</div>`;
         return;
       }
 
@@ -2271,19 +2502,19 @@
           previewHtml = `<span class="typing-text">${groupChat ? escapeHtml(getChatDisplayName(typers[0])) + ' typing...' : 'typing...'}</span>`;
         } else if (lastMsg) {
           if (lastMsg.waiting) {
-            previewHtml = `<i>Waiting for this message</i>`;
+            previewHtml = `<i>Message couldn't be unlocked</i>`;
           } else {
             const prefix = groupChat && !lastMsg.isMe ? `${getChatDisplayName(lastMsg.who)}: ` : '';
-            previewHtml = escapeHtml(prefix + (lastMsg.text ? lastMsg.text : 'Image'));
+            previewHtml = escapeHtml(prefix + (lastMsg.text ? lastMsg.text : 'Photo'));
           }
         } else if (groupChat) {
           previewHtml = `${store.groups[chatId]?.members.length || 0} members`;
         } else {
-          previewHtml = escapeHtml(store.profiles?.[chatId]?.desc || (store.sessionsMap[chatId] ? 'Ratchet active' : 'Tap to message'));
+          previewHtml = escapeHtml(store.profiles?.[chatId]?.desc || 'Tap to chat');
         }
 
         return `
-      <div class="contact-item ${isActive ? 'active' : ''}" onclick="selectPeer('${chatId}')">
+      <div class="contact-item ${isActive ? 'active' : ''}" onclick="selectPeer('${escapeHtml(chatId)}')">
         <div class="avatar ${groupChat ? 'group-av' : ''}">${getAvatarInnerHtml(chatId)}</div>
         <div class="contact-info">
           <div class="contact-name-row">
@@ -2298,13 +2529,6 @@
       }).join('');
     }
 
-    function renderReceiptTicks(status) {
-      if (status === 'failed') return `<span class="receipt-ticks" style="color:var(--danger)" title="Failed">!</span>`;
-      if (status === 'read') return `<span class="receipt-ticks read" title="Read">✓✓</span>`;
-      if (status === 'delivered') return `<span class="receipt-ticks" title="Delivered">✓✓</span>`;
-      return `<span class="receipt-ticks" title="Sent">✓</span>`;
-    }
-
     function renderChatFeed() {
       const container = $('msgs');
       if (!activePeer) return;
@@ -2314,9 +2538,7 @@
         container.innerHTML = `
       <div class="empty-state">
         <h3>${escapeHtml(getChatDisplayName(activePeer))}</h3>
-        <p>${isGroup(activePeer)
-          ? 'Group messages use Signal Sender Keys (encrypted once + ECDSA signed).'
-          : 'Messages are end-to-end encrypted.'}</p>
+        <p>Say hello! Your messages are private and end-to-end encrypted.</p>
       </div>`;
         return;
       }
@@ -2324,39 +2546,50 @@
       container.innerHTML = '';
       msgs.forEach(m => {
         const div = document.createElement('div');
-        div.className = 'msg-bubble' + (m.isMe ? ' me' : '') + (m.waiting ? ' waiting' : '');
+        const stateClass = m.isMe ? getBubbleStateClass(m.status) : '';
+        div.className = 'msg-bubble' + (m.isMe ? ' me ' + stateClass : '') + (m.waiting ? ' waiting' : '');
+        if (m.msgId) div.dataset.msgId = m.msgId;
 
         const senderName = m.isMe ? 'You' : getChatDisplayName(m.who);
-        const bodyHtml = m.waiting
-          ? `<div class="msg-waiting-body">Waiting for this message</div>`
-          : (m.text ? `<div class="msg-body">${escapeHtml(m.text)}</div>` : '');
 
-        div.innerHTML = `
-      <div class="msg-header">
-        <span class="msg-sender">${escapeHtml(senderName)}</span>
-        <span class="msg-time" data-ts="${m.ts}">${ago(m.ts)}</span>
-      </div>
-      ${bodyHtml}
-      <div class="msg-footer-meta">
-        ${m.isMe ? renderReceiptTicks(m.status) : ''}
-      </div>
-    `;
+        const header = document.createElement('div');
+        header.className = 'msg-header';
+        header.innerHTML = `
+          <span class="msg-sender">${escapeHtml(senderName)}</span>
+          <span class="msg-time" data-ts="${m.ts}">${ago(m.ts)}</span>
+        `;
+        div.appendChild(header);
+
+        if (m.waiting) {
+          const waitEl = document.createElement('div');
+          waitEl.className = 'msg-waiting-body';
+          waitEl.textContent = 'Waiting for this message…';
+          div.appendChild(waitEl);
+        } else if (m.text) {
+          div.appendChild(renderMessageBodyNode(m.text));
+        }
+
         if (!m.waiting && m.img) {
           const imgEl = document.createElement('img');
+          imgEl.className = 'msg-attachment';
           imgEl.src = m.img;
           imgEl.onclick = () => openLightbox(m.img);
-          div.insertBefore(imgEl, div.querySelector('.msg-footer-meta'));
+          div.appendChild(imgEl);
         }
+
+        if (m.isMe && m.status === 'failed') {
+          const failEl = document.createElement('div');
+          failEl.className = 'msg-failed-note';
+          failEl.textContent = 'Failed to send';
+          div.appendChild(failEl);
+        }
+
         container.appendChild(div);
       });
       container.scrollTop = container.scrollHeight;
     }
 
     function renderState(state) {
-      $('key-info').innerHTML =
-        `<span>Suite: <b>${state.curve}</b></span>` +
-        `<span>OPKs: <b>${state.opkCount}</b></span>`;
-
       store.sessionsMap = {};
       state.sessions.forEach(s => {
         ensurePeer(s.peer);
@@ -2383,13 +2616,15 @@
           if (r.status === 'read' || (r.status === 'delivered' && m.status !== 'read')) {
             m.status = r.status;
             changed = true;
+            if (activePeer === threadId) {
+              updateSingleBubbleState(m.msgId, r.status);
+            }
           }
         }
       });
 
       if (changed) {
         saveStore();
-        if (activePeer === threadId) renderChatFeed();
       }
     }
 
@@ -2444,7 +2679,6 @@
         return;
       }
 
-      recordBytes(m);
       setConnectionState(true);
 
       if (typeof m.text === 'string' && m.text.startsWith(CTL_PREFIX)) {
@@ -2511,7 +2745,7 @@
         renderChatFeed();
       } else {
         store.unreads[targetThreadId] = (store.unreads[targetThreadId] || 0) + 1;
-        triggerSystemNotification(targetThreadId, m.from, isWaitingPlaceholder ? 'Waiting for this message' : m.text);
+        triggerSystemNotification(targetThreadId, m.from, isWaitingPlaceholder ? 'New message' : m.text);
       }
 
       store.peers = [targetThreadId, ...store.peers.filter(p => p !== targetThreadId)];
@@ -2537,7 +2771,6 @@
           onMessage: handleIncomingMessage,
           onReceipt: handleIncomingReceipt,
           onError: err => {
-            appendLog('ERR: ' + err);
             setConnectionState(false);
             if (activePeer && /decrypt|ratchet|cipher|key|mac/i.test(String(err))) {
               ensurePeer(activePeer);
@@ -2557,7 +2790,7 @@
             }
           },
           onRevoked: () => {
-            alert('This device session was logged out from another device.');
+            alert('You were signed out from another device.');
             localStorage.removeItem(STORAGE_KEY);
             location.reload();
           }
@@ -2589,7 +2822,7 @@
           pendingDeviceLink = null;
           history.replaceState(null, '', location.pathname);
           await client.approveDeviceLink(code, pubB64, store);
-          notify('Linked new device & synced encrypted sessions!', true);
+          notify('New device linked!', true);
         }
 
         if (pendingTargetPeer && pendingTargetPeer !== myUsername) {
@@ -2609,7 +2842,6 @@
 
         setInterval(async () => {
           try {
-            recordBytes('poll_ping');
             await client.poll();
             setConnectionState(true);
           } catch (e) {
@@ -2635,7 +2867,6 @@
         prog.classList.add('error');
         prog.style.width = '100%';
         btn.disabled = false;
-        appendLog('Error: ' + err.message);
         notify(err.message);
         setTimeout(() => {
           if ($('auth-screen').style.display !== 'none') {
@@ -2646,24 +2877,11 @@
       }
     }
 
-    async function replenishKeys() {
-      if (!client) return;
-      setSendProgress(30, 'indeterminate');
-      try {
-        await client.replenishOPKs(10);
-        setSendProgress(100);
-        setTimeout(() => setSendProgress(null), 400);
-      } catch (e) {
-        setSendProgress(100, 'error');
-        setTimeout(() => setSendProgress(null), 1000);
-      }
-    }
-
     function onFileSelect() {
       const file = $('img').files[0];
       if (file) {
         pastedFile = null;
-        $('file-name').textContent = 'File: ' + file.name;
+        $('file-name').textContent = file.name;
         $('file-preview').style.display = 'flex';
         $('file-label').classList.add('has-file');
         focusComposer();
@@ -2679,7 +2897,7 @@
           if (file) {
             pastedFile = file;
             $('img').value = '';
-            $('file-name').textContent = 'Pasted image';
+            $('file-name').textContent = 'Pasted photo';
             $('file-preview').style.display = 'flex';
             $('file-label').classList.add('has-file');
             event.preventDefault();
@@ -2697,97 +2915,57 @@
     }
 
     async function handleSend() {
-      const target = activePeer || $('new-peer').value.trim();
+      const target = activePeer || $('new-peer').value.trim().replace(/^@/, '');
       const text = $('txt').value;
       const file = pastedFile || $('img').files[0];
 
-      if (!target) return notify('Select or add a recipient or group first.');
-      if (!text.trim() && !file) return;
+      if (!target) return notify('Select or enter a username first.');
+      if (!text.trim() && !file) {
+        focusComposer();
+        return;
+      }
+
+      $('txt').value = '';
+      autoGrowInput();
+      clearFile();
+      focusComposer();
 
       clearTimeout(stopTypingTimer);
       sendControlPacket(target, { type: 'typing', state: false });
-
-      const btn = $('send-btn');
-      btn.disabled = true;
-      setSendProgress(20);
 
       let img = null;
       if (file) {
         img = await new Promise(res => {
           const fr = new FileReader();
-          fr.onprogress = e => {
-            if (e.lengthComputable) setSendProgress(20 + Math.round((e.loaded / e.total) * 35));
-          };
           fr.onload = () => res(fr.result);
           fr.readAsDataURL(file);
         });
       }
 
-      setSendProgress(60, 'indeterminate');
       const msgId = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+      ensurePeer(target);
 
-      try {
-        if (isGroup(target)) {
-          const grp = store.groups[target];
-          await client.sendGroup(grp, text, img, msgId);
-        } else {
-          await client.send(text, target, img, null, msgId);
-          sendProfileToPeer(target, false);
-        }
+      store.messages[target].push({
+        msgId,
+        who: myUsername,
+        text,
+        img,
+        ts: Date.now(),
+        status: 'queued',
+        isMe: true
+      });
 
-        setSendProgress(100);
-        recordBytes({ text, img });
-        setConnectionState(true);
-        ensurePeer(target);
+      store.peers = [target, ...store.peers.filter(p => p !== target)];
+      saveStore();
 
-        store.messages[target].push({
-          msgId,
-          who: myUsername,
-          text,
-          img,
-          ts: Date.now(),
-          status: 'sent',
-          isMe: true
-        });
-
-        store.peers = [target, ...store.peers.filter(p => p !== target)];
-        saveStore();
-
-        if (activePeer !== target) {
-          selectPeer(target);
-        } else {
-          renderContactList();
-          renderChatFeed();
-        }
-
-        $('txt').value = '';
-        autoGrowInput();
-        clearFile();
-        focusComposer();
-        setTimeout(() => setSendProgress(null), 350);
-      } catch (err) {
-        setSendProgress(100, 'error');
-        appendLog('Send blocked: ' + err.message);
-        notify(err.message);
-        ensurePeer(target);
-        store.messages[target].push({
-          msgId,
-          who: myUsername,
-          text: '',
-          img: null,
-          waiting: true,
-          ts: Date.now(),
-          status: 'failed',
-          isMe: true
-        });
-        saveStore();
-        if (activePeer === target) renderChatFeed();
+      if (activePeer !== target) {
+        selectPeer(target);
+      } else {
         renderContactList();
-
-        setTimeout(() => setSendProgress(null), 1200);
-      } finally {
-        btn.disabled = false;
+        renderChatFeed();
       }
+
+      enqueueOutgoingMessage({ target, text, img, msgId });
     }
 
     function wipeKeys() {
@@ -2807,7 +2985,7 @@
         pendingDeviceLink = null;
         history.replaceState(null, '', location.pathname);
         await client.approveDeviceLink(code, pubB64, store);
-        notify('Linked new device & synced sessions!', true);
+        notify('New device linked!', true);
       } else if (pendingTargetPeer && myUsername && pendingTargetPeer !== myUsername) {
         selectPeer(pendingTargetPeer);
         history.replaceState(null, '', location.pathname);
