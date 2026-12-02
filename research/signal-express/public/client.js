@@ -685,7 +685,6 @@
       }
     }
 
-    // --- Production Sender Keys Protocol for Groups ---
     rotateGroupSenderKeys (groupId) {
       delete this.senderKeys[groupId]
     }
@@ -711,7 +710,6 @@
         this.senderKeys[gid][this.u] = mySk
       }
 
-      // Distribute current SenderKey state to any member who hasn't received it yet
       const missingMembers = recipients.filter(
         m => !(mySk.distributedTo || []).includes(m)
       )
@@ -896,7 +894,7 @@
       }).catch(() => {})
     }
 
-async _sendInternal (text, target, img = null, controlPayload = null, msgId = null, silent) {
+    async _sendInternal (text, target, img = null, controlPayload = null, msgId = null, silent) {
       if (target === this.u) throw new Error('Cannot message yourself')
 
       if (this.sess[target]) {

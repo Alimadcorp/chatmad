@@ -70,7 +70,6 @@
       border-radius: 99px;
     }
 
-    /* Discord-style Top In-App Toast with Bottom Countdown Ribbon */
     #notice {
       position: fixed;
       top: calc(14px + env(safe-area-inset-top));
@@ -959,7 +958,6 @@
       gap: 6px;
     }
 
-    /* Bottom Log Drawer anchored at the very bottom of the page */
     .log-drawer {
       border-top: 1px solid var(--border);
       background: var(--bg-body);
@@ -2205,7 +2203,6 @@
     }
 
     async function triggerIncomingNotification(chatId, sender, text) {
-      // Never notify if user is already viewing this exact chat in an active tab
       if (activePeer === chatId && !document.hidden) return;
 
       const senderLabel = getChatDisplayName(sender);
@@ -2214,7 +2211,6 @@
         : senderLabel;
       const body = text || 'Sent a photo';
 
-      // Show Discord-style top in-app toast with bottom countdown ribbon
       notify(body, true, title, () => selectPeer(chatId), 4200);
       playNotifyChime();
 
@@ -2356,7 +2352,6 @@
         if (fn) fn();
       };
 
-      // Restart bottom countdown ribbon animation cleanly
       ribbonEl.style.animation = 'none';
       void ribbonEl.offsetWidth;
       ribbonEl.style.animation = `ribbonShrink ${durationMs}ms linear forwards`;
@@ -2804,7 +2799,6 @@
 
       setConnectionState(true);
 
-      // Intercept internal control packets before touching unread/notifications
       if (typeof m.text === 'string' && m.text.startsWith(CTL_PREFIX)) {
         try {
           const ctl = JSON.parse(m.text.slice(CTL_PREFIX.length));
@@ -2886,7 +2880,6 @@
           onMessage: handleIncomingMessage,
           onReceipt: handleIncomingReceipt,
           onError: err => {
-            // Log ratchet/unseal errors cleanly without polluting chat history with fake waiting bubbles
             appendLog('Session notice: ' + err);
           },
           onRevoked: () => {
