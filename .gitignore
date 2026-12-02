@@ -6,3 +6,8 @@ libsignal/
 .count
 
 manimations/
+
+# js and ts files
+node_modules/
+bun.lock
+package-lock.json

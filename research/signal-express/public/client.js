@@ -1,0 +1,463 @@
+(() => {
+  const te = new TextEncoder(), td = new TextDecoder();
+  const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+  const fp = b => hex(b).slice(0, 12) + '…';
+  const b64 = b => {
+    const u = new Uint8Array(b);
+    let s = '';
+    for (let i = 0; i < u.length; i += 0x8000) {
+      s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+    }
+    return btoa(s);
+  };
+  const ub64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer;
+  const cat = (...a) => {
+    const r = new Uint8Array(a.reduce((s, x) => s + x.byteLength, 0));
+    let o = 0;
+    a.forEach(x => { r.set(new Uint8Array(x), o); o += x.byteLength; });
+    return r.buffer;
+  };
+
+  // Universal P-256 Suite (100% compatible across Android, iOS, and Desktop browsers)
+  const C = {
+    dhAlg: { name: 'ECDH', namedCurve: 'P-256' },
+    signAlg: { name: 'ECDSA', namedCurve: 'P-256' },
+    genDH: () => crypto.subtle.generateKey(C.dhAlg, true, ['deriveBits']),
+    genSign: () => crypto.subtle.generateKey(C.signAlg, true, ['sign', 'verify']),
+    expPub: async k => b64(await crypto.subtle.exportKey('raw', k)),
+    expPriv: k => crypto.subtle.exportKey('jwk', k),
+    impDHPub: s => crypto.subtle.importKey('raw', ub64(s), C.dhAlg, true, []),
+    impSignPub: s => crypto.subtle.importKey('raw', ub64(s), C.signAlg, true, ['verify']),
+    impDHPriv: j => crypto.subtle.importKey('jwk', j, C.dhAlg, true, ['deriveBits']),
+    impSignPriv: j => crypto.subtle.importKey('jwk', j, C.signAlg, true, ['sign']),
+    dh: (priv, pub) => crypto.subtle.deriveBits({ name: 'ECDH', public: pub }, priv, 256),
+    sign: async (k, d) => b64(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, k, d)),
+    verify: (k, sig, d) => crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, k, ub64(sig), d),
+
+    async kdfRK(rk, dhOut, info = 'SignalRK') {
+      const km = await crypto.subtle.importKey('raw', dhOut, 'HKDF', false, ['deriveBits']);
+      const bits = await crypto.subtle.deriveBits(
+        { name: 'HKDF', hash: 'SHA-256', salt: rk, info: te.encode(info) },
+        km,
+        512
+      );
+      return { rk: bits.slice(0, 32), ck: bits.slice(32, 64) };
+    },
+
+    async kdfCK(ck) {
+      const hk = await crypto.subtle.importKey('raw', ck, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+      return {
+        mk: await crypto.subtle.sign('HMAC', hk, new Uint8Array([1])),
+        ck: await crypto.subtle.sign('HMAC', hk, new Uint8Array([2]))
+      };
+    },
+
+    async enc(mk, obj, ad) {
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const ak = await crypto.subtle.importKey('raw', mk, 'AES-GCM', false, ['encrypt']);
+      const ct = await crypto.subtle.encrypt(
+        { name: 'AES-GCM', iv, additionalData: te.encode(ad) },
+        ak,
+        te.encode(JSON.stringify(obj))
+      );
+      return { iv: b64(iv), ct: b64(ct) };
+    },
+
+    async dec(mk, iv, ct, ad) {
+      const ak = await crypto.subtle.importKey('raw', mk, 'AES-GCM', false, ['decrypt']);
+      const pt = await crypto.subtle.decrypt(
+        { name: 'AES-GCM', iv: ub64(iv), additionalData: te.encode(ad) },
+        ak,
+        ub64(ct)
+      );
+      return JSON.parse(td.decode(pt));
+    },
+
+    // Sealed Sender Envelope Encryption (encrypts X3DH header to recipient's Identity Key)
+    async sealHeader(recipientIkPubB64, headerObj) {
+      const eph = await C.genDH();
+      const recIk = await C.impDHPub(recipientIkPubB64);
+      const shared = await C.dh(eph.privateKey, recIk);
+      const { rk: sealKey } = await C.kdfRK(new ArrayBuffer(32), shared, 'SealedSender');
+      const ephPubB64 = await C.expPub(eph.publicKey);
+      const sealed = await C.enc(sealKey, headerObj, ephPubB64);
+      return { ephPub: ephPubB64, iv: sealed.iv, ct: sealed.ct };
+    },
+
+    async unsealHeader(myIkPriv, sealedObj) {
+      const ephPub = await C.impDHPub(sealedObj.ephPub);
+      const shared = await C.dh(myIkPriv, ephPub);
+      const { rk: sealKey } = await C.kdfRK(new ArrayBuffer(32), shared, 'SealedSender');
+      return C.dec(sealKey, sealedObj.iv, sealedObj.ct, sealedObj.ephPub);
+    }
+  };
+
+  class SignalClient {
+    constructor(username, hooks = {}) {
+      if (!window.crypto?.subtle) {
+        throw new Error('WebCrypto unavailable. Use HTTPS, localhost, or adb reverse.');
+      }
+      this.u = username;
+      this.storageKey = `signal_v2_${username}`;
+      this.hooks = {
+        onLog: hooks.onLog || (() => {}),
+        onMessage: hooks.onMessage || (() => {}),
+        onStateChange: hooks.onStateChange || (() => {}),
+        onError: hooks.onError || (() => {})
+      };
+      this.sess = {};
+      this.opks = {};
+      this.opkCounter = 0;
+    }
+
+    log(msg, progress = null) {
+      this.hooks.onLog(msg, progress);
+    }
+
+    emitState() {
+      this.hooks.onStateChange(this.getState());
+    }
+
+    getState() {
+      return {
+        username: this.u,
+        curve: 'P-256 (Universal)',
+        ikPub: this.ikPubB64 || '',
+        spkPub: this.spkPubB64 || '',
+        opkCount: Object.keys(this.opks).length,
+        sessions: Object.entries(this.sess).map(([peer, s]) => ({
+          peer,
+          rkFp: fp(s.RK),
+          Ns: s.Ns,
+          Nr: s.Nr,
+          hasX3dhPending: !!s.x3dh
+        }))
+      };
+    }
+
+    async save() {
+      const opksSer = {};
+      for (const [id, kp] of Object.entries(this.opks)) {
+        opksSer[id] = {
+          pub: await C.expPub(kp.publicKey),
+          priv: await C.expPriv(kp.privateKey)
+        };
+      }
+
+      const sessSer = {};
+      for (const [peer, s] of Object.entries(this.sess)) {
+        sessSer[peer] = {
+          DHs: { pub: await C.expPub(s.DHs.publicKey), priv: await C.expPriv(s.DHs.privateKey) },
+          DHr: s.DHr ? await C.expPub(s.DHr) : null,
+          RK: b64(s.RK),
+          CKs: s.CKs ? b64(s.CKs) : null,
+          CKr: s.CKr ? b64(s.CKr) : null,
+          Ns: s.Ns,
+          Nr: s.Nr,
+          x3dh: s.x3dh || null,
+          peerIkPub: s.peerIkPub || null
+        };
+      }
+
+      const data = {
+        opkCounter: this.opkCounter,
+        ik: { pub: this.ikPubB64, priv: await C.expPriv(this.ik.privateKey) },
+        sk: { pub: await C.expPub(this.sk.publicKey), priv: await C.expPriv(this.sk.privateKey) },
+        spk: { pub: this.spkPubB64, priv: await C.expPriv(this.spk.privateKey) },
+        opks: opksSer,
+        sess: sessSer
+      };
+      localStorage.setItem(this.storageKey, JSON.stringify(data));
+      this.emitState();
+    }
+
+    async load() {
+      const raw = localStorage.getItem(this.storageKey);
+      if (!raw) return false;
+      const d = JSON.parse(raw);
+      this.opkCounter = d.opkCounter || 0;
+      this.ikPubB64 = d.ik.pub;
+      this.spkPubB64 = d.spk.pub;
+
+      this.ik = { publicKey: await C.impDHPub(d.ik.pub), privateKey: await C.impDHPriv(d.ik.priv) };
+      this.sk = { publicKey: await C.impSignPub(d.sk.pub), privateKey: await C.impSignPriv(d.sk.priv) };
+      this.spk = { publicKey: await C.impDHPub(d.spk.pub), privateKey: await C.impDHPriv(d.spk.priv) };
+
+      this.opks = {};
+      for (const [id, kp] of Object.entries(d.opks)) {
+        this.opks[id] = { publicKey: await C.impDHPub(kp.pub), privateKey: await C.impDHPriv(kp.priv) };
+      }
+
+      this.sess = {};
+      for (const [peer, s] of Object.entries(d.sess)) {
+        this.sess[peer] = {
+          DHs: { publicKey: await C.impDHPub(s.DHs.pub), privateKey: await C.impDHPriv(s.DHs.priv) },
+          DHr: s.DHr ? await C.impDHPub(s.DHr) : null,
+          RK: ub64(s.RK),
+          CKs: s.CKs ? ub64(s.CKs) : null,
+          CKr: s.CKr ? ub64(s.CKr) : null,
+          Ns: s.Ns,
+          Nr: s.Nr,
+          x3dh: s.x3dh,
+          peerIkPub: s.peerIkPub
+        };
+      }
+      return true;
+    }
+
+    async init() {
+      if (await this.load()) {
+        this.log(`Restored identity & ${Object.keys(this.sess).length} session(s) from localStorage.`, 100);
+        this.emitState();
+        if (Object.keys(this.opks).length < 5) await this.replenishOPKs(10);
+        return;
+      }
+
+      this.log('Generating P-256 Identity, Signing & Signed PreKeys...', 25);
+      this.ik = await C.genDH();
+      this.sk = await C.genSign();
+      this.spk = await C.genDH();
+      this.ikPubB64 = await C.expPub(this.ik.publicKey);
+      this.spkPubB64 = await C.expPub(this.spk.publicKey);
+
+      const sig = await C.sign(this.sk.privateKey, ub64(this.spkPubB64));
+      const opkList = await this.generateOPKBatch(15);
+
+      this.log('Registering public bundle on relay...', 75);
+      const res = await fetch('/api/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: this.u,
+          bundle: {
+            identityKey: this.ikPubB64,
+            identitySigningKey: await C.expPub(this.sk.publicKey),
+            signedPreKey: { publicKey: this.spkPubB64, signature: sig },
+            oneTimePreKeys: opkList
+          }
+        })
+      });
+      if (!res.ok) throw new Error('Registration failed');
+      await this.save();
+      this.log('Identity registered & persisted locally.', 100);
+    }
+
+    async generateOPKBatch(count) {
+      const list = [];
+      for (let i = 0; i < count; i++) {
+        const kp = await C.genDH();
+        const id = 'opk_' + (this.opkCounter++);
+        this.opks[id] = kp;
+        list.push({ id, publicKey: await C.expPub(kp.publicKey) });
+      }
+      return list;
+    }
+
+    async replenishOPKs(count = 10) {
+      const batch = await this.generateOPKBatch(count);
+      await fetch('/api/opks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: this.u, opks: batch })
+      });
+      await this.save();
+      this.log(`Uploaded ${count} fresh One-Time PreKeys to server.`);
+    }
+
+    async x3dhOut(target) {
+      this.log(`X3DH: Requesting ${target}'s PreKey bundle...`, 20);
+      const res = await fetch(`/api/bundle/${encodeURIComponent(target)}`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to fetch PreKey bundle');
+
+      const sigValid = await C.verify(
+        await C.impSignPub(data.identitySigningKey),
+        data.signedPreKey.signature,
+        ub64(data.signedPreKey.publicKey)
+      );
+      if (!sigValid) throw new Error('Invalid Signed PreKey signature!');
+
+      const ikB = await C.impDHPub(data.identityKey);
+      const spkB = await C.impDHPub(data.signedPreKey.publicKey);
+      const opkB = await C.impDHPub(data.oneTimePreKey.publicKey);
+      const ekA = await C.genDH();
+
+      // Mandatory 4-DH X3DH (OPK is strictly required for new sessions)
+      const dhs = cat(
+        await C.dh(this.ik.privateKey, spkB),
+        await C.dh(ekA.privateKey, ikB),
+        await C.dh(ekA.privateKey, spkB),
+        await C.dh(ekA.privateKey, opkB)
+      );
+
+      const { rk: sk } = await C.kdfRK(new ArrayBuffer(32), dhs);
+      const dhsPair = await C.genDH();
+      const { rk, ck: CKs } = await C.kdfRK(sk, await C.dh(dhsPair.privateKey, spkB));
+
+      this.sess[target] = {
+        DHs: dhsPair,
+        DHr: spkB,
+        RK: rk,
+        CKs,
+        CKr: null,
+        Ns: 0,
+        Nr: 0,
+        peerIkPub: data.identityKey,
+        x3dh: {
+          identityKey: this.ikPubB64,
+          ephemeralKey: await C.expPub(ekA.publicKey),
+          opkId: data.oneTimePreKey.id
+        }
+      };
+      this.log(`X3DH: Consumed ${target}'s ${data.oneTimePreKey.id}. Shared secret established.`, 60);
+    }
+
+    async x3dhIn(sender, x3dh, rPub) {
+      const ikA = await C.impDHPub(x3dh.identityKey);
+      const ekA = await C.impDHPub(x3dh.ephemeralKey);
+      const opkEntry = this.opks[x3dh.opkId];
+      if (!opkEntry) throw new Error(`Missing or already burned OPK (${x3dh.opkId})`);
+
+      const dhs = cat(
+        await C.dh(this.spk.privateKey, ikA),
+        await C.dh(this.ik.privateKey, ekA),
+        await C.dh(this.spk.privateKey, ekA),
+        await C.dh(opkEntry.privateKey, ekA)
+      );
+
+      delete this.opks[x3dh.opkId];
+      this.log(`X3DH: Verified & burned local ${x3dh.opkId} for ${sender}.`, 45);
+
+      const { rk: sk } = await C.kdfRK(new ArrayBuffer(32), dhs);
+      const dhr = await C.impDHPub(rPub);
+      const { rk, ck: CKr } = await C.kdfRK(sk, await C.dh(this.spk.privateKey, dhr));
+
+      this.sess[sender] = {
+        DHs: this.spk,
+        DHr: dhr,
+        RK: rk,
+        CKs: null,
+        CKr,
+        Ns: 0,
+        Nr: 0,
+        peerIkPub: x3dh.identityKey
+      };
+
+      if (Object.keys(this.opks).length < 5) {
+        this.replenishOPKs(10).catch(() => {});
+      }
+    }
+
+    // Public API: send(text, target, imageDataUrl)
+    async send(text, target, img = null) {
+      if (target === this.u) throw new Error('Cannot message yourself');
+      if (!this.sess[target]) await this.x3dhOut(target);
+
+      const s = this.sess[target];
+      if (!s.CKs) {
+        s.DHs = await C.genDH();
+        const d = await C.kdfRK(s.RK, await C.dh(s.DHs.privateKey, s.DHr));
+        s.RK = d.rk;
+        s.CKs = d.ck;
+        s.Ns = 0;
+        this.log(`Ratchet: DH Send Step -> RK:${fp(s.RK)}`, 75);
+      }
+
+      const { mk, ck } = await C.kdfCK(s.CKs);
+      s.CKs = ck;
+
+      const rPub = await C.expPub(s.DHs.publicKey);
+      const msgNum = s.Ns++;
+
+      // Sealed Sender: encrypt sender identity inside message body, and seal X3DH header
+      const sealedHeader = await C.sealHeader(s.peerIkPub, {
+        from: this.u,
+        ratchetPub: rPub,
+        n: msgNum,
+        x3dh: s.x3dh || null
+      });
+
+      const encrypted = await C.enc(mk, { from: this.u, text, img, ts: Date.now() }, rPub);
+      await this.save();
+
+      this.log(`Sending Sealed Packet #${msgNum} (MK:${fp(mk)})...`, 90);
+      const res = await fetch('/api/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          to: target,
+          payload: { sealedHeader, encrypted }
+        })
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.error || 'Relay rejected message');
+      }
+      this.log(`Sealed Packet #${msgNum} queued on relay (sender hidden).`, 100);
+      return { rkFp: fp(s.RK), mkFp: fp(mk), n: msgNum };
+    }
+
+    // Public API: receive(envelope) -> unseals sender internally
+    async receive(envelope) {
+      const { sealedHeader, encrypted } = envelope;
+      const h = await C.unsealHeader(this.ik.privateKey, sealedHeader);
+      const sender = h.from;
+
+      if (!this.sess[sender]) {
+        if (!h.x3dh) throw new Error('Received message without X3DH handshake for unknown session');
+        await this.x3dhIn(sender, h.x3dh, h.ratchetPub);
+      }
+
+      const s = this.sess[sender];
+      s.x3dh = null; // Peer has responded; stop attaching X3DH header
+
+      if ((s.DHr ? await C.expPub(s.DHr) : null) !== h.ratchetPub) {
+        s.DHr = await C.impDHPub(h.ratchetPub);
+        const d = await C.kdfRK(s.RK, await C.dh(s.DHs.privateKey, s.DHr));
+        s.RK = d.rk;
+        s.CKr = d.ck;
+        s.CKs = null;
+        s.Nr = 0;
+        this.log(`Ratchet: DH Recv Step <- RK:${fp(s.RK)}`, 70);
+      }
+
+      const { mk, ck } = await C.kdfCK(s.CKr);
+      s.CKr = ck;
+      s.Nr++;
+
+      const pt = await C.dec(mk, encrypted.iv, encrypted.ct, h.ratchetPub);
+      if (pt.from !== sender) throw new Error('Sealed sender spoofing detected!');
+
+      await this.save();
+      this.log(`Unsealed & decrypted Msg #${h.n} from ${sender} (MK:${fp(mk)})`, 100);
+
+      return {
+        from: sender,
+        text: pt.text,
+        img: pt.img,
+        ts: pt.ts,
+        meta: `MK:${fp(mk)} | RK:${fp(s.RK)} | Msg#${h.n}`
+      };
+    }
+
+    async poll() {
+      const res = await fetch(`/api/messages/${encodeURIComponent(this.u)}`);
+      if (!res.ok) return;
+      const envelopes = await res.json();
+      for (const item of envelopes) {
+        try {
+          const msg = await this.receive(item.payload);
+          this.hooks.onMessage(msg);
+        } catch (err) {
+          this.hooks.onError(`Decrypt/Unseal failed: ${err.message}`);
+        }
+      }
+    }
+
+    resetAccount() {
+      localStorage.removeItem(this.storageKey);
+    }
+  }
+
+  window.SignalClient = SignalClient;
+})();
