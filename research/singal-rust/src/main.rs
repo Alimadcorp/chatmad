@@ -190,7 +190,6 @@ impl Database {
         let now = now_ms();
         let mut deleted = 0usize;
 
-        // 1. Delete expired group blobs & provisioning codes
         deleted += conn
             .execute("DELETE FROM blobs WHERE created_at < ?1", [now - BLOB_TTL_MS])
             .unwrap_or(0);
@@ -201,7 +200,6 @@ impl Database {
             )
             .unwrap_or(0);
 
-        // 2. Enforce max messages per recipient (auto-delete oldest excess messages)
         deleted += conn
             .execute(
                 "DELETE FROM messages WHERE seq IN (
@@ -341,7 +339,10 @@ fn json_resp(code: u16, val: Value) -> Response<std::io::Cursor<Vec<u8>>> {
 
 fn read_json(req: &mut Request) -> Option<Value> {
     let mut buf = Vec::new();
-    req.as_reader().take(10 * 1024 * 1024).read_to_end(&mut buf).ok()?;
+    req.as_reader()
+        .take(10 * 1024 * 1024)
+        .read_to_end(&mut buf)
+        .ok()?;
     serde_json::from_slice(&buf).ok()
 }
 
@@ -350,15 +351,11 @@ fn handle_request(mut req: Request, state: &AppState) {
     let method = req.method().clone();
 
     let resp = match (&method, url.as_str()) {
-        // Static files
-        (&Method::Get, "/") => serve_static("index.html"),
-        (&Method::Get, "/client.js") => serve_static("client.js"),
-        (&Method::Get, "/sw.js") => serve_static("sw.js"),
+        (&Method::Get, "/") => serve_static("client.html"),
         (&Method::Get, path) if !path.starts_with("/api/") => {
             serve_static(path.trim_start_matches('/'))
         }
 
-        // Register
         (&Method::Post, "/api/register") => {
             let Some(body) = read_json(&mut req) else {
                 let _ = req.respond(json_resp(400, json!({"error": "Invalid JSON"})));
@@ -372,16 +369,17 @@ fn handle_request(mut req: Request, state: &AppState) {
                 ));
                 return;
             }
-            let Ok(mut incoming) =
-                serde_json::from_value::<UserRecord>(body.get("bundle").cloned().unwrap_or(Value::Null))
-            else {
+            let Ok(mut incoming) = serde_json::from_value::<UserRecord>(
+                body.get("bundle").cloned().unwrap_or(Value::Null),
+            ) else {
                 let _ = req.respond(json_resp(400, json!({"error": "Invalid payload"})));
                 return;
             };
             let auth: Option<AuthPayload> =
                 body.get("auth").and_then(|v| serde_json::from_value(v.clone()).ok());
-            let device: Option<DeviceMeta> =
-                body.get("device").and_then(|v| serde_json::from_value(v.clone()).ok());
+            let device: Option<DeviceMeta> = body
+                .get("device")
+                .and_then(|v| serde_json::from_value(v.clone()).ok());
 
             let Some(ref a) = auth else {
                 let _ = req.respond(json_resp(401, json!({"error": "Invalid identity signature"})));
@@ -429,7 +427,6 @@ fn handle_request(mut req: Request, state: &AppState) {
             json_resp(200, json!({"ok": true}))
         }
 
-        // Devices list
         (&Method::Post, path)
             if path.starts_with("/api/devices/") && !path.ends_with("/revoke") =>
         {
@@ -450,7 +447,6 @@ fn handle_request(mut req: Request, state: &AppState) {
             json_resp(200, json!({"devices": user.devices}))
         }
 
-        // Revoke device
         (&Method::Post, path)
             if path.starts_with("/api/devices/") && path.ends_with("/revoke") =>
         {
@@ -474,7 +470,10 @@ fn handle_request(mut req: Request, state: &AppState) {
             }
 
             if target == "ALL_OTHERS" {
-                let keep = auth.as_ref().and_then(|a| a.device_id.clone()).unwrap_or_default();
+                let keep = auth
+                    .as_ref()
+                    .and_then(|a| a.device_id.clone())
+                    .unwrap_or_default();
                 for d in &user.devices {
                     if d.device_id != keep && !user.revoked_devices.contains(&d.device_id) {
                         user.revoked_devices.push(d.device_id.clone());
@@ -491,7 +490,6 @@ fn handle_request(mut req: Request, state: &AppState) {
             json_resp(200, json!({"ok": true, "devices": user.devices}))
         }
 
-        // Provisioning PUT
         (&Method::Post, "/api/device/provision") => {
             let body = read_json(&mut req).unwrap_or(Value::Null);
             let code = body.get("code").and_then(|v| v.as_str()).unwrap_or("");
@@ -509,7 +507,6 @@ fn handle_request(mut req: Request, state: &AppState) {
             json_resp(200, json!({"ok": true}))
         }
 
-        // Provisioning POP
         (&Method::Get, path) if path.starts_with("/api/device/provision/") => {
             let code = &path["/api/device/provision/".len()..];
             if !valid_code(code) {
@@ -532,7 +529,6 @@ fn handle_request(mut req: Request, state: &AppState) {
             }
         }
 
-        // Replenish OPKs
         (&Method::Post, "/api/opks") => {
             let body = read_json(&mut req).unwrap_or(Value::Null);
             let username = body.get("username").and_then(|v| v.as_str()).unwrap_or("");
@@ -561,7 +557,6 @@ fn handle_request(mut req: Request, state: &AppState) {
             json_resp(200, json!({"ok": true}))
         }
 
-        // Get PreKey Bundle
         (&Method::Get, path) if path.starts_with("/api/bundle/") => {
             let username = &path["/api/bundle/".len()..];
             let conn = state.db.conn.lock().unwrap();
@@ -589,7 +584,6 @@ fn handle_request(mut req: Request, state: &AppState) {
             )
         }
 
-        // Send 1-to-1 message
         (&Method::Post, "/api/send") => {
             let body = read_json(&mut req).unwrap_or(Value::Null);
             let to = body.get("to").and_then(|v| v.as_str()).unwrap_or("");
@@ -624,7 +618,6 @@ fn handle_request(mut req: Request, state: &AppState) {
             json_resp(200, json!({"ok": true}))
         }
 
-        // Group fanout
         (&Method::Post, "/api/group/send") => {
             let body = read_json(&mut req).unwrap_or(Value::Null);
             let Some(recipients) = body.get("recipients").and_then(|v| v.as_array()) else {
@@ -670,10 +663,12 @@ fn handle_request(mut req: Request, state: &AppState) {
                 }
             }
             state.total_enqueued.fetch_add(delivered, Ordering::Relaxed);
-            json_resp(200, json!({"ok": true, "delivered": delivered, "blobId": blob_id}))
+            json_resp(
+                200,
+                json!({"ok": true, "delivered": delivered, "blobId": blob_id}),
+            )
         }
 
-        // Get group blob
         (&Method::Get, path) if path.starts_with("/api/blob/") => {
             let blob_id = &path["/api/blob/".len()..];
             if !valid_code(blob_id) {
@@ -696,14 +691,14 @@ fn handle_request(mut req: Request, state: &AppState) {
             }
         }
 
-        // Poll / Dequeue messages
         (&Method::Post, path) if path.starts_with("/api/messages/") => {
             let username = &path["/api/messages/".len()..];
             let body = read_json(&mut req).unwrap_or(Value::Null);
             let auth: Option<AuthPayload> =
                 body.get("auth").and_then(|v| serde_json::from_value(v.clone()).ok());
-            let device: Option<DeviceMeta> =
-                body.get("device").and_then(|v| serde_json::from_value(v.clone()).ok());
+            let device: Option<DeviceMeta> = body
+                .get("device")
+                .and_then(|v| serde_json::from_value(v.clone()).ok());
 
             let conn = state.db.conn.lock().unwrap();
             let Some(mut user) = Database::get_user_locked(&conn, username) else {
@@ -733,10 +728,9 @@ fn handle_request(mut req: Request, state: &AppState) {
                 Database::save_user_locked(&conn, username, &user);
             }
 
-            // Atomically fetch & delete user's queued messages
             let mut msgs = Vec::new();
-            if let Ok(mut stmt) =
-                conn.prepare("SELECT id, payload FROM messages WHERE recipient = ?1 ORDER BY seq ASC")
+            if let Ok(mut stmt) = conn
+                .prepare("SELECT id, payload FROM messages WHERE recipient = ?1 ORDER BY seq ASC")
             {
                 if let Ok(rows) = stmt.query_map([username], |r| {
                     let id: String = r.get(0)?;
@@ -764,11 +758,9 @@ fn handle_request(mut req: Request, state: &AppState) {
             )
         }
 
-        // Offline local stubs for WebPush endpoints so client JS works seamlessly
         (&Method::Get, "/api/push/vapid-key") => json_resp(200, json!({"publicKey": ""})),
         (&Method::Post, "/api/push/subscribe") => json_resp(200, json!({"ok": true})),
 
-        // Request device link
         (&Method::Post, "/api/device/request-link") => {
             let body = read_json(&mut req).unwrap_or(Value::Null);
             let username = body.get("username").and_then(|v| v.as_str()).unwrap_or("");
@@ -868,7 +860,7 @@ impl ServerController {
                 match Server::http(&addr) {
                     Ok(server) => {
                         *self.status_text.lock().unwrap() =
-                            format!("Online — http://localhost:{}", port);
+                            format!("http://localhost:{}", port);
 
                         while self.running.load(Ordering::Relaxed)
                             && !self.restart_signal.load(Ordering::Relaxed)
@@ -908,13 +900,16 @@ struct SingalGuiApp {
 
 impl eframe::App for SingalGuiApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
-        // Intercept window close -> minimize to system tray instead of exiting
+        #[cfg(target_os = "linux")]
+        while gtk::events_pending() {
+            gtk::main_iteration_do(false);
+        }
+
         if ctx.input(|i| i.viewport().close_requested()) {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
             ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
         }
 
-        // Poll system tray menu events
         while let Ok(event) = MenuEvent::receiver().try_recv() {
             if event.id == self.tray_show_id {
                 ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
@@ -925,7 +920,6 @@ impl eframe::App for SingalGuiApp {
             }
         }
 
-        // Refresh SQLite stats once per second
         if self.last_stat_refresh.elapsed() >= Duration::from_secs(1) {
             let (b, q) = self.state.db.stats();
             self.cached_bytes = b;
@@ -941,7 +935,6 @@ impl eframe::App for SingalGuiApp {
             );
             ui.add_space(10.0);
 
-            // Stats Grid
             egui::Frame::group(ui.style()).show(ui, |ui| {
                 egui::Grid::new("stats_grid")
                     .num_columns(2)
@@ -959,21 +952,21 @@ impl eframe::App for SingalGuiApp {
                         ui.strong(uptime);
                         ui.end_row();
 
-                        ui.label("Data Stored:");
+                        ui.label("Memory:");
                         ui.strong(format_bytes(self.cached_bytes));
                         ui.end_row();
 
-                        ui.label("Messages Enqueued:");
+                        ui.label("Messages:");
                         ui.strong(format!(
-                            "{} total ({} pending)",
+                            "{} ({} pending)",
                             self.state.total_enqueued.load(Ordering::Relaxed),
                             self.cached_queued
                         ));
                         ui.end_row();
 
-                        ui.label("Auto-Cleaned:");
+                        ui.label("Cleaned up:");
                         ui.strong(format!(
-                            "{} expired/excess",
+                            "{}",
                             self.state.total_auto_deleted.load(Ordering::Relaxed)
                         ));
                         ui.end_row();
@@ -982,11 +975,10 @@ impl eframe::App for SingalGuiApp {
 
             ui.add_space(12.0);
 
-            // Port Selector
             ui.horizontal(|ui| {
                 ui.label("Port:");
                 ui.add(egui::TextEdit::singleline(&mut self.port_input).desired_width(70.0));
-                if ui.button("Apply Port").clicked() {
+                if ui.button("Apply").clicked() {
                     if let Ok(new_port) = self.port_input.trim().parse::<u16>() {
                         if new_port > 0 {
                             self.controller.port.store(new_port, Ordering::Relaxed);
@@ -998,12 +990,15 @@ impl eframe::App for SingalGuiApp {
 
             ui.add_space(12.0);
 
-            // Window Controls
             ui.horizontal(|ui| {
-                if ui.button("Minimize to Tray").clicked() {
+                if ui.button("Minimize").clicked() {
                     ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
                 }
-                if ui.button("Purge Excess Now").clicked() {
+                if ui.button("Open in Browser").clicked() {
+                    let port = self.controller.port.load(Ordering::Relaxed);
+                    open_in_browser(&format!("http://localhost:{}", port));
+                }
+                if ui.button("Cleanup").clicked() {
                     let removed = self.state.db.cleanup();
                     self.state
                         .total_auto_deleted
@@ -1023,6 +1018,15 @@ impl eframe::App for SingalGuiApp {
     }
 }
 
+fn open_in_browser(url: &str) {
+    #[cfg(target_os = "windows")]
+    let _ = std::process::Command::new("cmd").args(["/C", "start", "", url]).spawn();
+    #[cfg(target_os = "macos")]
+    let _ = std::process::Command::new("open").arg(url).spawn();
+    #[cfg(target_os = "linux")]
+    let _ = std::process::Command::new("xdg-open").arg(url).spawn();
+}
+
 fn format_bytes(bytes: u64) -> String {
     if bytes < 1024 {
         format!("{} B", bytes)
@@ -1034,7 +1038,6 @@ fn format_bytes(bytes: u64) -> String {
 }
 
 fn generate_tray_icon() -> Icon {
-    // 16x16 minimal solid teal badge RGBA icon (zero external image files needed)
     let size = 16usize;
     let mut rgba = Vec::with_capacity(size * size * 4);
     for y in 0..size {
@@ -1052,6 +1055,9 @@ fn generate_tray_icon() -> Icon {
 }
 
 fn main() -> eframe::Result<()> {
+    #[cfg(target_os = "linux")]
+    gtk::init().expect("Failed to initialize GTK");
+
     let exe_dir = std::env::current_exe()
         .ok()
         .and_then(|p| p.parent().map(|d| d.to_path_buf()))
@@ -1066,7 +1072,6 @@ fn main() -> eframe::Result<()> {
         total_auto_deleted: AtomicU64::new(0),
     });
 
-    // Background auto-cleanup worker (runs every 30s)
     let cleanup_state = Arc::clone(&state);
     thread::spawn(move || loop {
         thread::sleep(Duration::from_secs(30));
@@ -1078,10 +1083,9 @@ fn main() -> eframe::Result<()> {
         }
     });
 
-    let controller = Arc::new(ServerController::new(3000));
+    let controller = Arc::new(ServerController::new(9000));
     Arc::clone(&controller).spawn(Arc::clone(&state));
 
-    // Setup System Tray
     let tray_menu = Menu::new();
     let show_item = MenuItem::new("Open Dashboard", true, None);
     let quit_item = MenuItem::new("Quit Server", true, None);
@@ -1113,7 +1117,7 @@ fn main() -> eframe::Result<()> {
                 state,
                 controller,
                 start_time: Instant::now(),
-                port_input: "3000".to_string(),
+                port_input: "9000".to_string(),
                 cached_bytes: init_bytes,
                 cached_queued: init_queued,
                 last_stat_refresh: Instant::now(),
