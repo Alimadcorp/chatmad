@@ -6,7 +6,7 @@
 <title>The Signal Protocol</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Sour+Gummy:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700&family=Sour+Gummy:wght@600;700&display=swap" rel="stylesheet">
 <style>
   :root {
     --bg-body: #1b1d22;
@@ -30,7 +30,7 @@
   }
 
   body {
-    font-family: 'Roboto', sans-serif;
+    font-family: 'Lexend', sans-serif;
     background: var(--bg-body);
     color: var(--text);
     height: 100dvh;
@@ -128,7 +128,7 @@
   }
 
   input, textarea {
-    font-family: 'Roboto', sans-serif;
+    font-family: 'Lexend', sans-serif;
     background: var(--bg-body);
     color: var(--text);
     border: 1px solid var(--border);
@@ -150,11 +150,11 @@
   }
 
   button {
-    font-family: 'Roboto', sans-serif;
+    font-family: 'Sour Gummy', sans-serif;
     border: none;
     border-radius: var(--radius-sm);
     padding: 12px 18px;
-    font-size: 14px;
+    font-size: 16px;
     font-weight: 700;
     cursor: pointer;
     transition: transform 0.1s, opacity 0.2s, background 0.2s;
@@ -541,6 +541,11 @@
     align-self: flex-end;
   }
 
+  ::selection {
+    color: var(--bg-body);
+    background-color: var(--primary);
+  }
+
   .composer {
     padding: 14px 18px;
     border-top: 1px solid var(--border);
@@ -681,7 +686,7 @@
     </div>
 
     <div class="new-chat-box">
-      <input type="text" id="new-peer" placeholder="Add or chat username..." onkeydown="if(event.key==='Enter') addPeerFromInput()">
+      <input type="text" id="new-peer" placeholder="Add by username..." onkeydown="if(event.key==='Enter') addPeerFromInput()">
       <button class="btn-primary" onclick="addPeerFromInput()" title="Start Chat">+</button>
     </div>
 
@@ -925,7 +930,7 @@ function renderChatFeed() {
     container.innerHTML = `
       <div class="empty-state">
         <h3>@${activePeer}</h3>
-        <p>Messages are end-to-end encrypted with Double Ratchet.</p>
+        <p>Messages are end-to-end encrypted.</p>
       </div>`;
     return;
   }
@@ -955,7 +960,7 @@ function renderChatFeed() {
 function renderState(state) {
   $('key-info').innerHTML =
     `<span>Suite: <b>${state.curve}</b></span>` +
-    `<span>OPKs: <b>${state.opkCount}</b></span>`;
+    `<span>My OPKs: <b>${state.opkCount}</b></span>`;
 
   store.sessionsMap = {};
   state.sessions.forEach(s => {
