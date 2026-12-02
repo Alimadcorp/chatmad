@@ -6,10 +6,10 @@ class SignalServer {
   constructor (storage) {
     this.storage = storage
     if (this.storage == null) {
-      this.usersFile = 'users';
-      this.messagesFile = 'messages';
-      this.users = {};
-      this.messages = [];
+      this.usersFile = 'users'
+      this.messagesFile = 'messages'
+      this.users = {}
+      this.messages = []
     } else {
       this.usersFile = path.join(storage, 'users.json')
       this.messagesFile = path.join(storage, 'messages.json')
@@ -21,23 +21,31 @@ class SignalServer {
   }
 
   readJson (filePath) {
-    if (!filePath.endsWith(".json")) {
-      return this[filePath];
+    if (!filePath.endsWith('.json')) {
+      return this[filePath]
     }
     return JSON.parse(fs.readFileSync(filePath, 'utf8'))
   }
 
   writeJson (filePath, data) {
-    if (!filePath.endsWith(".json")) {
-      this[filePath] = data;
-      return;
+    if (!filePath.endsWith('.json')) {
+      this[filePath] = data
+      return
     }
     fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf8')
   }
 
   registerUser (username, bundle) {
     const users = this.readJson(this.usersFile)
-    users[username] = bundle
+    const existing = users[username]
+    if (existing && existing.identityKey === bundle.identityKey) {
+      existing.signedPreKey = bundle.signedPreKey
+      if (existing.oneTimePreKeys.length === 0) {
+        existing.oneTimePreKeys = bundle.oneTimePreKeys
+      }
+    } else {
+      users[username] = bundle
+    }
     this.writeJson(this.usersFile, users)
   }
 
@@ -100,7 +108,9 @@ const app = express()
 app.use(express.json({ limit: '25mb' }))
 app.use(express.static(path.join(__dirname, 'public')))
 
-const server = new SignalServer(process.env.VERCEL ? null : path.join(__dirname, 'storage'))
+const server = new SignalServer(
+  process.env.VERCEL ? null : path.join(__dirname, 'storage')
+)
 
 app.post('/api/register', (req, res) => {
   const { username, bundle } = req.body
@@ -144,4 +154,4 @@ if (!process.env.VERCEL) {
   )
 }
 
-module.exports = app;
+module.exports = app
