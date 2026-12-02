@@ -880,11 +880,28 @@ struct SingalGuiApp {
     controller: Arc<ServerController>,
     start_time: Instant,
     port_input: String,
-    cached_bytes: u64,
-    cached_queued: u64,
-    last_stat_refresh: Instant,
+    hidden: bool,
     tray_show_id: tray_icon::menu::MenuId,
     tray_quit_id: tray_icon::menu::MenuId,
+}
+
+impl SingalGuiApp {
+    fn hide_to_tray(&mut self, ctx: &egui::Context) {
+        self.hidden = true;
+        #[cfg(target_os = "linux")]
+        ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
+        #[cfg(not(target_os = "linux"))]
+        ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
+    }
+
+    fn show_from_tray(&mut self, ctx: &egui::Context) {
+        self.hidden = false;
+        #[cfg(target_os = "linux")]
+        ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
+        #[cfg(not(target_os = "linux"))]
+        ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
+        ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+    }
 }
 
 impl eframe::App for SingalGuiApp {
@@ -896,32 +913,16 @@ impl eframe::App for SingalGuiApp {
 
         if ctx.input(|i| i.viewport().close_requested()) {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
-            self.hidden = true;
-            #[cfg(target_os = "linux")]
-            ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
-            #[cfg(not(target_os = "linux"))]
-            ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
+            self.hide_to_tray(ctx);
         }
 
         while let Ok(event) = MenuEvent::receiver().try_recv() {
             if event.id == self.tray_show_id {
-                self.hidden = false;
-                #[cfg(target_os = "linux")]
-                ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
-                #[cfg(not(target_os = "linux"))]
-                ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
-                ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+                self.show_from_tray(ctx);
             } else if event.id == self.tray_quit_id {
                 self.controller.running.store(false, Ordering::Relaxed);
                 std::process::exit(0);
             }
-        }
-
-        if self.last_stat_refresh.elapsed() >= Duration::from_secs(1) {
-            let (b, q) = self.state.db.stats();
-            self.cached_bytes = b;
-            self.cached_queued = q;
-            self.last_stat_refresh = Instant::now();
         }
 
         egui::CentralPanel::default().show(ctx, |ui| {
@@ -949,7 +950,7 @@ impl eframe::App for SingalGuiApp {
                         ui.strong(uptime);
                         ui.end_row();
 
-                        ui.label("Memory:");
+                        ui.label("Storage:");
                         ui.strong(format_bytes(self.state.cached_bytes.load(Ordering::Relaxed)));
                         ui.end_row();
 
@@ -989,17 +990,18 @@ impl eframe::App for SingalGuiApp {
 
             ui.horizontal(|ui| {
                 if ui.button("Minimize").clicked() {
-                    ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
+                    self.hide_to_tray(ctx);
                 }
                 if ui.button("Open in Browser").clicked() {
                     let port = self.controller.port.load(Ordering::Relaxed);
                     open_in_browser(&format!("http://localhost:{}", port));
                 }
-                if ui.button("Cleaup").clicked() {
+                if ui.button("Cleanup").clicked() {
                     let st = Arc::clone(&self.state);
                     thread::spawn(move || {
                         let removed = st.db.cleanup();
-                        st.total_auto_deleted.fetch_add(removed as u64, Ordering::Relaxed);
+                        st.total_auto_deleted
+                            .fetch_add(removed as u64, Ordering::Relaxed);
                         let (b, q) = st.db.stats();
                         st.cached_bytes.store(b, Ordering::Relaxed);
                         st.cached_queued.store(q, Ordering::Relaxed);
@@ -1022,7 +1024,9 @@ impl eframe::App for SingalGuiApp {
 
 fn open_in_browser(url: &str) {
     #[cfg(target_os = "windows")]
-    let _ = std::process::Command::new("cmd").args(["/C", "start", "", url]).spawn();
+    let _ = std::process::Command::new("cmd")
+        .args(["/C", "start", "", url])
+        .spawn();
     #[cfg(target_os = "macos")]
     let _ = std::process::Command::new("open").arg(url).spawn();
     #[cfg(target_os = "linux")]
@@ -1072,16 +1076,29 @@ fn main() -> eframe::Result<()> {
         db,
         total_enqueued: AtomicU64::new(init_queued),
         total_auto_deleted: AtomicU64::new(0),
+        cached_bytes: AtomicU64::new(init_bytes),
+        cached_queued: AtomicU64::new(init_queued),
     });
 
-    let cleanup_state = Arc::clone(&state);
-    thread::spawn(move || loop {
-        thread::sleep(Duration::from_secs(30));
-        let removed = cleanup_state.db.cleanup();
-        if removed > 0 {
-            cleanup_state
-                .total_auto_deleted
-                .fetch_add(removed as u64, Ordering::Relaxed);
+    let bg_state = Arc::clone(&state);
+    thread::spawn(move || {
+        let mut ticks = 0u32;
+        loop {
+            thread::sleep(Duration::from_secs(1));
+            let (b, q) = bg_state.db.stats();
+            bg_state.cached_bytes.store(b, Ordering::Relaxed);
+            bg_state.cached_queued.store(q, Ordering::Relaxed);
+
+            ticks += 1;
+            if ticks >= 30 {
+                ticks = 0;
+                let removed = bg_state.db.cleanup();
+                if removed > 0 {
+                    bg_state
+                        .total_auto_deleted
+                        .fetch_add(removed as u64, Ordering::Relaxed);
+                }
+            }
         }
     });
 
@@ -1110,28 +1127,6 @@ fn main() -> eframe::Result<()> {
         ..Default::default()
     };
 
-    let bg_state = Arc::clone(&state);
-    thread::spawn(move || {
-        let mut ticks = 0u32;
-        loop {
-            thread::sleep(Duration::from_secs(1));
-            let (b, q) = bg_state.db.stats();
-            bg_state.cached_bytes.store(b, Ordering::Relaxed);
-            bg_state.cached_queued.store(q, Ordering::Relaxed);
-
-            ticks += 1;
-            if ticks >= 30 {
-                ticks = 0;
-                let removed = bg_state.db.cleanup();
-                if removed > 0 {
-                    bg_state
-                        .total_auto_deleted
-                        .fetch_add(removed as u64, Ordering::Relaxed);
-                }
-            }
-        }
-    });
-
     eframe::run_native(
         "Singal Server",
         options,
@@ -1142,9 +1137,7 @@ fn main() -> eframe::Result<()> {
                 controller,
                 start_time: Instant::now(),
                 port_input: "9000".to_string(),
-                cached_bytes: init_bytes,
-                cached_queued: init_queued,
-                last_stat_refresh: Instant::now(),
+                hidden: false,
                 tray_show_id: show_id,
                 tray_quit_id: quit_id,
             }))
