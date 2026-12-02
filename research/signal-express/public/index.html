@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<title>Signal Sealed E2EE</title>
+<title>Signal</title>
 <style>
   body{font:13px/1.4 monospace;margin:8px;background:#111;color:#eee}
   input,textarea,button{font:inherit;background:#222;color:#eee;border:1px solid #444;padding:6px;margin:2px 0;box-sizing:border-box;width:100%}
@@ -22,46 +22,44 @@
 
 <div id="notice"></div>
 
-<!-- LOGIN -->
 <fieldset id="auth">
-  <legend>1. IDENTITY & LOCAL KEYSTORE</legend>
+  <legend>1. Identity</legend>
   <input type="text" id="user" placeholder="Username (e.g. alice)">
-  <button onclick="startLogin()">Login / Load Keys</button>
+  <button onclick="startLogin()">Login</button>
   <progress id="prog" value="0" max="100"></progress>
 </fieldset>
 
-<!-- MAIN APP -->
 <div id="app" style="display:none">
   <fieldset>
-    <legend>IDENTITY (<span id="me"></span>)</legend>
+    <legend>Logged in as <span id="me"></span></legend>
     <div id="key-info" style="font-size:11px;word-break:break-all"></div>
     <div class="row">
-      <button class="sec" onclick="client.replenishOPKs(10)">+10 PreKeys</button>
-      <button class="sec" onclick="wipeKeys()">Reset Local Keys</button>
+      <button class="sec" onclick="client.replenishOPKs(10)">+10 prekeys</button>
+      <button class="sec" onclick="wipeKeys()">Reset keys</button>
     </div>
   </fieldset>
 
   <fieldset>
-    <legend>ACTIVE RATCHET SESSIONS</legend>
+    <legend>Active ratchets</legend>
     <div id="sessions" style="font-size:11px;color:#fc6">No active sessions yet.</div>
   </fieldset>
 
   <fieldset>
-    <legend>SEALED ENCRYPT & SEND</legend>
+    <legend>Message</legend>
     <input type="text" id="to" placeholder="Recipient username">
     <textarea id="txt" rows="2" placeholder="Message..."></textarea>
     <input type="file" id="img" accept="image/*">
-    <button onclick="handleSend()">Send Sealed E2EE Message</button>
+    <button onclick="handleSend()">Send</button>
   </fieldset>
 
   <fieldset>
-    <legend>DECRYPTED MESSAGES</legend>
+    <legend>Inbox</legend>
     <div id="msgs"></div>
   </fieldset>
 </div>
 
 <fieldset>
-  <legend>CRYPTO & NETWORK TELEMETRY</legend>
+  <legend>Logs</legend>
   <div id="log"></div>
 </fieldset>
 
@@ -145,7 +143,7 @@ async function startLogin() {
     setInterval(() => feed.forEach(x => { x.el.textContent = ago(x.ts); }), 1000);
     client.poll();
   } catch (err) {
-    appendLog('ERR: ' + err.message);
+    appendLog('Error: ' + err.message);
     notify(err.message);
   }
 }
@@ -167,11 +165,11 @@ async function handleSend() {
 
   try {
     const info = await client.send(text, target, img);
-    renderMessage(`Me → ${target}`, text, img, Date.now(), `RK:${info.rkFp} | MK:${info.mkFp} | Msg#${info.n}`);
+    renderMessage(`Me -> ${target}`, text, img, Date.now(), `RK:${info.rkFp} | MK:${info.mkFp} | Msg#${info.n}`);
     $('txt').value = '';
     $('img').value = '';
   } catch (err) {
-    appendLog('SEND BLOCKED: ' + err.message);
+    appendLog('Send blocked: ' + err.message);
     notify(err.message);
   }
 }

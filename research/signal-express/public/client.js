@@ -18,7 +18,6 @@
     return r.buffer;
   };
 
-  // Universal P-256 Suite (100% compatible across Android, iOS, and Desktop browsers)
   const C = {
     dhAlg: { name: 'ECDH', namedCurve: 'P-256' },
     signAlg: { name: 'ECDSA', namedCurve: 'P-256' },
@@ -73,7 +72,6 @@
       return JSON.parse(td.decode(pt));
     },
 
-    // Sealed Sender Envelope Encryption (encrypts X3DH header to recipient's Identity Key)
     async sealHeader(recipientIkPubB64, headerObj) {
       const eph = await C.genDH();
       const recIk = await C.impDHPub(recipientIkPubB64);
@@ -282,7 +280,6 @@
       const opkB = await C.impDHPub(data.oneTimePreKey.publicKey);
       const ekA = await C.genDH();
 
-      // Mandatory 4-DH X3DH (OPK is strictly required for new sessions)
       const dhs = cat(
         await C.dh(this.ik.privateKey, spkB),
         await C.dh(ekA.privateKey, ikB),
@@ -348,7 +345,6 @@
       }
     }
 
-    // Public API: send(text, target, imageDataUrl)
     async send(text, target, img = null) {
       if (target === this.u) throw new Error('Cannot message yourself');
       if (!this.sess[target]) await this.x3dhOut(target);
@@ -369,7 +365,6 @@
       const rPub = await C.expPub(s.DHs.publicKey);
       const msgNum = s.Ns++;
 
-      // Sealed Sender: encrypt sender identity inside message body, and seal X3DH header
       const sealedHeader = await C.sealHeader(s.peerIkPub, {
         from: this.u,
         ratchetPub: rPub,
@@ -397,7 +392,6 @@
       return { rkFp: fp(s.RK), mkFp: fp(mk), n: msgNum };
     }
 
-    // Public API: receive(envelope) -> unseals sender internally
     async receive(envelope) {
       const { sealedHeader, encrypted } = envelope;
       const h = await C.unsealHeader(this.ik.privateKey, sealedHeader);
@@ -409,7 +403,7 @@
       }
 
       const s = this.sess[sender];
-      s.x3dh = null; // Peer has responded; stop attaching X3DH header
+      s.x3dh = null;
 
       if ((s.DHr ? await C.expPub(s.DHr) : null) !== h.ratchetPub) {
         s.DHr = await C.impDHPub(h.ratchetPub);

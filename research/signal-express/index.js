@@ -35,7 +35,6 @@ class SignalServer {
     return true;
   }
 
-  // Strictly requires an available OPK for new sessions
   getPreKeyBundle(username) {
     const users = this.readJson(this.usersFile);
     const user = users[username];
@@ -57,7 +56,6 @@ class SignalServer {
     };
   }
 
-  // Sealed Sender: server only knows `to`, never `from`
   enqueueMessage(to, payload) {
     const users = this.readJson(this.usersFile);
     if (!users[to]) return false;
@@ -83,7 +81,6 @@ class SignalServer {
 const app = express();
 app.use(express.json({ limit: '25mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
-app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'public', 'client.html')));
 
 const server = new SignalServer(path.join(__dirname, 'storage'));
 
@@ -118,4 +115,4 @@ app.get('/api/messages/:username', (req, res) => {
   res.json(server.dequeueMessages(req.params.username));
 });
 
-app.listen(3000, '0.0.0.0', () => console.log('Sealed Signal Relay running on http://localhost:3000'));
+app.listen(3000, '0.0.0.0', () => console.log('Server running on http://localhost:3000'));
