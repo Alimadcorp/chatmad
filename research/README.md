@@ -34,4 +34,4 @@ The `.vp` and `.svg` file is from https://verifpal.com/docs/examples/signal
 
 The `.webp` files are from https://blog.devgenius.io/signal-protocol-in-pictures-66fb35e1a6b5
 
-`signal-express` is an end-to-end encrypted client that supports messaging text and images through the browser, generated using Gemini.
+`signal-express` is an end-to-end encrypted client that supports messaging text and images through the browser, generated using Gemini Hydrogen Medium.

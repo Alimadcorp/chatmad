@@ -3,123 +3,1000 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<title>Signal</title>
+<title>Signal Protocol</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Sour+Gummy:wght@600;700&display=swap" rel="stylesheet">
 <style>
-  body{font:13px/1.4 monospace;margin:8px;background:#111;color:#eee}
-  input,textarea,button{font:inherit;background:#222;color:#eee;border:1px solid #444;padding:6px;margin:2px 0;box-sizing:border-box;width:100%}
-  button{background:#0b5;color:#000;font-weight:bold;cursor:pointer}
-  button.sec{background:#333;color:#eee;font-weight:normal}
-  fieldset{border:1px solid #333;margin:6px 0;padding:6px}
-  legend{color:#0b5;font-weight:bold}
-  .row{display:flex;gap:6px}
-  #notice{display:none;padding:8px;margin:6px 0;background:#411;border:1px solid #f55;color:#faa;font-weight:bold}
-  #log{max-height:140px;overflow-y:auto;font-size:11px;color:#9cf;background:#080808;padding:4px}
-  #msgs img{max-width:100%;max-height:220px;display:block;margin-top:4px}
-  progress{width:100%;height:8px}
+  :root {
+    --bg-body: #1b1d22;
+    --bg-surface: #2b2e38;
+    --bg-elevated: color-mix(in oklab, #2b2e38 80%, #fff 6%);
+    --primary: #61d2ff;
+    --primary-dim: color-mix(in oklab, #61d2ff 16%, transparent);
+    --text: #fff;
+    --text-sec: color-mix(in oklab, #fff 70%, transparent);
+    --border: color-mix(in oklab, #fff 10%, transparent);
+    --danger: #ff6b6b;
+    --success: #4ade80;
+    --radius: 16px;
+    --radius-sm: 10px;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: 'Roboto', sans-serif;
+    background: var(--bg-body);
+    color: var(--text);
+    height: 100dvh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, .brand {
+    font-family: 'Sour Gummy', cursive;
+    letter-spacing: 0.3px;
+  }
+
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: color-mix(in oklab, #fff 15%, transparent); border-radius: 99px; }
+
+  #notice {
+    position: fixed;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 999;
+    display: none;
+    background: color-mix(in oklab, #ff4d4d 20%, var(--bg-surface));
+    border: 1px solid var(--danger);
+    color: var(--text);
+    padding: 10px 18px;
+    border-radius: 99px;
+    font-size: 13px;
+    font-weight: 500;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+    backdrop-filter: blur(8px);
+  }
+
+  #auth-screen {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .auth-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 36px 32px;
+    width: 100%;
+    max-width: 380px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .auth-header {
+    text-align: center;
+  }
+
+  .auth-header h1 {
+    font-size: 36px;
+    color: var(--primary);
+    line-height: 1.1;
+  }
+
+  .auth-header p {
+    color: var(--text-sec);
+    font-size: 14px;
+    margin-top: 6px;
+  }
+
+  .saved-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+  }
+
+  .chip {
+    background: var(--bg-body);
+    color: var(--text-sec);
+    border: 1px solid var(--border);
+    padding: 5px 12px;
+    border-radius: 99px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+
+  .chip:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+
+  input, textarea {
+    font-family: 'Roboto', sans-serif;
+    background: var(--bg-body);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    width: 100%;
+  }
+
+  input:focus, textarea:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--primary-dim);
+  }
+
+  input::placeholder, textarea::placeholder {
+    color: color-mix(in oklab, #fff 35%, transparent);
+  }
+
+  button {
+    font-family: 'Roboto', sans-serif;
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 12px 18px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.1s, opacity 0.2s, background 0.2s;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  button:active { transform: scale(0.98); }
+
+  .btn-primary {
+    background: var(--primary);
+    color: #11151c;
+  }
+
+  .btn-primary:hover {
+    opacity: 0.92;
+  }
+
+  .btn-ghost {
+    background: color-mix(in oklab, #fff 6%, transparent);
+    color: var(--text-sec);
+    font-weight: 500;
+    padding: 8px 12px;
+    font-size: 12px;
+  }
+
+  .btn-ghost:hover {
+    background: color-mix(in oklab, #fff 12%, transparent);
+    color: var(--text);
+  }
+
+  .btn-danger:hover {
+    background: color-mix(in oklab, var(--danger) 20%, transparent);
+    color: var(--danger);
+  }
+
+  .progress-track {
+    height: 4px;
+    background: var(--bg-body);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--primary);
+    transition: width 0.25s ease;
+  }
+
+  #app {
+    display: none;
+    flex: 1;
+    height: 100%;
+    padding: 12px;
+    gap: 12px;
+  }
+
+  .sidebar {
+    width: 290px;
+    min-width: 240px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .sidebar-header {
+    padding: 18px 18px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .brand {
+    font-size: 26px;
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .user-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--bg-body);
+    padding: 5px 10px;
+    border-radius: 99px;
+    font-size: 12px;
+    color: var(--text-sec);
+    border: 1px solid var(--border);
+  }
+
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--danger);
+    box-shadow: 0 0 8px var(--danger);
+    transition: 0.3s;
+  }
+
+  .status-dot.online {
+    background: var(--success);
+    box-shadow: 0 0 8px var(--success);
+  }
+
+  .new-chat-box {
+    padding: 12px;
+    display: flex;
+    gap: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .new-chat-box input {
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+
+  .new-chat-box button {
+    padding: 8px 12px;
+  }
+
+  .section-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--text-sec);
+    padding: 12px 16px 6px;
+    font-weight: 700;
+  }
+
+  .contact-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 4px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .contact-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: 0.15s;
+    border: 1px solid transparent;
+  }
+
+  .contact-item:hover {
+    background: color-mix(in oklab, #fff 5%, transparent);
+  }
+
+  .contact-item.active {
+    background: var(--primary-dim);
+    border-color: color-mix(in oklab, var(--primary) 35%, transparent);
+  }
+
+  .avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background: var(--bg-body);
+    color: var(--primary);
+    font-family: 'Sour Gummy', cursive;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border: 1px solid var(--border);
+  }
+
+  .contact-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .contact-name {
+    font-weight: 500;
+    font-size: 14px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .contact-meta {
+    font-size: 11px;
+    color: var(--text-sec);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 2px;
+  }
+
+  .unread-badge {
+    background: var(--primary);
+    color: #11151c;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 99px;
+    min-width: 20px;
+    text-align: center;
+  }
+
+  .sidebar-footer {
+    padding: 12px;
+    border-top: 1px solid var(--border);
+    background: color-mix(in oklab, var(--bg-body) 45%, transparent);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .key-stats {
+    font-size: 11px;
+    color: var(--text-sec);
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .key-stats b { color: var(--text); }
+
+  .footer-actions {
+    display: flex;
+    gap: 6px;
+  }
+
+  .footer-actions button { flex: 1; }
+
+  .main-pane {
+    flex: 1;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    min-width: 0;
+  }
+
+  .topbar {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .active-peer {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .active-peer h2 {
+    font-size: 22px;
+    color: var(--text);
+  }
+
+  .ratchet-tag {
+    font-size: 11px;
+    background: var(--bg-body);
+    color: var(--primary);
+    padding: 3px 9px;
+    border-radius: 99px;
+    border: 1px solid var(--border);
+  }
+
+  .telemetry {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: var(--bg-body);
+    padding: 6px 14px;
+    border-radius: 99px;
+    border: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--text-sec);
+  }
+
+  .tele-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .tele-val {
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+    font-weight: 500;
+  }
+
+  #msgs {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .empty-state {
+    margin: auto;
+    text-align: center;
+    color: var(--text-sec);
+    max-width: 280px;
+  }
+
+  .empty-state h3 {
+    font-size: 24px;
+    color: var(--primary);
+    margin-bottom: 6px;
+  }
+
+  .msg-bubble {
+    max-width: 72%;
+    padding: 11px 15px;
+    border-radius: 16px;
+    background: var(--bg-body);
+    border: 1px solid var(--border);
+    align-self: flex-start;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    animation: popIn 0.18s ease-out;
+  }
+
+  @keyframes popIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .msg-bubble.me {
+    align-self: flex-end;
+    background: var(--primary-dim);
+    border-color: color-mix(in oklab, var(--primary) 35%, transparent);
+  }
+
+  .msg-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 11px;
+    color: var(--text-sec);
+  }
+
+  .msg-sender {
+    font-weight: 700;
+    color: var(--primary);
+  }
+
+  .msg-body {
+    font-size: 14px;
+    line-height: 1.45;
+    word-break: break-word;
+    white-space: pre-wrap;
+  }
+
+  .msg-bubble img {
+    max-width: 100%;
+    max-height: 260px;
+    border-radius: 10px;
+    margin-top: 4px;
+    object-fit: cover;
+  }
+
+  .msg-crypto {
+    font-size: 10px;
+    color: color-mix(in oklab, #fff 45%, transparent);
+    align-self: flex-end;
+  }
+
+  .composer {
+    padding: 14px 18px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: color-mix(in oklab, var(--bg-body) 35%, transparent);
+  }
+
+  .composer-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+  }
+
+  .composer textarea {
+    resize: none;
+    min-height: 44px;
+    max-height: 120px;
+    padding: 11px 14px;
+    line-height: 1.4;
+  }
+
+  .file-btn {
+    background: var(--bg-body);
+    border: 1px solid var(--border);
+    color: var(--text-sec);
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-sm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: 0.2s;
+  }
+
+  .file-btn:hover, .file-btn.has-file {
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+
+  .send-btn {
+    height: 44px;
+    padding: 0 20px;
+    flex-shrink: 0;
+  }
+
+  #file-preview {
+    display: none;
+    font-size: 12px;
+    color: var(--primary);
+    align-items: center;
+    gap: 8px;
+  }
+
+  .log-drawer {
+    border-top: 1px solid var(--border);
+    background: var(--bg-body);
+  }
+
+  .log-toggle {
+    width: 100%;
+    padding: 6px 18px;
+    background: transparent;
+    color: var(--text-sec);
+    font-size: 11px;
+    justify-content: space-between;
+    border-radius: 0;
+  }
+
+  #log {
+    display: none;
+    max-height: 110px;
+    overflow-y: auto;
+    padding: 8px 18px 12px;
+    font-family: monospace;
+    font-size: 11px;
+    color: var(--text-sec);
+    line-height: 1.5;
+  }
+
+  #log.open { display: block; }
+
+  @media (max-width: 720px) {
+    #app {
+      flex-direction: column;
+      padding: 8px;
+      gap: 8px;
+    }
+    .sidebar {
+      width: 100%;
+      max-height: 36vh;
+    }
+    .msg-bubble {
+      max-width: 86%;
+    }
+    .telemetry {
+      width: 100%;
+      justify-content: space-between;
+    }
+  }
 </style>
 </head>
 <body>
 
 <div id="notice"></div>
 
-<fieldset id="auth">
-  <legend>1. Identity</legend>
-  <input type="text" id="user" placeholder="Username (e.g. alice)">
-  <button onclick="startLogin()">Login</button>
-  <progress id="prog" value="0" max="100"></progress>
-</fieldset>
-
-<div id="app" style="display:none">
-  <fieldset>
-    <legend>Logged in as <span id="me"></span></legend>
-    <div id="key-info" style="font-size:11px;word-break:break-all"></div>
-    <div class="row">
-      <button class="sec" onclick="client.replenishOPKs(10)">+10 prekeys</button>
-      <button class="sec" onclick="wipeKeys()">Reset keys</button>
+<div id="auth-screen">
+  <div class="auth-card">
+    <div class="auth-header">
+      <h1>Signal Protocol</h1>
+      <p>End-to-end encrypted minimal messenger</p>
     </div>
-  </fieldset>
 
-  <fieldset>
-    <legend>Active ratchets</legend>
-    <div id="sessions" style="font-size:11px;color:#fc6">No active sessions yet.</div>
-  </fieldset>
+    <div id="saved-accounts" class="saved-chips"></div>
 
-  <fieldset>
-    <legend>Message</legend>
-    <input type="text" id="to" placeholder="Recipient username">
-    <textarea id="txt" rows="2" placeholder="Message..."></textarea>
-    <input type="file" id="img" accept="image/*">
-    <button onclick="handleSend()">Send</button>
-  </fieldset>
+    <input type="text" id="user" placeholder="Enter your username (e.g. alice)" onkeydown="if(event.key==='Enter') startLogin()">
+    <button class="btn-primary" onclick="startLogin()">Connect</button>
 
-  <fieldset>
-    <legend>Inbox</legend>
-    <div id="msgs"></div>
-  </fieldset>
+    <div class="progress-track">
+      <div class="progress-fill" id="prog"></div>
+    </div>
+  </div>
 </div>
 
-<fieldset>
-  <legend>Logs</legend>
-  <div id="log"></div>
-</fieldset>
+<div id="app">
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="brand">Signal Protocol</div>
+      <div class="user-pill" title="Your Identity">
+        <span class="status-dot" id="conn-dot"></span>
+        <span id="me"></span>
+      </div>
+    </div>
+
+    <div class="new-chat-box">
+      <input type="text" id="new-peer" placeholder="Add or chat username..." onkeydown="if(event.key==='Enter') addPeerFromInput()">
+      <button class="btn-primary" onclick="addPeerFromInput()" title="Start Chat">+</button>
+    </div>
+
+    <div class="section-label">Contacts & Unreads</div>
+    <div class="contact-list" id="contact-list"></div>
+
+    <div class="sidebar-footer">
+      <div class="key-stats" id="key-info">
+        <span>Suite: <b>—</b></span>
+        <span>OPKs: <b>—</b></span>
+      </div>
+      <div class="footer-actions">
+        <button class="btn-ghost" onclick="client.replenishOPKs(10)">+10 Prekeys</button>
+        <button class="btn-ghost btn-danger" onclick="wipeKeys()">Reset</button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main-pane">
+    <header class="topbar">
+      <div class="active-peer">
+        <h2 id="chat-title">Select a contact</h2>
+        <span class="ratchet-tag" id="ratchet-badge" style="display:none"></span>
+      </div>
+
+      <div class="telemetry">
+        <div class="tele-item">
+          <span class="status-dot" id="tele-dot"></span>
+          <span class="tele-val" id="conn-status">Offline</span>
+        </div>
+        <div class="tele-item" title="Live Encrypted Data Throughput">
+          <span>Flow:</span>
+          <span class="tele-val" id="flow-rate">0 B/s</span>
+        </div>
+      </div>
+    </header>
+
+    <div id="msgs">
+      <div class="empty-state">
+        <h3>No chat selected</h3>
+        <p>Pick a saved username on the left or type a new one to start an encrypted session.</p>
+      </div>
+    </div>
+
+    <div class="composer">
+      <div id="file-preview">
+        <span id="file-name"></span>
+        <a href="#" style="color:var(--danger);text-decoration:none" onclick="clearFile();return false">✕</a>
+      </div>
+      <div class="composer-row">
+        <label class="file-btn" id="file-label" title="Attach image">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          <input type="file" id="img" accept="image/*" style="display:none" onchange="onFileSelect()">
+        </label>
+        <textarea id="txt" rows="1" placeholder="Write an encrypted message..." onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault();handleSend();}"></textarea>
+        <button class="btn-primary send-btn" onclick="handleSend()">Send</button>
+      </div>
+    </div>
+
+    <div class="log-drawer">
+      <button class="log-toggle" onclick="$('log').classList.toggle('open')">
+        <span>Protocol Logs</span>
+        <span id="log-latest">Ready</span>
+      </button>
+      <div id="log"></div>
+    </div>
+  </main>
+</div>
 
 <script src="client.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-const feed = [];
+
 let client = null;
+let myUsername = '';
+let activePeer = null;
+let isConnected = false;
+
+// Persisted contacts, messages, and unreads
+const STORAGE_KEY = 'signal_ui_state_v1';
+let store = {
+  savedSelf: [],      // previously logged-in usernames
+  peers: [],          // saved contact usernames
+  unreads: {},        // { peer: count }
+  messages: {},       // { peer: [ { who, text, img, ts, meta, isMe } ] }
+  sessionsMap: {}     // { peer: { rkFp, Ns, Nr } }
+};
+
+// Telemetry tracking (bytes transferred over sliding window)
+let byteEvents = []; // { ts, bytes }
+function recordBytes(strOrObj) {
+  if (!strOrObj) return;
+  const raw = typeof strOrObj === 'string' ? strOrObj : JSON.stringify(strOrObj);
+  const bytes = new Blob([raw]).size;
+  byteEvents.push({ ts: Date.now(), bytes });
+}
+
+function updateFlowRate() {
+  const now = Date.now();
+  byteEvents = byteEvents.filter(e => now - e.ts <= 3000);
+  const totalBytes = byteEvents.reduce((sum, e) => sum + e.bytes, 0);
+  const bps = totalBytes / 3;
+
+  let formatted = '0 B/s';
+  if (bps >= 1048576) formatted = (bps / 1048576).toFixed(2) + ' MB/s';
+  else if (bps >= 1024) formatted = (bps / 1024).toFixed(1) + ' KB/s';
+  else if (bps > 0) formatted = Math.round(bps) + ' B/s';
+
+  $('flow-rate').textContent = formatted;
+}
+
+function setConnectionState(connected) {
+  isConnected = connected;
+  $('conn-dot').classList.toggle('online', connected);
+  $('tele-dot').classList.toggle('online', connected);
+  $('conn-status').textContent = connected ? 'Connected' : 'Reconnecting…';
+  $('conn-status').style.color = connected ? 'var(--success)' : 'var(--danger)';
+}
+
+function loadStore() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (saved) store = { ...store, ...saved };
+  } catch (e) {}
+  renderSavedAccounts();
+}
+
+function saveStore() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+  } catch (e) {}
+}
+
+function renderSavedAccounts() {
+  const container = $('saved-accounts');
+  if (!store.savedSelf.length) {
+    container.innerHTML = '';
+    return;
+  }
+  container.innerHTML = store.savedSelf.map(u =>
+    `<span class="chip" onclick="$('user').value='${u}';startLogin()">@${u}</span>`
+  ).join('');
+}
 
 const ago = t => {
   const s = Math.floor((Date.now() - t) / 1000);
   if (s < 5) return 'now';
-  if (s < 60) return s + 's ago';
-  if (s < 3600) return Math.floor(s / 60) + 'm ago';
-  return Math.floor(s / 3600) + 'h ago';
+  if (s < 60) return s + 's';
+  if (s < 3600) return Math.floor(s / 60) + 'm';
+  return Math.floor(s / 3600) + 'h';
 };
 
 function notify(msg) {
   const box = $('notice');
   box.textContent = msg;
   box.style.display = 'block';
-  setTimeout(() => { box.style.display = 'none'; }, 7000);
+  setTimeout(() => { box.style.display = 'none'; }, 5000);
 }
 
 function appendLog(msg, progress) {
-  if (progress !== null) $('prog').value = progress;
-  $('log').innerHTML = `[${new Date().toLocaleTimeString()}] ${msg}<br>` + $('log').innerHTML;
+  if (progress !== null && progress !== undefined) {
+    $('prog').style.width = progress + '%';
+  }
+  const line = `[${new Date().toLocaleTimeString()}] ${msg}`;
+  $('log-latest').textContent = msg.slice(0, 48);
+  $('log').innerHTML = `${line}<br>` + $('log').innerHTML;
+}
+
+function ensurePeer(peer) {
+  if (!peer || peer === myUsername) return;
+  if (!store.peers.includes(peer)) {
+    store.peers.unshift(peer);
+  }
+  if (!store.messages[peer]) store.messages[peer] = [];
+  if (store.unreads[peer] === undefined) store.unreads[peer] = 0;
+  saveStore();
+}
+
+function selectPeer(peer) {
+  ensurePeer(peer);
+  activePeer = peer;
+  store.unreads[peer] = 0;
+  saveStore();
+
+  $('chat-title').textContent = '@' + peer;
+  updateRatchetBadge();
+  renderContactList();
+  renderChatFeed();
+}
+
+function addPeerFromInput() {
+  const val = $('new-peer').value.trim();
+  if (!val) return;
+  $('new-peer').value = '';
+  selectPeer(val);
+}
+
+function updateRatchetBadge() {
+  const badge = $('ratchet-badge');
+  const s = activePeer && store.sessionsMap[activePeer];
+  if (s) {
+    badge.style.display = 'inline-block';
+    badge.textContent = `RK:${s.rkFp} • ↑${s.Ns} ↓${s.Nr}`;
+  } else {
+    badge.style.display = 'none';
+  }
+}
+
+function renderContactList() {
+  const list = $('contact-list');
+  if (!store.peers.length) {
+    list.innerHTML = `<div style="padding:16px;font-size:12px;color:var(--text-sec);text-align:center">No saved contacts yet. Add a username above.</div>`;
+    return;
+  }
+
+  list.innerHTML = store.peers.map(peer => {
+    const isActive = peer === activePeer;
+    const unread = store.unreads[peer] || 0;
+    const msgs = store.messages[peer] || [];
+    const lastMsg = msgs[msgs.length - 1];
+    const preview = lastMsg
+      ? (lastMsg.text ? lastMsg.text : '📷 Image')
+      : (store.sessionsMap[peer] ? 'Ratchet active' : 'Tap to message');
+
+    return `
+      <div class="contact-item ${isActive ? 'active' : ''}" onclick="selectPeer('${peer}')">
+        <div class="avatar">${peer.slice(0, 2).toUpperCase()}</div>
+        <div class="contact-info">
+          <div class="contact-name">${peer}</div>
+          <div class="contact-meta">${preview.replace(/</g, '&lt;')}</div>
+        </div>
+        ${unread > 0 ? `<span class="unread-badge">${unread}</span>` : ''}
+      </div>
+    `;
+  }).join('');
+}
+
+function renderChatFeed() {
+  const container = $('msgs');
+  if (!activePeer) return;
+
+  const msgs = store.messages[activePeer] || [];
+  if (!msgs.length) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <h3>@${activePeer}</h3>
+        <p>Messages are end-to-end encrypted with Double Ratchet.</p>
+      </div>`;
+    return;
+  }
+
+  container.innerHTML = '';
+  msgs.forEach(m => {
+    const div = document.createElement('div');
+    div.className = 'msg-bubble' + (m.isMe ? ' me' : '');
+    div.innerHTML = `
+      <div class="msg-header">
+        <span class="msg-sender">${m.isMe ? 'You' : m.who}</span>
+        <span class="msg-time" data-ts="${m.ts}">${ago(m.ts)}</span>
+      </div>
+      ${m.text ? `<div class="msg-body">${m.text.replace(/</g, '&lt;')}</div>` : ''}
+      <div class="msg-crypto">${m.meta}</div>
+    `;
+    if (m.img) {
+      const imgEl = document.createElement('img');
+      imgEl.src = m.img;
+      div.insertBefore(imgEl, div.querySelector('.msg-crypto'));
+    }
+    container.appendChild(div);
+  });
+  container.scrollTop = container.scrollHeight;
 }
 
 function renderState(state) {
   $('key-info').innerHTML =
-    `Suite: <b>${state.curve}</b> | IK: <b>${state.ikPub.slice(0, 14)}…</b> | ` +
-    `SPK: <b>${state.spkPub.slice(0, 14)}…</b> | OPKs Left: <b>${state.opkCount}</b>`;
+    `<span>Suite: <b>${state.curve}</b></span>` +
+    `<span>OPKs: <b>${state.opkCount}</b></span>`;
 
-  $('sessions').innerHTML = state.sessions.length
-    ? state.sessions.map(s =>
-        `<div>• <a href="#" style="color:#0cf" onclick="$('to').value='${s.peer}';return false">${s.peer}</a> ` +
-        `[RK:${s.rkFp} | Ns:${s.Ns} Nr:${s.Nr}]</div>`
-      ).join('')
-    : 'No active sessions yet.';
+  store.sessionsMap = {};
+  state.sessions.forEach(s => {
+    ensurePeer(s.peer);
+    store.sessionsMap[s.peer] = s;
+  });
+
+  if (!activePeer && store.peers.length) {
+    selectPeer(store.peers[0]);
+  } else {
+    renderContactList();
+    updateRatchetBadge();
+  }
 }
 
-function renderMessage(who, text, img, ts, meta) {
-  const div = document.createElement('div');
-  const timeEl = document.createElement('span');
-  timeEl.textContent = ago(ts);
-  div.style.cssText = 'border-bottom:1px solid #333;padding:6px 0';
-  div.innerHTML =
-    `<b>${who}</b> (<span class="t"></span>) ` +
-    `<span style="color:#888;font-size:10px">[${meta}]</span><br>` +
-    `${(text || '').replace(/</g, '&lt;')}`;
-  div.querySelector('.t').replaceWith(timeEl);
+function handleIncomingMessage(m) {
+  recordBytes(m);
+  setConnectionState(true);
+  ensurePeer(m.from);
 
-  if (img) {
-    const imageEl = document.createElement('img');
-    imageEl.src = img;
-    div.appendChild(imageEl);
+  store.messages[m.from].push({
+    who: m.from,
+    text: m.text,
+    img: m.img,
+    ts: m.ts,
+    meta: m.meta,
+    isMe: false
+  });
+
+  if (activePeer === m.from) {
+    store.unreads[m.from] = 0;
+    renderChatFeed();
+  } else {
+    store.unreads[m.from] = (store.unreads[m.from] || 0) + 1;
   }
-  $('msgs').prepend(div);
-  feed.push({ el: timeEl, ts });
+
+  // Move sender to top of list
+  store.peers = [m.from, ...store.peers.filter(p => p !== m.from)];
+  saveStore();
+  renderContactList();
 }
 
 async function startLogin() {
@@ -130,17 +1007,52 @@ async function startLogin() {
     client = new SignalClient(username, {
       onLog: appendLog,
       onStateChange: renderState,
-      onMessage: m => renderMessage(m.from, m.text, m.img, m.ts, m.meta),
-      onError: err => { appendLog('ERR: ' + err); notify(err); }
+      onMessage: handleIncomingMessage,
+      onError: err => {
+        appendLog('ERR: ' + err);
+        notify(err);
+        setConnectionState(false);
+      }
     });
 
     await client.init();
-    $('auth').style.display = 'none';
-    $('app').style.display = 'block';
-    $('me').textContent = username;
+    myUsername = username;
 
-    setInterval(() => client.poll(), 2000);
-    setInterval(() => feed.forEach(x => { x.el.textContent = ago(x.ts); }), 1000);
+    if (!store.savedSelf.includes(username)) {
+      store.savedSelf.unshift(username);
+      saveStore();
+    }
+
+    $('auth-screen').style.display = 'none';
+    $('app').style.display = 'flex';
+    $('me').textContent = username;
+    setConnectionState(true);
+
+    if (store.peers.length) {
+      selectPeer(store.peers[0]);
+    } else {
+      renderContactList();
+    }
+
+    // Poll loop with connection & data-flow tracking
+    setInterval(async () => {
+      try {
+        recordBytes('poll_ping'); // baseline heartbeat
+        await client.poll();
+        setConnectionState(true);
+      } catch (e) {
+        setConnectionState(false);
+      }
+    }, 2000);
+
+    // Relative time & data flow updater
+    setInterval(() => {
+      updateFlowRate();
+      document.querySelectorAll('.msg-time').forEach(el => {
+        el.textContent = ago(Number(el.dataset.ts));
+      });
+    }, 1000);
+
     client.poll();
   } catch (err) {
     appendLog('Error: ' + err.message);
@@ -148,11 +1060,28 @@ async function startLogin() {
   }
 }
 
+function onFileSelect() {
+  const file = $('img').files[0];
+  if (file) {
+    $('file-name').textContent = '📎 ' + file.name;
+    $('file-preview').style.display = 'flex';
+    $('file-label').classList.add('has-file');
+  }
+}
+
+function clearFile() {
+  $('img').value = '';
+  $('file-preview').style.display = 'none';
+  $('file-label').classList.remove('has-file');
+}
+
 async function handleSend() {
-  const target = $('to').value.trim();
+  const target = activePeer || $('new-peer').value.trim();
   const text = $('txt').value;
   const file = $('img').files[0];
-  if (!target || (!text && !file)) return;
+
+  if (!target) return notify('Select or add a recipient username first.');
+  if (!text && !file) return;
 
   let img = null;
   if (file) {
@@ -165,9 +1094,31 @@ async function handleSend() {
 
   try {
     const info = await client.send(text, target, img);
-    renderMessage(`Me -> ${target}`, text, img, Date.now(), `RK:${info.rkFp} | MK:${info.mkFp} | Msg#${info.n}`);
+    recordBytes({ text, img });
+    setConnectionState(true);
+    ensurePeer(target);
+
+    store.messages[target].push({
+      who: myUsername,
+      text,
+      img,
+      ts: Date.now(),
+      meta: `RK:${info.rkFp} • MK:${info.mkFp} • #${info.n}`,
+      isMe: true
+    });
+
+    store.peers = [target, ...store.peers.filter(p => p !== target)];
+    saveStore();
+
+    if (activePeer !== target) {
+      selectPeer(target);
+    } else {
+      renderContactList();
+      renderChatFeed();
+    }
+
     $('txt').value = '';
-    $('img').value = '';
+    clearFile();
   } catch (err) {
     appendLog('Send blocked: ' + err.message);
     notify(err.message);
@@ -177,8 +1128,11 @@ async function handleSend() {
 function wipeKeys() {
   if (!client) return;
   client.resetAccount();
+  localStorage.removeItem(STORAGE_KEY);
   location.reload();
 }
+
+loadStore();
 </script>
 </body>
 </html>
