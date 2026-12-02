@@ -120,7 +120,7 @@
     getState() {
       return {
         username: this.u,
-        curve: 'P-256 (Authenticated + Sealed)',
+        curve: 'P-256',
         ikPub: this.ikPubB64 || '',
         spkPub: this.spkPubB64 || '',
         opkCount: Object.keys(this.opks).length,
