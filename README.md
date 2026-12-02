@@ -9,6 +9,7 @@ this repository contains:
 ├── server
 ├── web
 ├── docs
+├── research
 ├── LICENSE
 ├── SECURITY.md
 └── README.md
@@ -23,6 +24,8 @@ this repository contains:
 `server` contains the Rust web server
 
 `docs` contains the Nuxt/Next web app to serve as a homepage for chatmad
+
+`research` contains a collection of external resources i used to study the Signal protocol
 
 ## build & run or self-hosting
 

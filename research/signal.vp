@@ -1,0 +1,108 @@
+// SPDX-FileCopyrightText: © 2026 Nadim Kobeissi <nadim@symbolic.software>
+// SPDX-License-Identifier: CC-BY-NC-ND-4.0
+//
+// Expected at 1 session(s): c0a0c0a0c0a0; 2 session(s): c0a0c0a0c0a0.
+// Authenticated identities and checked prekeys protect the three messages
+// under later identity-key disclosure.
+
+attacker[active]
+
+principal Alice[
+	knows private alice_identity_priv
+	alice_identity_pub = PUBKEY(alice_identity_priv)
+]
+
+principal Bob[
+	knows private bob_identity_priv, bob_signed_prekey_priv
+	generates bob_onetime_prekey_priv
+	bob_identity_pub = PUBKEY(bob_identity_priv)
+	bob_signed_prekey_pub = PUBKEY(bob_signed_prekey_priv)
+	bob_onetime_prekey_pub = PUBKEY(bob_onetime_prekey_priv)
+	bob_signed_prekey_sig = SIGN(bob_identity_priv, bob_signed_prekey_pub)
+]
+
+Bob -> Alice: [bob_identity_pub], bob_signed_prekey_sig, bob_signed_prekey_pub, bob_onetime_prekey_pub
+
+principal Alice[
+	_ = SIGNVERIF(bob_identity_pub, bob_signed_prekey_pub, bob_signed_prekey_sig)?
+	generates alice_handshake_ephemeral_priv
+	alice_handshake_ephemeral_pub = PUBKEY(alice_handshake_ephemeral_priv)
+	alice_master_secret = HASH(DH_KEX(bob_signed_prekey_pub, alice_identity_priv), DH_KEX(bob_identity_pub, alice_handshake_ephemeral_priv), DH_KEX(bob_signed_prekey_pub, alice_handshake_ephemeral_priv), DH_KEX(bob_onetime_prekey_pub, alice_handshake_ephemeral_priv))
+]
+
+principal Alice[
+	generates msg1, alice_ratchet1_priv, nonce1
+	alice_ratchet1_pub = PUBKEY(alice_ratchet1_priv)
+	alice_dh_secret1 = DH_KEX(bob_signed_prekey_pub, alice_ratchet1_priv)
+	alice_root_key1, alice_chain_key1 = HKDF(alice_master_secret, alice_dh_secret1, nil)
+	alice_msg_key1 = HKDF(nil, MAC(alice_chain_key1, nil), nil)
+	ciphertext1 = AEAD_ENC(alice_msg_key1, nonce1, msg1, HASH(alice_identity_pub, bob_identity_pub, alice_ratchet1_pub))
+]
+
+Alice -> Bob: [alice_identity_pub], alice_handshake_ephemeral_pub, alice_ratchet1_pub, nonce1, ciphertext1
+
+principal Bob[
+	bob_master_secret = HASH(DH_KEX(alice_identity_pub, bob_signed_prekey_priv), DH_KEX(alice_handshake_ephemeral_pub, bob_identity_priv), DH_KEX(alice_handshake_ephemeral_pub, bob_signed_prekey_priv), DH_KEX(alice_handshake_ephemeral_pub, bob_onetime_prekey_priv))
+]
+
+principal Bob[
+	bob_dh_secret1 = DH_KEX(alice_ratchet1_pub, bob_signed_prekey_priv)
+	bob_root_key1, bob_chain_key1 = HKDF(bob_master_secret, bob_dh_secret1, nil)
+	bob_msg_key1 = HKDF(nil, MAC(bob_chain_key1, nil), nil)
+	decrypted_msg1 = AEAD_DEC(bob_msg_key1, nonce1, ciphertext1, HASH(alice_identity_pub, bob_identity_pub, alice_ratchet1_pub))?
+]
+
+principal Bob[
+	generates msg2, bob_ratchet1_priv, nonce2
+	bob_ratchet1_pub = PUBKEY(bob_ratchet1_priv)
+	bob_dh_secret2 = DH_KEX(alice_ratchet1_pub, bob_ratchet1_priv)
+	bob_root_key2, bob_chain_key2 = HKDF(bob_root_key1, bob_dh_secret2, nil)
+	bob_msg_key2 = HKDF(nil, MAC(bob_chain_key2, nil), nil)
+	ciphertext2 = AEAD_ENC(bob_msg_key2, nonce2, msg2, HASH(alice_identity_pub, bob_identity_pub, bob_ratchet1_pub))
+]
+
+Bob -> Alice: bob_ratchet1_pub, nonce2, ciphertext2
+
+principal Alice[
+	alice_dh_secret2 = DH_KEX(bob_ratchet1_pub, alice_ratchet1_priv)
+	alice_root_key2, alice_chain_key2 = HKDF(alice_root_key1, alice_dh_secret2, nil)
+	alice_msg_key2 = HKDF(nil, MAC(alice_chain_key2, nil), nil)
+	decrypted_msg2 = AEAD_DEC(alice_msg_key2, nonce2, ciphertext2, HASH(alice_identity_pub, bob_identity_pub, bob_ratchet1_pub))?
+]
+
+principal Alice[
+	generates msg3, alice_ratchet2_priv, nonce3
+	alice_ratchet2_pub = PUBKEY(alice_ratchet2_priv)
+	alice_dh_secret3 = DH_KEX(bob_ratchet1_pub, alice_ratchet2_priv)
+	alice_root_key3, alice_chain_key3 = HKDF(alice_root_key2, alice_dh_secret3, nil)
+	alice_msg_key3 = HKDF(nil, MAC(alice_chain_key3, nil), nil)
+	ciphertext3 = AEAD_ENC(alice_msg_key3, nonce3, msg3, HASH(alice_identity_pub, bob_identity_pub, alice_ratchet2_pub))
+]
+
+Alice -> Bob: alice_ratchet2_pub, nonce3, ciphertext3
+
+principal Bob[
+	bob_dh_secret3 = DH_KEX(alice_ratchet2_pub, bob_ratchet1_priv)
+	bob_root_key3, bob_chain_key3 = HKDF(bob_root_key2, bob_dh_secret3, nil)
+	bob_msg_key3 = HKDF(nil, MAC(bob_chain_key3, nil), nil)
+	decrypted_msg3 = AEAD_DEC(bob_msg_key3, nonce3, ciphertext3, HASH(alice_identity_pub, bob_identity_pub, alice_ratchet2_pub))?
+]
+
+phase[1]
+
+principal Alice[
+	leaks alice_identity_priv
+]
+
+principal Bob[
+	leaks bob_identity_priv
+]
+
+queries[
+	confidentiality? msg1
+	authentication? Alice -> Bob: ciphertext1
+	confidentiality? msg2
+	authentication? Bob -> Alice: ciphertext2
+	confidentiality? msg3
+	authentication? Alice -> Bob: ciphertext3
+]
