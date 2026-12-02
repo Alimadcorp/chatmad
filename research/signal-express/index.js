@@ -373,8 +373,8 @@ class SignalServer {
         await this.kvCmd('LTRIM', `sig:q:${to}`, -300, -1)
         if (!silent) {
           this.sendPushNotification(to, {
-            title: 'Signal',
-            body: 'New encrypted message',
+            title: 'Signal?',
+            body: 'New message',
             chatId: ''
           }).catch(() => {})
         }
@@ -384,8 +384,8 @@ class SignalServer {
       this.memMsgs[to].push(JSON.parse(item))
       if (!silent) {
         this.sendPushNotification(to, {
-          title: 'Signal',
-          body: 'New encrypted message',
+          title: 'Signal?',
+          body: 'New message',
           chatId: ''
         }).catch(() => {})
       }
