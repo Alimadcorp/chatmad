@@ -4,3 +4,5 @@ libsignal/
 .workhistory
 # bash script to count number of lines in .workhistory
 .count
+
+manimations/
