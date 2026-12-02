@@ -359,6 +359,31 @@ class SignalServer {
     }
   }
 
+  async requestDeviceLink (username, code, pubB64, deviceName) {
+    if (!/^[a-zA-Z0-9_-]{8,64}$/.test(code)) return { error: 'Invalid link code', code: 400 }
+    if (!pubB64 || typeof pubB64 !== 'string' || pubB64.length > 200) {
+      return { error: 'Invalid public key', code: 400 }
+    }
+    const user = await this.getUser(username)
+    if (!user) return { error: 'User not found', code: 404 }
+
+    user.pendingLinks = (user.pendingLinks || []).filter(
+      l => Date.now() - l.ts < 300_000
+    )
+    if (user.pendingLinks.length >= 5) {
+      return { error: 'Too many pending link requests', code: 429 }
+    }
+
+    user.pendingLinks.push({
+      code,
+      pubB64,
+      deviceName: String(deviceName || 'New Device').slice(0, 48),
+      ts: Date.now()
+    })
+    await this.setUser(username, user)
+    return { ok: true }
+  }
+
   async enqueueMessage (to, payload, silent = false) {
     const user = await this.getUser(to)
     if (!user) return false
@@ -461,6 +486,13 @@ class SignalServer {
       await this.setUser(username, user)
     }
 
+    const opkCount = Array.isArray(user.oneTimePreKeys) ? user.oneTimePreKeys.length : 0
+    const pendingLinks = (user.pendingLinks || []).filter(l => Date.now() - l.ts < 300_000)
+    if (user.pendingLinks && user.pendingLinks.length > 0) {
+      user.pendingLinks = []
+      await this.setUser(username, user)
+    }
+
     if (this.storage == null) {
       if (this.kvUrl && this.kvToken) {
         const res = await fetch(`${this.kvUrl}/multi-exec`, {
@@ -477,11 +509,11 @@ class SignalServer {
         const data = await res.json()
         if (data.error) throw new Error(data.error)
         const items = data[0]?.result || []
-        return items.map(x => JSON.parse(x))
+        return { messages: items.map(x => JSON.parse(x)), opkCount }
       }
       const out = this.memMsgs[username] || []
       this.memMsgs[username] = []
-      return out
+      return { messages: out, opkCount }
     }
 
     const all = JSON.parse(fs.readFileSync(this.messagesFile, 'utf8'))
@@ -490,7 +522,7 @@ class SignalServer {
       all[username] = []
       fs.writeFileSync(this.messagesFile, JSON.stringify(all, null, 2))
     }
-    return out
+    return { messages: out, opkCount }
   }
 }
 
@@ -652,6 +684,21 @@ app.post('/api/push/subscribe', async (req, res) => {
     if (result.error)
       return res.status(result.code).json({ error: result.error })
     res.json({ ok: true })
+  } catch (err) {
+    res.status(500).json({ error: err.message })
+  }
+})
+
+app.post('/api/device/request-link', async (req, res) => {
+  try {
+    const { username, code, pubB64, deviceName } = req.body
+    if (!username || !code || !pubB64) {
+      return res.status(400).json({ error: 'Invalid payload' })
+    }
+    const result = await server.requestDeviceLink(username, code, pubB64, deviceName)
+    if (result.error)
+      return res.status(result.code).json({ error: result.error })
+    res.json(result)
   } catch (err) {
     res.status(500).json({ error: err.message })
   }

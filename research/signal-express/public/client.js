@@ -171,7 +171,8 @@
         onReceipt: hooks.onReceipt || (() => {}),
         onStateChange: hooks.onStateChange || (() => {}),
         onError: hooks.onError || (() => {}),
-        onRevoked: hooks.onRevoked || (() => {})
+        onRevoked: hooks.onRevoked || (() => {}),
+        onLinkRequest: hooks.onLinkRequest || (() => {})
       }
       this.sess = {}
       this.senderKeys = {}
@@ -426,6 +427,22 @@
       return { code, pubB64, privJwk, linkUrl }
     }
 
+    static async requestLinkFromAccount (username, code, pubB64) {
+      const res = await fetch('/api/device/request-link', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username,
+          code,
+          pubB64,
+          deviceName: detectDeviceName()
+        })
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || 'Failed to send link request')
+      return true
+    }
+
     static async completeLinkLogin (code, privJwk, uiSnapshot = null) {
       const res = await fetch(`/api/device/provision/${encodeURIComponent(code)}`)
       const data = await res.json()
@@ -639,8 +656,8 @@
         peerIkPub: x3dh.identityKey
       }
 
-      if (Object.keys(this.opks).length < 5) {
-        this.replenishOPKs(10).catch(() => {})
+      if (Object.keys(this.opks).length < 10) {
+        this.replenishOPKs(25).catch((e) => { this.log(e.message) })
       }
     }
 
@@ -1153,7 +1170,22 @@
         }
         if (!res.ok) return
 
-        const envelopes = await res.json()
+        const payload = await res.json()
+        const envelopes = Array.isArray(payload) ? payload : (payload.messages || [])
+        if (Array.isArray(payload.pendingLinks)) {
+          for (const req of payload.pendingLinks) {
+            this.hooks.onLinkRequest(req)
+          }
+        }
+        const serverOpkCount = typeof payload.opkCount === 'number' ? payload.opkCount : Object.keys(this.opks).length
+
+        if ((serverOpkCount < 10 || Object.keys(this.opks).length < 10) && !this._replenishingOpks) {
+          this._replenishingOpks = true
+          this.replenishOPKs(25).catch(() => {}).finally(() => {
+            this._replenishingOpks = false
+          })
+        }
+
         for (const item of envelopes) {
           try {
             const msg = await this.receive(item.payload)

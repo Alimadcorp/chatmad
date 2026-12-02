@@ -1377,8 +1377,13 @@
     <div class="modal-card" style="text-align:center">
       <h3>Link Another Device</h3>
       <p style="font-size:12px;color:var(--text-sec);line-height:1.4">
-        Scan this QR code or open the link on your signed-in device to transfer your chats.
+        Enter your username to send an encrypted login link directly to your signed-in device, or scan the QR code.
       </p>
+      <div style="display:flex;gap:6px">
+        <input type="text" id="link-target-user" placeholder="Your username"
+          onkeydown="if(event.key==='Enter') sendSelfDeviceLink()">
+        <button class="btn-primary" id="send-self-link-btn" onclick="sendSelfDeviceLink()">Send</button>
+      </div>
       <div class="qr-box" id="qr-container"></div>
       <div class="footer-actions">
         <button class="btn-ghost" onclick="copyProvisionLink()">Copy Link</button>
@@ -1548,8 +1553,62 @@
     const peerPresence = {};
     const peerTyping = {};
     const profileSentTo = new Set();
-    let lastTypingSentAt = 0;
     let stopTypingTimer = null;
+    let isTypingSent = false;
+    let typingTargetPeer = null;
+    let currentOnlinePeer = null;
+
+    function setTypingState(target, state) {
+      if (!client || !target) return;
+      if (state) {
+        if (typingTargetPeer && typingTargetPeer !== target && isTypingSent) {
+          sendControlPacket(typingTargetPeer, { type: 'typing', state: false });
+          isTypingSent = false;
+        }
+        if (!isTypingSent) {
+          isTypingSent = true;
+          typingTargetPeer = target;
+          sendControlPacket(target, { type: 'typing', state: true });
+        }
+        clearTimeout(stopTypingTimer);
+        stopTypingTimer = setTimeout(() => {
+          setTypingState(target, false);
+        }, 3000);
+      } else {
+        clearTimeout(stopTypingTimer);
+        if (isTypingSent && typingTargetPeer) {
+          const prevTarget = typingTargetPeer;
+          isTypingSent = false;
+          typingTargetPeer = null;
+          sendControlPacket(prevTarget, { type: 'typing', state: false });
+        }
+      }
+    }
+
+    function syncActiveChatPresence() {
+      if (!client || !myUsername) return;
+      const shouldBeOnlinePeer =
+        !document.hidden &&
+        document.hasFocus() &&
+        activePeer &&
+        !isGroup(activePeer)
+          ? activePeer
+          : null;
+
+      if (currentOnlinePeer === shouldBeOnlinePeer) return;
+
+      if (currentOnlinePeer) {
+        sendControlPacket(currentOnlinePeer, { type: 'presence', status: 'offline', ts: Date.now() });
+      }
+      currentOnlinePeer = shouldBeOnlinePeer;
+      if (currentOnlinePeer) {
+        sendControlPacket(currentOnlinePeer, { type: 'presence', status: 'online', ts: Date.now() });
+      }
+    }
+
+    function isPeerOnline(username) {
+      return !!peerPresence[username]?.online;
+    }
 
     let store = {
       savedSelf: [],
@@ -1656,8 +1715,15 @@
               const a = document.createElement('a');
               a.href = parsed.href;
               a.textContent = cleanUrl;
-              a.target = '_blank';
-              a.rel = 'noopener noreferrer';
+              if (parsed.hash && parsed.hash.startsWith('#link=')) {
+                a.onclick = e => {
+                  e.preventDefault();
+                  location.hash = parsed.hash;
+                };
+              } else {
+                a.target = '_blank';
+                a.rel = 'noopener noreferrer';
+              }
               parentEl.appendChild(a);
               if (trailing) parentEl.appendChild(document.createTextNode(trailing));
             } else {
@@ -1902,15 +1968,11 @@
     function onComposerInput() {
       autoGrowInput();
       if (!client || !activePeer) return;
-      const now = Date.now();
-      if (now - lastTypingSentAt > 2500) {
-        lastTypingSentAt = now;
-        sendControlPacket(activePeer, { type: 'typing', state: true });
+      if ($('txt').value.trim().length > 0) {
+        setTypingState(activePeer, true);
+      } else {
+        setTypingState(activePeer, false);
       }
-      clearTimeout(stopTypingTimer);
-      stopTypingTimer = setTimeout(() => {
-        if (activePeer) sendControlPacket(activePeer, { type: 'typing', state: false });
-      }, 3000);
     }
 
     async function sendPresencePing(status = 'online') {
@@ -2030,6 +2092,25 @@
           }
         } catch (e) {}
       }, 2000);
+    }
+
+    let activeLinkReq = null;
+
+    async function sendSelfDeviceLink() {
+      const target = $('link-target-user').value.trim().replace(/^@/, '');
+      if (!target) return notify('Enter your username first.');
+      if (!activeLinkReq) return;
+
+      const btn = $('send-self-link-btn');
+      btn.disabled = true;
+      try {
+        await SignalClient.requestLinkFromAccount(target, activeLinkReq.code, activeLinkReq.pubB64);
+        notify(`Request sent to @${target}! Tap the notification on your logged-in device to approve.`, true);
+      } catch (err) {
+        notify(err.message);
+      } finally {
+        btn.disabled = false;
+      }
     }
 
     function copyProvisionLink() {
@@ -2458,8 +2539,8 @@
 
       if (!isGroup(chatId)) {
         sendProfileToPeer(chatId, false);
-        sendControlPacket(chatId, { type: 'presence', status: 'online', ts: Date.now() });
       }
+      syncActiveChatPresence();
     }
 
     function addPeerFromInput() {
@@ -2712,7 +2793,6 @@
       state.sessions.forEach(s => {
         ensurePeer(s.peer);
         store.sessionsMap[s.peer] = s;
-        sendProfileToPeer(s.peer, false);
       });
 
       if (!activePeer && store.peers.length) {
@@ -2886,6 +2966,23 @@
             alert('You were signed out from another device.');
             localStorage.removeItem(STORAGE_KEY);
             location.reload();
+          },
+          onLinkRequest: req => {
+            notify(
+              `${req.deviceName} wants to link to your account. Tap here to approve.`,
+              true,
+              'Device Link Request',
+              async () => {
+                try {
+                  await client.approveDeviceLink(req.code, req.pubB64, store);
+                  notify(`${req.deviceName} linked!`, true);
+                } catch (err) {
+                  notify(err.message);
+                }
+              },
+              15000
+            );
+            playNotifyChime();
           }
         });
 
@@ -2930,8 +3027,7 @@
           setTimeout(() => $('new-peer')?.focus(), 80);
         }
 
-        broadcastMyProfileToSessions();
-        sendPresencePing('online');
+        syncActiveChatPresence();
 
         setInterval(async () => {
           try {
@@ -2941,10 +3037,6 @@
             setConnectionState(false);
           }
         }, 2000);
-
-        setInterval(() => {
-          if (!document.hidden) sendPresencePing('online');
-        }, 12000);
 
         setInterval(() => {
           updateTopbarSubtitle();
@@ -3020,8 +3112,7 @@
       clearFile();
       focusComposer();
 
-      clearTimeout(stopTypingTimer);
-      sendControlPacket(target, { type: 'typing', state: false });
+      setTypingState(target, false);
 
       let img = null;
       if (file) {
@@ -3083,7 +3174,7 @@
     });
 
     window.addEventListener('focus', () => {
-      sendPresencePing('online');
+      syncActiveChatPresence();
       if (activePeer) {
         if (store.unreads[activePeer]) {
           store.unreads[activePeer] = 0;
@@ -3095,16 +3186,23 @@
       }
     });
 
+    window.addEventListener('blur', () => {
+      setTypingState(activePeer, false);
+      syncActiveChatPresence();
+    });
+
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
-        sendPresencePing('offline');
-      } else {
-        sendPresencePing('online');
+        setTypingState(activePeer, false);
       }
+      syncActiveChatPresence();
     });
 
     window.addEventListener('beforeunload', () => {
-      sendPresencePing('offline');
+      if (currentOnlinePeer) {
+        sendControlPacket(currentOnlinePeer, { type: 'presence', status: 'offline', ts: Date.now() });
+        currentOnlinePeer = null;
+      }
     });
 
     parseUrlIntent();
