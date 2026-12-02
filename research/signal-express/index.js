@@ -1,102 +1,141 @@
-const express = require('express')
-const fs = require('fs')
-const path = require('path')
+const express = require('express');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
 
 class SignalServer {
-  constructor (storage) {
-    this.storage = storage
-    this.kvUrl =
-      process.env.STORAGE_KV_REST_API_URL || process.env.KV_REST_API_URL
-    this.kvToken =
-      process.env.STORAGE_KV_REST_API_TOKEN || process.env.KV_REST_API_TOKEN
+  constructor(storage) {
+    this.storage = storage;
+    this.kvUrl = process.env.STORAGE_KV_REST_API_URL || process.env.KV_REST_API_URL;
+    this.kvToken = process.env.STORAGE_KV_REST_API_TOKEN || process.env.KV_REST_API_TOKEN;
 
     if (this.storage == null) {
-      this.usersFile = 'signal:users'
-      this.messagesFile = 'signal:messages'
-      this.mem = { 'signal:users': {}, 'signal:messages': [] }
+      this.memUsers = {};
+      this.memMsgs = {};
     } else {
-      this.usersFile = path.join(storage, 'users.json')
-      this.messagesFile = path.join(storage, 'messages.json')
-      if (!fs.existsSync(storage)) fs.mkdirSync(storage, { recursive: true })
-      if (!fs.existsSync(this.usersFile)) fs.writeFileSync(this.usersFile, '{}')
-      if (!fs.existsSync(this.messagesFile))
-        fs.writeFileSync(this.messagesFile, '[]')
+      this.usersFile = path.join(storage, 'users.json');
+      this.messagesFile = path.join(storage, 'messages.json');
+      if (!fs.existsSync(storage)) fs.mkdirSync(storage, { recursive: true });
+      if (!fs.existsSync(this.usersFile)) fs.writeFileSync(this.usersFile, '{}');
+      if (!fs.existsSync(this.messagesFile)) fs.writeFileSync(this.messagesFile, '{}');
     }
   }
 
-  async readJson (keyOrPath) {
-    if (!keyOrPath.endsWith('.json')) {
+  async kvCmd(...args) {
+    const res = await fetch(this.kvUrl, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${this.kvToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(args)
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    return data.result;
+  }
+
+  async getUser(username) {
+    if (this.storage == null) {
       if (this.kvUrl && this.kvToken) {
-        const res = await fetch(
-          `${this.kvUrl}/get/${encodeURIComponent(keyOrPath)}`,
-          {
-            headers: { Authorization: `Bearer ${this.kvToken}` }
-          }
-        )
-        const data = await res.json()
-        if (!data.result) return keyOrPath.endsWith('users') ? {} : []
-        return JSON.parse(data.result)
+        const raw = await this.kvCmd('GET', `sig:user:${username}`);
+        return raw ? JSON.parse(raw) : null;
       }
-      return this.mem[keyOrPath]
+      return this.memUsers[username] || null;
     }
-    return JSON.parse(fs.readFileSync(keyOrPath, 'utf8'))
+    const users = JSON.parse(fs.readFileSync(this.usersFile, 'utf8'));
+    return users[username] || null;
   }
 
-  async writeJson (keyOrPath, data) {
-    if (!keyOrPath.endsWith('.json')) {
+  async setUser(username, userObj) {
+    if (this.storage == null) {
       if (this.kvUrl && this.kvToken) {
-        await fetch(`${this.kvUrl}/set/${encodeURIComponent(keyOrPath)}`, {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${this.kvToken}`,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify(JSON.stringify(data))
-        })
-        return
+        await this.kvCmd('SET', `sig:user:${username}`, JSON.stringify(userObj));
+        return;
       }
-      this.mem[keyOrPath] = data
-      return
+      this.memUsers[username] = userObj;
+      return;
     }
-    fs.writeFileSync(keyOrPath, JSON.stringify(data, null, 2), 'utf8')
+    const users = JSON.parse(fs.readFileSync(this.usersFile, 'utf8'));
+    users[username] = userObj;
+    fs.writeFileSync(this.usersFile, JSON.stringify(users, null, 2));
   }
 
-  async registerUser (username, bundle) {
-    const users = await this.readJson(this.usersFile)
-    const existing = users[username]
-    if (existing && existing.identityKey === bundle.identityKey) {
-      existing.signedPreKey = bundle.signedPreKey
+  verifyAuth(identitySigningKeyB64, messageStr, sigB64) {
+    try {
+      const pubRaw = Buffer.from(identitySigningKeyB64, 'base64');
+      const spkiPrefix = Buffer.from('3059301306072a8648ce3d020106082a8648ce3d030107034200', 'hex');
+      const keyObj = crypto.createPublicKey({
+        key: Buffer.concat([spkiPrefix, pubRaw]),
+        format: 'der',
+        type: 'spki'
+      });
+      return crypto.verify(
+        'sha256',
+        Buffer.from(messageStr, 'utf8'),
+        { key: keyObj, dsaEncoding: 'ieee-p1363' },
+        Buffer.from(sigB64, 'base64')
+      );
+    } catch {
+      return false;
+    }
+  }
+
+  validateAuthWindow(ts) {
+    return typeof ts === 'number' && Math.abs(Date.now() - ts) < 60_000;
+  }
+
+  async registerUser(username, bundle, auth) {
+    if (!/^[a-zA-Z0-9_-]{2,32}$/.test(username)) {
+      return { error: 'Username must be 2-32 alphanumeric chars', code: 400 };
+    }
+    if (!auth || !this.validateAuthWindow(auth.ts) ||
+        !this.verifyAuth(bundle.identitySigningKey, `REGISTER:${username}:${auth.ts}`, auth.sig)) {
+      return { error: 'Invalid identity signature', code: 401 };
+    }
+
+    const existing = await this.getUser(username);
+    if (existing) {
+      if (existing.identitySigningKey !== bundle.identitySigningKey) {
+        return { error: 'Username already claimed by another identity key', code: 403 };
+      }
+      existing.signedPreKey = bundle.signedPreKey;
       if (!existing.oneTimePreKeys || existing.oneTimePreKeys.length === 0) {
-        existing.oneTimePreKeys = bundle.oneTimePreKeys
+        existing.oneTimePreKeys = bundle.oneTimePreKeys;
       }
+      await this.setUser(username, existing);
     } else {
-      users[username] = bundle
+      await this.setUser(username, bundle);
     }
-    await this.writeJson(this.usersFile, users)
+    return { ok: true };
   }
 
-  async replenishOPKs (username, newOpks) {
-    const users = await this.readJson(this.usersFile)
-    if (!users[username]) return false
-    users[username].oneTimePreKeys.push(...newOpks)
-    await this.writeJson(this.usersFile, users)
-    return true
+  async replenishOPKs(username, newOpks, auth) {
+    const user = await this.getUser(username);
+    if (!user) return { error: 'User not found', code: 404 };
+    if (!auth || !this.validateAuthWindow(auth.ts) ||
+        !this.verifyAuth(user.identitySigningKey, `OPKS:${username}:${auth.ts}`, auth.sig)) {
+      return { error: 'Unauthorized OPK upload', code: 401 };
+    }
+    if (user.oneTimePreKeys.length > 100) return { error: 'OPK limit reached', code: 429 };
+
+    user.oneTimePreKeys.push(...newOpks.slice(0, 25));
+    await this.setUser(username, user);
+    return { ok: true };
   }
 
-  async getPreKeyBundle (username) {
-    const users = await this.readJson(this.usersFile)
-    const user = users[username]
-    if (!user) return { error: 'User not found', code: 404 }
+  async getPreKeyBundle(username) {
+    const user = await this.getUser(username);
+    if (!user) return { error: 'User not found', code: 404 };
     if (!user.oneTimePreKeys || user.oneTimePreKeys.length === 0) {
       return {
-        error:
-          'Recipient has no One-Time PreKeys left. Try again after they come online.',
+        error: 'Recipient has no One-Time PreKeys left. Try again after they come online.',
         code: 410
-      }
+      };
     }
 
-    const opk = user.oneTimePreKeys.shift()
-    await this.writeJson(this.usersFile, users)
+    const opk = user.oneTimePreKeys.shift();
+    await this.setUser(username, user);
 
     return {
       bundle: {
@@ -105,107 +144,135 @@ class SignalServer {
         signedPreKey: user.signedPreKey,
         oneTimePreKey: opk
       }
-    }
+    };
   }
 
-  async enqueueMessage (to, payload) {
-    const users = await this.readJson(this.usersFile)
-    if (!users[to]) return false
-    const messages = await this.readJson(this.messagesFile)
-    messages.push({
-      id: Date.now() + '-' + Math.random().toString(36).slice(2, 9),
-      to,
+  async enqueueMessage(to, payload) {
+    const user = await this.getUser(to);
+    if (!user) return false;
+    const item = JSON.stringify({
+      id: Date.now() + '-' + crypto.randomBytes(6).toString('hex'),
       payload
-    })
-    await this.writeJson(this.messagesFile, messages)
-    return true
+    });
+
+    if (this.storage == null) {
+      if (this.kvUrl && this.kvToken) {
+        await this.kvCmd('RPUSH', `sig:q:${to}`, item);
+        await this.kvCmd('LTRIM', `sig:q:${to}`, -200, -1);
+        return true;
+      }
+      this.memMsgs[to] = this.memMsgs[to] || [];
+      this.memMsgs[to].push(JSON.parse(item));
+      return true;
+    }
+
+    const all = JSON.parse(fs.readFileSync(this.messagesFile, 'utf8'));
+    all[to] = all[to] || [];
+    all[to].push(JSON.parse(item));
+    fs.writeFileSync(this.messagesFile, JSON.stringify(all, null, 2));
+    return true;
   }
 
-  async dequeueMessages (username) {
-    const messages = await this.readJson(this.messagesFile)
-    const forUser = messages.filter(m => m.to === username)
-    if (forUser.length > 0) {
-      const remaining = messages.filter(m => m.to !== username)
-      await this.writeJson(this.messagesFile, remaining)
+  async dequeueMessages(username, auth) {
+    const user = await this.getUser(username);
+    if (!user) return { error: 'User not found', code: 404 };
+    if (!auth || !this.validateAuthWindow(auth.ts) ||
+        !this.verifyAuth(user.identitySigningKey, `POLL:${username}:${auth.ts}`, auth.sig)) {
+      return { error: 'Unauthorized poll', code: 401 };
     }
-    return forUser
+
+    if (this.storage == null) {
+      if (this.kvUrl && this.kvToken) {
+        const items = await this.kvCmd('LRANGE', `sig:q:${username}`, 0, -1);
+        if (items && items.length > 0) {
+          await this.kvCmd('DEL', `sig:q:${username}`);
+        }
+        return (items || []).map(x => JSON.parse(x));
+      }
+      const out = this.memMsgs[username] || [];
+      this.memMsgs[username] = [];
+      return out;
+    }
+
+    const all = JSON.parse(fs.readFileSync(this.messagesFile, 'utf8'));
+    const out = all[username] || [];
+    if (out.length > 0) {
+      all[username] = [];
+      fs.writeFileSync(this.messagesFile, JSON.stringify(all, null, 2));
+    }
+    return out;
   }
 }
 
-const app = express()
-app.use(express.json({ limit: '25mb' }))
-app.use(express.static(path.join(__dirname, 'public')))
-app.get('/', (req, res) =>
-  res.sendFile(path.join(__dirname, 'public', 'client.html'))
-)
+const app = express();
+app.use(express.json({ limit: '10mb' }));
+app.use(express.static(path.join(__dirname, 'public')));
+app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'public', 'client.html')));
 
 const server = new SignalServer(
   process.env.VERCEL ? null : path.join(__dirname, 'storage')
-)
+);
 
 app.post('/api/register', async (req, res) => {
   try {
-    const { username, bundle } = req.body
-    if (!username || !bundle)
-      return res.status(400).json({ error: 'Invalid payload' })
-    await server.registerUser(username, bundle)
-    res.json({ ok: true })
+    const { username, bundle, auth } = req.body;
+    if (!username || !bundle) return res.status(400).json({ error: 'Invalid payload' });
+    const result = await server.registerUser(username, bundle, auth);
+    if (result.error) return res.status(result.code).json({ error: result.error });
+    res.json({ ok: true });
   } catch (err) {
-    res.status(500).json({ error: err.message })
+    res.status(500).json({ error: err.message });
   }
-})
+});
 
 app.post('/api/opks', async (req, res) => {
   try {
-    const { username, opks } = req.body
-    if (!username || !Array.isArray(opks))
-      return res.status(400).json({ error: 'Invalid payload' })
-    if (!(await server.replenishOPKs(username, opks)))
-      return res.status(404).json({ error: 'User not found' })
-    res.json({ ok: true })
+    const { username, opks, auth } = req.body;
+    if (!username || !Array.isArray(opks)) return res.status(400).json({ error: 'Invalid payload' });
+    const result = await server.replenishOPKs(username, opks, auth);
+    if (result.error) return res.status(result.code).json({ error: result.error });
+    res.json({ ok: true });
   } catch (err) {
-    res.status(500).json({ error: err.message })
+    res.status(500).json({ error: err.message });
   }
-})
+});
 
 app.get('/api/bundle/:username', async (req, res) => {
   try {
-    const result = await server.getPreKeyBundle(req.params.username)
-    if (result.error)
-      return res.status(result.code).json({ error: result.error })
-    res.json(result.bundle)
+    const result = await server.getPreKeyBundle(req.params.username);
+    if (result.error) return res.status(result.code).json({ error: result.error });
+    res.json(result.bundle);
   } catch (err) {
-    res.status(500).json({ error: err.message })
+    res.status(500).json({ error: err.message });
   }
-})
+});
 
 app.post('/api/send', async (req, res) => {
   try {
-    const { to, payload } = req.body
-    if (!to || !payload)
-      return res.status(400).json({ error: 'Invalid payload' })
-    if (!(await server.enqueueMessage(to, payload)))
-      return res.status(404).json({ error: 'Recipient not found' })
-    res.json({ ok: true })
+    const { to, payload } = req.body;
+    if (!to || !payload) return res.status(400).json({ error: 'Invalid payload' });
+    if (!(await server.enqueueMessage(to, payload))) {
+      return res.status(404).json({ error: 'Recipient not found' });
+    }
+    res.json({ ok: true });
   } catch (err) {
-    res.status(500).json({ error: err.message })
+    res.status(500).json({ error: err.message });
   }
-})
+});
 
-app.get('/api/messages/:username', async (req, res) => {
+app.post('/api/messages/:username', async (req, res) => {
   try {
-    const r = await server.dequeueMessages(req.params.username)
-    res.json(r)
+    const result = await server.dequeueMessages(req.params.username, req.body.auth);
+    if (result.error) return res.status(result.code).json({ error: result.error });
+    res.json(result);
   } catch (err) {
-    res.status(500).json({ error: err.message })
+    res.status(500).json({ error: err.message });
   }
-})
+});
 
 if (!process.env.VERCEL) {
-  const PORT = process.env.PORT || 3000
-  app.listen(PORT, '0.0.0.0', () =>
-    console.log(`Server running on http://localhost:${PORT}`)
-  )
+  const PORT = process.env.PORT || 3000;
+  app.listen(PORT, '0.0.0.0', () => console.log(`Server running on http://localhost:${PORT}`));
 }
 
-module.exports = app
+module.exports = app;
