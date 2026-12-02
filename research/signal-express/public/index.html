@@ -2067,6 +2067,7 @@
 
     async function startQrDeviceLink() {
       const req = await SignalClient.createLinkRequest();
+      activeLinkReq = req;
       activeLinkUrl = req.linkUrl;
       const box = $('qr-container');
       box.innerHTML = '';

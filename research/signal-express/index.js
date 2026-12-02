@@ -509,11 +509,11 @@ class SignalServer {
         const data = await res.json()
         if (data.error) throw new Error(data.error)
         const items = data[0]?.result || []
-        return { messages: items.map(x => JSON.parse(x)), opkCount }
+        return { messages: items.map(x => JSON.parse(x)), opkCount, pendingLinks }
       }
       const out = this.memMsgs[username] || []
       this.memMsgs[username] = []
-      return { messages: out, opkCount }
+      return { messages: out, opkCount, pendingLinks }
     }
 
     const all = JSON.parse(fs.readFileSync(this.messagesFile, 'utf8'))
@@ -522,7 +522,7 @@ class SignalServer {
       all[username] = []
       fs.writeFileSync(this.messagesFile, JSON.stringify(all, null, 2))
     }
-    return { messages: out, opkCount }
+    return { messages: out, opkCount, pendingLinks }
   }
 }
 
