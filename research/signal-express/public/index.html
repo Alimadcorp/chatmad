@@ -441,7 +441,15 @@
     }
 
     .new-chat-box button {
-      padding: 8px 12px;
+      padding: 8px 11px;
+      flex-shrink: 0;
+    }
+
+    .section-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px 4px;
     }
 
     .section-label {
@@ -449,7 +457,6 @@
       text-transform: uppercase;
       letter-spacing: 0.8px;
       color: var(--text-sec);
-      padding: 12px 16px 6px;
       font-weight: 700;
     }
 
@@ -496,6 +503,11 @@
       justify-content: center;
       flex-shrink: 0;
       border: 1px solid var(--border);
+    }
+
+    .avatar.group-av {
+      color: var(--success);
+      border-color: color-mix(in oklab, var(--success) 35%, transparent);
     }
 
     .contact-info {
@@ -620,7 +632,7 @@
     .telemetry {
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 12px;
       background: var(--bg-body);
       padding: 6px 14px;
       border-radius: 99px;
@@ -639,6 +651,24 @@
       color: var(--text);
       font-variant-numeric: tabular-nums;
       font-weight: 500;
+    }
+
+    .notif-pill {
+      cursor: pointer;
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: color-mix(in oklab, #fff 6%, transparent);
+      font-size: 11px;
+      transition: 0.2s;
+    }
+
+    .notif-pill:hover {
+      color: var(--primary);
+    }
+
+    .notif-pill.enabled {
+      color: var(--success);
+      background: color-mix(in oklab, var(--success) 15%, transparent);
     }
 
     #msgs {
@@ -837,7 +867,7 @@
       display: block;
     }
 
-    /* Security Key & Lightbox Modals */
+    /* Modals */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -860,7 +890,7 @@
       border-radius: 20px;
       padding: 24px;
       width: 100%;
-      max-width: 380px;
+      max-width: 390px;
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
       display: flex;
       flex-direction: column;
@@ -993,6 +1023,24 @@
     <div class="notch-ribbon" id="notch-ribbon"></div>
   </div>
 
+  <!-- Create / Manage Group Modal -->
+  <div class="modal-backdrop" id="group-modal" onclick="if(event.target===this) closeGroupModal()">
+    <div class="modal-card">
+      <h3 id="group-modal-title">New Encrypted Group</h3>
+      <p style="font-size:12px;color:var(--text-sec);line-height:1.45" id="group-modal-desc">
+        Messages are individually encrypted and fanned out via each member's 1-on-1 Double Ratchet session.
+      </p>
+      <input type="text" id="group-name-input" placeholder="Group Name (e.g. Project Alpha)">
+      <input type="text" id="group-members-input" placeholder="Usernames (comma-separated: alice, bob)"
+        onkeydown="if(event.key==='Enter') saveGroupFromModal()">
+      <div id="group-known-chips" class="saved-chips" style="justify-content:flex-start"></div>
+      <div class="footer-actions">
+        <button class="btn-ghost" onclick="closeGroupModal()">Cancel</button>
+        <button class="btn-primary" id="group-save-btn" onclick="saveGroupFromModal()">Create Group</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Security Key Verification Modal -->
   <div class="modal-backdrop" id="verify-modal" onclick="if(event.target===this) closeVerifyModal()">
     <div class="modal-card">
@@ -1042,7 +1090,7 @@
     <div class="sidebar-backdrop" id="sidebar-backdrop" onclick="toggleSidebar(false)"></div>
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-header">
-        <div class="brand">Signal?</div>
+        <div class="brand">Signal</div>
         <div class="user-pill" onclick="copyShareLink()" title="Click to copy your shareable chat link">
           <span class="status-dot" id="conn-dot"></span>
           <span id="me"></span>
@@ -1053,10 +1101,13 @@
       <div class="new-chat-box">
         <input type="text" id="new-peer" placeholder="Add by username..."
           onkeydown="if(event.key==='Enter') addPeerFromInput()">
-        <button class="btn-primary" onclick="addPeerFromInput()" title="Start Chat">+</button>
+        <button class="btn-primary" onclick="addPeerFromInput()" title="Start 1-on-1 Chat">+</button>
+        <button class="btn-ghost" onclick="openGroupModal()" title="Create Group Chat">Group</button>
       </div>
 
-      <div class="section-label">Inbox</div>
+      <div class="section-header-row">
+        <span class="section-label">Inbox</span>
+      </div>
       <div class="contact-list" id="contact-list"></div>
 
       <div class="sidebar-footer">
@@ -1084,23 +1135,29 @@
             </svg>
             Verify Key
           </button>
-          <div class="telemetry">
-            <div class="tele-item">
-              <span class="status-dot" id="tele-dot"></span>
-              <span class="tele-val" id="conn-status">Offline</span>
-            </div>
-            <div class="tele-item">
-              <span class="tele-val" id="flow-rate">0 B/s</span>
-            </div>
-          </div>
+          <button class="verify-btn" id="edit-group-btn" onclick="openGroupModal(true)" title="Edit Group Members">
+            + Members
+          </button>
         </div>
 
+        <div class="telemetry">
+          <div class="tele-item">
+            <span class="status-dot" id="tele-dot"></span>
+            <span class="tele-val" id="conn-status">Offline</span>
+          </div>
+          <div class="tele-item">
+            <span class="tele-val" id="flow-rate">0 B/s</span>
+          </div>
+          <div class="tele-item">
+            <span class="notif-pill" id="notif-pill" onclick="requestNotifPermission()">Alerts</span>
+          </div>
+        </div>
       </header>
 
       <div id="msgs">
         <div class="empty-state">
           <h3>No chat selected</h3>
-          <p>Pick a saved username on the left or type a new one to start a session.</p>
+          <p>Pick a saved username on the left, create a group, or add a new contact.</p>
         </div>
       </div>
 
@@ -1145,25 +1202,35 @@
 
     let client = null;
     let myUsername = '';
-    let activePeer = null;
+    let activePeer = null; // Either 'alice' (DM) or 'grp:xyz123' (Group)
     let isConnected = false;
-    let notchPeer = null;
+    let notchChatId = null;
     let notchTimer = null;
     let pastedFile = null;
+    let editingGroupId = null;
+    let swReg = null;
     let pendingTargetPeer = getSharedTargetFromUrl();
 
-    const STORAGE_KEY = 'signal_ui_state_v1';
+    const STORAGE_KEY = 'signal_ui_state_v2';
     let store = {
       savedSelf: [],
-      peers: [],
+      peers: [],      // Ordered list of thread IDs ('alice' or 'grp:...')
+      groups: {},     // { 'grp:abc': { id: 'grp:abc', name: 'Team', members: ['alice', 'bob'] } }
       unreads: {},
       messages: {},
       sessionsMap: {}
     };
 
+    const isGroup = id => typeof id === 'string' && id.startsWith('grp:');
+
+    function getChatDisplayName(chatId) {
+      if (isGroup(chatId)) return store.groups[chatId]?.name || 'Group Chat';
+      return '@' + chatId;
+    }
+
     function getSharedTargetFromUrl() {
       const hash = decodeURIComponent(location.hash.replace(/^#\/?/, '')).trim();
-      if (hash && /^[a-zA-Z0-9_-]{2,32}$/.test(hash)) return hash;
+      if (hash && /^(grp:)?[a-zA-Z0-9_-]{2,32}$/.test(hash)) return hash;
 
       const params = new URLSearchParams(location.search);
       const byKey = params.get('to') || params.get('u') || params.get('chat');
@@ -1183,7 +1250,104 @@
       notify('Copied invite link: ' + link, true);
     }
 
-    // Auto-expand textarea height up to 132px as message grows
+    // --- Browser / OS Notifications + Chime + Tab Title Badge ---
+    async function initNotifications() {
+      updateNotifPill();
+      if ('serviceWorker' in navigator) {
+        try {
+          swReg = await navigator.serviceWorker.register('/sw.js');
+          navigator.serviceWorker.addEventListener('message', event => {
+            if (event.data?.type === 'OPEN_CHAT' && event.data.chatId) {
+              selectPeer(event.data.chatId);
+            }
+          });
+        } catch (e) {}
+      }
+    }
+
+    function updateNotifPill() {
+      const pill = $('notif-pill');
+      if (!('Notification' in window)) {
+        pill.style.display = 'none';
+        return;
+      }
+      if (Notification.permission === 'granted') {
+        pill.textContent = 'Alerts On';
+        pill.classList.add('enabled');
+      } else if (Notification.permission === 'denied') {
+        pill.textContent = 'Blocked';
+        pill.classList.remove('enabled');
+      } else {
+        pill.textContent = 'Enable Alerts';
+        pill.classList.remove('enabled');
+      }
+    }
+
+    async function requestNotifPermission() {
+      if (!('Notification' in window)) return notify('Browser notifications not supported.');
+      if (Notification.permission === 'denied') {
+        return notify('Notifications are blocked in your browser site settings.');
+      }
+      const perm = await Notification.requestPermission();
+      updateNotifPill();
+      if (perm === 'granted') {
+        notify('System notifications enabled!', true);
+        playNotifyChime();
+      }
+    }
+
+    function playNotifyChime() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(587.33, ctx.currentTime); // D5
+        osc.frequency.setValueAtTime(880, ctx.currentTime + 0.08); // A5
+        gain.gain.setValueAtTime(0.06, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.25);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.26);
+      } catch (e) {}
+    }
+
+    function updateTabTitle() {
+      const totalUnread = Object.values(store.unreads).reduce((a, b) => a + (b || 0), 0);
+      document.title = totalUnread > 0 ? `(${totalUnread}) The Signal Protocol` : 'The Signal Protocol';
+    }
+
+    async function triggerSystemNotification(chatId, sender, text) {
+      playNotifyChime();
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+
+      const title = isGroup(chatId)
+        ? `${getChatDisplayName(chatId)} • @${sender}`
+        : `@${sender}`;
+      const body = text || 'Sent an image';
+      const opts = {
+        body,
+        tag: 'sig-' + chatId,
+        renotify: true,
+        data: { chatId }
+      };
+
+      try {
+        if (swReg && swReg.showNotification) {
+          await swReg.showNotification(title, opts);
+        } else {
+          const n = new Notification(title, opts);
+          n.onclick = () => {
+            window.focus();
+            selectPeer(chatId);
+            n.close();
+          };
+        }
+      } catch (e) {}
+    }
+
+    // --- Auto-Grow Composer ---
     function autoGrowInput() {
       const el = $('txt');
       el.style.height = '44px';
@@ -1193,7 +1357,6 @@
     }
 
     function focusComposer() {
-      // Auto-focus on desktop/pointer devices; avoid popping virtual keyboard unsolicited on small touchscreens
       if (window.innerWidth > 720) {
         setTimeout(() => $('txt')?.focus(), 40);
       }
@@ -1229,10 +1392,11 @@
       bd.classList.toggle('open', open);
     }
 
-    function showNotch(sender, text) {
-      notchPeer = sender;
-      $('notch-av').textContent = sender.slice(0, 2).toUpperCase();
-      $('notch-sender').textContent = '@' + sender;
+    function showNotch(chatId, sender, text) {
+      notchChatId = chatId;
+      const label = isGroup(chatId) ? `${getChatDisplayName(chatId)} (@${sender})` : '@' + sender;
+      $('notch-av').textContent = (isGroup(chatId) ? getChatDisplayName(chatId) : sender).slice(0, 2).toUpperCase();
+      $('notch-sender').textContent = label;
       $('notch-msg').textContent = text || 'Sent an image';
 
       const ribbon = $('notch-ribbon');
@@ -1253,7 +1417,7 @@
     function onNotchClick() {
       $('notch').classList.remove('show');
       clearTimeout(notchTimer);
-      if (notchPeer) selectPeer(notchPeer);
+      if (notchChatId) selectPeer(notchChatId);
     }
 
     function setSendProgress(pct, state) {
@@ -1283,7 +1447,7 @@
       try {
         const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
         if (saved) store = { ...store, ...saved };
-      } catch (e) { }
+      } catch (e) {}
       renderSavedAccounts();
 
       if (pendingTargetPeer) {
@@ -1297,7 +1461,8 @@
     function saveStore() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
-      } catch (e) { }
+      } catch (e) {}
+      updateTabTitle();
     }
 
     function renderSavedAccounts() {
@@ -1338,24 +1503,27 @@
       $('log').innerHTML = `${line}<br>` + $('log').innerHTML;
     }
 
-    function ensurePeer(peer) {
-      if (!peer || peer === myUsername) return;
-      if (!store.peers.includes(peer)) {
-        store.peers.unshift(peer);
+    function ensurePeer(chatId) {
+      if (!chatId || chatId === myUsername) return;
+      if (!store.peers.includes(chatId)) {
+        store.peers.unshift(chatId);
       }
-      if (!store.messages[peer]) store.messages[peer] = [];
-      if (store.unreads[peer] === undefined) store.unreads[peer] = 0;
+      if (!store.messages[chatId]) store.messages[chatId] = [];
+      if (store.unreads[chatId] === undefined) store.unreads[chatId] = 0;
       saveStore();
     }
 
-    function selectPeer(peer) {
-      ensurePeer(peer);
-      activePeer = peer;
-      store.unreads[peer] = 0;
+    function selectPeer(chatId) {
+      ensurePeer(chatId);
+      activePeer = chatId;
+      store.unreads[chatId] = 0;
       saveStore();
 
-      $('chat-title').textContent = '@' + peer;
-      $('verify-btn').style.display = 'inline-flex';
+      const groupMode = isGroup(chatId);
+      $('chat-title').textContent = getChatDisplayName(chatId);
+      $('verify-btn').style.display = groupMode ? 'none' : 'inline-flex';
+      $('edit-group-btn').style.display = groupMode ? 'inline-flex' : 'none';
+
       updateRatchetBadge();
       renderContactList();
       renderChatFeed();
@@ -1371,8 +1539,74 @@
       selectPeer(val);
     }
 
+    // --- Group Creation & Editing ---
+    function openGroupModal(isEdit = false) {
+      editingGroupId = isEdit && isGroup(activePeer) ? activePeer : null;
+      const existing = editingGroupId ? store.groups[editingGroupId] : null;
+
+      $('group-modal-title').textContent = existing ? 'Edit Group' : 'New Encrypted Group';
+      $('group-save-btn').textContent = existing ? 'Save Group' : 'Create Group';
+      $('group-name-input').value = existing ? existing.name : '';
+      $('group-members-input').value = existing
+        ? existing.members.filter(m => m !== myUsername).join(', ')
+        : '';
+
+      // Quick-add chips from existing 1-on-1 contacts
+      const dmPeers = store.peers.filter(p => !isGroup(p) && p !== myUsername);
+      $('group-known-chips').innerHTML = dmPeers.map(p =>
+        `<span class="chip" onclick="appendMemberChip('${p}')">+ @${p}</span>`
+      ).join('');
+
+      $('group-modal').classList.add('open');
+      setTimeout(() => $('group-name-input').focus(), 40);
+    }
+
+    function appendMemberChip(username) {
+      const inp = $('group-members-input');
+      const cur = inp.value.split(',').map(s => s.trim().replace(/^@/, '')).filter(Boolean);
+      if (!cur.includes(username)) {
+        cur.push(username);
+        inp.value = cur.join(', ');
+      }
+    }
+
+    function closeGroupModal() {
+      $('group-modal').classList.remove('open');
+      editingGroupId = null;
+    }
+
+    function saveGroupFromModal() {
+      const name = $('group-name-input').value.trim();
+      const rawMembers = $('group-members-input').value
+        .split(',')
+        .map(s => s.trim().replace(/^@/, ''))
+        .filter(m => m && m !== myUsername);
+
+      const members = [...new Set([myUsername, ...rawMembers])];
+      if (!name) return notify('Enter a group name.');
+      if (members.length < 2) return notify('Add at least one other member username.');
+
+      const gid = editingGroupId || ('grp:' + Math.random().toString(36).slice(2, 10));
+      store.groups[gid] = { id: gid, name, members };
+      ensurePeer(gid);
+      saveStore();
+      closeGroupModal();
+      selectPeer(gid);
+    }
+
     function updateRatchetBadge() {
       const badge = $('ratchet-badge');
+      if (isGroup(activePeer)) {
+        const g = store.groups[activePeer];
+        if (g) {
+          badge.style.display = 'inline-block';
+          badge.textContent = `${g.members.length} members: ${g.members.join(', ')}`;
+        } else {
+          badge.style.display = 'none';
+        }
+        return;
+      }
+
       const s = activePeer && store.sessionsMap[activePeer];
       if (s) {
         badge.style.display = 'inline-block';
@@ -1383,7 +1617,7 @@
     }
 
     async function openVerifyModal() {
-      if (!client || !activePeer || typeof client.getSafetyNumber !== 'function') return;
+      if (!client || !activePeer || isGroup(activePeer) || typeof client.getSafetyNumber !== 'function') return;
       const res = await client.getSafetyNumber(activePeer);
       $('verify-title').textContent = `Verify @${activePeer}`;
 
@@ -1420,24 +1654,34 @@
     function renderContactList() {
       const list = $('contact-list');
       if (!store.peers.length) {
-        list.innerHTML = `<div style="padding:16px;font-size:12px;color:var(--text-sec);text-align:center">No saved contacts yet. Add a username above.</div>`;
+        list.innerHTML = `<div style="padding:16px;font-size:12px;color:var(--text-sec);text-align:center">No chats yet. Add a username or create a group above.</div>`;
         return;
       }
 
-      list.innerHTML = store.peers.map(peer => {
-        const isActive = peer === activePeer;
-        const unread = store.unreads[peer] || 0;
-        const msgs = store.messages[peer] || [];
+      list.innerHTML = store.peers.map(chatId => {
+        const isActive = chatId === activePeer;
+        const groupChat = isGroup(chatId);
+        const unread = store.unreads[chatId] || 0;
+        const msgs = store.messages[chatId] || [];
         const lastMsg = msgs[msgs.length - 1];
-        const preview = lastMsg
-          ? (lastMsg.text ? lastMsg.text : 'Image')
-          : (store.sessionsMap[peer] ? 'Ratchet active' : 'Tap to message');
+        const title = groupChat ? (store.groups[chatId]?.name || 'Group') : chatId;
+        const avText = groupChat ? '#' + title.slice(0, 1).toUpperCase() : title.slice(0, 2).toUpperCase();
+
+        let preview = '';
+        if (lastMsg) {
+          const prefix = groupChat && !lastMsg.isMe ? `${lastMsg.who}: ` : '';
+          preview = prefix + (lastMsg.text ? lastMsg.text : 'Image');
+        } else if (groupChat) {
+          preview = `${store.groups[chatId]?.members.length || 0} members`;
+        } else {
+          preview = store.sessionsMap[chatId] ? 'Ratchet active' : 'Tap to message';
+        }
 
         return `
-      <div class="contact-item ${isActive ? 'active' : ''}" onclick="selectPeer('${peer}')">
-        <div class="avatar">${peer.slice(0, 2).toUpperCase()}</div>
+      <div class="contact-item ${isActive ? 'active' : ''}" onclick="selectPeer('${chatId}')">
+        <div class="avatar ${groupChat ? 'group-av' : ''}">${avText}</div>
         <div class="contact-info">
-          <div class="contact-name">${peer}</div>
+          <div class="contact-name">${title.replace(/</g, '&lt;')}</div>
           <div class="contact-meta">${preview.replace(/</g, '&lt;')}</div>
         </div>
         ${unread > 0 ? `<span class="unread-badge">${unread}</span>` : ''}
@@ -1454,8 +1698,10 @@
       if (!msgs.length) {
         container.innerHTML = `
       <div class="empty-state">
-        <h3>@${activePeer}</h3>
-        <p>Messages are end-to-end encrypted.</p>
+        <h3>${getChatDisplayName(activePeer)}</h3>
+        <p>${isGroup(activePeer)
+          ? 'Group messages are E2EE fanned out to every member.'
+          : 'Messages are end-to-end encrypted.'}</p>
       </div>`;
         return;
       }
@@ -1466,7 +1712,7 @@
         div.className = 'msg-bubble' + (m.isMe ? ' me' : '');
         div.innerHTML = `
       <div class="msg-header">
-        <span class="msg-sender">${m.isMe ? 'You' : m.who}</span>
+        <span class="msg-sender">${m.isMe ? 'You' : '@' + m.who}</span>
         <span class="msg-time" data-ts="${m.ts}">${ago(m.ts)}</span>
       </div>
       ${m.text ? `<div class="msg-body">${m.text.replace(/</g, '&lt;')}</div>` : ''}
@@ -1505,9 +1751,21 @@
     function handleIncomingMessage(m) {
       recordBytes(m);
       setConnectionState(true);
-      ensurePeer(m.from);
 
-      store.messages[m.from].push({
+      // Route to group thread if group metadata is attached; otherwise route to 1-on-1 sender
+      let targetThreadId = m.from;
+      if (m.group && m.group.id) {
+        targetThreadId = m.group.id;
+        store.groups[targetThreadId] = {
+          id: m.group.id,
+          name: m.group.name || store.groups[targetThreadId]?.name || 'Group Chat',
+          members: [...new Set([myUsername, m.from, ...(m.group.members || [])])]
+        };
+      }
+
+      ensurePeer(targetThreadId);
+
+      store.messages[targetThreadId].push({
         who: m.from,
         text: m.text,
         img: m.img,
@@ -1516,14 +1774,17 @@
         isMe: false
       });
 
-      if (activePeer === m.from && !document.hidden) {
-        store.unreads[m.from] = 0;
+      const isViewingNow = activePeer === targetThreadId && !document.hidden && document.hasFocus();
+      if (isViewingNow) {
+        store.unreads[targetThreadId] = 0;
         renderChatFeed();
       } else {
-        store.unreads[m.from] = (store.unreads[m.from] || 0) + 1;
-        showNotch(m.from, m.text);
+        store.unreads[targetThreadId] = (store.unreads[targetThreadId] || 0) + 1;
+        showNotch(targetThreadId, m.from, m.text);
+        triggerSystemNotification(targetThreadId, m.from, m.text);
       }
-      store.peers = [m.from, ...store.peers.filter(p => p !== m.from)];
+
+      store.peers = [targetThreadId, ...store.peers.filter(p => p !== targetThreadId)];
       saveStore();
       renderContactList();
     }
@@ -1565,6 +1826,8 @@
         $('app').style.display = 'flex';
         $('me').textContent = username;
         setConnectionState(true);
+        initNotifications();
+
         if (pendingTargetPeer && pendingTargetPeer !== myUsername) {
           selectPeer(pendingTargetPeer);
           history.replaceState(null, '', location.pathname);
@@ -1666,7 +1929,7 @@
       const text = $('txt').value;
       const file = pastedFile || $('img').files[0];
 
-      if (!target) return notify('Select or add a recipient username first.');
+      if (!target) return notify('Select or add a recipient or group first.');
       if (!text.trim() && !file) return;
 
       const btn = $('send-btn');
@@ -1688,7 +1951,19 @@
       setSendProgress(60, 'indeterminate');
 
       try {
-        const info = await client.send(text, target, img);
+        let metaLine = '';
+        if (isGroup(target)) {
+          const grp = store.groups[target];
+          const res = await client.sendGroup(grp, text, img);
+          metaLine = `E2EE Fan-out • ${res.delivered}/${res.total} delivered`;
+          if (res.failed.length) {
+            notify(`Delivered to ${res.delivered}/${res.total}. Failed: ${res.failed.join(', ')}`);
+          }
+        } else {
+          const info = await client.send(text, target, img);
+          metaLine = `RK:${info.rkFp} • MK:${info.mkFp} • #${info.n}`;
+        }
+
         setSendProgress(100);
         recordBytes({ text, img });
         setConnectionState(true);
@@ -1699,7 +1974,7 @@
           text,
           img,
           ts: Date.now(),
-          meta: `RK:${info.rkFp} • MK:${info.mkFp} • #${info.n}`,
+          meta: metaLine,
           isMe: true
         });
 
@@ -1740,6 +2015,15 @@
       if (target && myUsername && target !== myUsername) {
         selectPeer(target);
         history.replaceState(null, '', location.pathname);
+      }
+    });
+
+    window.addEventListener('focus', () => {
+      if (activePeer && store.unreads[activePeer]) {
+        store.unreads[activePeer] = 0;
+        saveStore();
+        renderContactList();
+        renderChatFeed();
       }
     });
 

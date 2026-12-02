@@ -202,7 +202,8 @@
           Ns: s.Ns,
           Nr: s.Nr,
           x3dh: s.x3dh || null,
-          peerIkPub: s.peerIkPub || null
+          peerIkPub: s.peerIkPub || null,
+          skipped: s.skipped || {}
         }
       }
 
@@ -267,7 +268,8 @@
           Ns: s.Ns,
           Nr: s.Nr,
           x3dh: s.x3dh,
-          peerIkPub: s.peerIkPub
+          peerIkPub: s.peerIkPub,
+          skipped: s.skipped || {}
         }
       }
       return true
@@ -523,16 +525,45 @@
       }
     }
 
-    send (text, target, img = null) {
+    send (text, target, img = null, groupMeta = null) {
       const prev = this.sendLocks[target] || Promise.resolve()
       const next = prev
         .catch(() => {})
-        .then(() => this._sendInternal(text, target, img))
+        .then(() => this._sendInternal(text, target, img, groupMeta))
       this.sendLocks[target] = next
       return next
     }
 
-    async _sendInternal (text, target, img = null) {
+    async sendGroup (group, text, img = null) {
+      const recipients = (group.members || []).filter(m => m && m !== this.u)
+      if (!recipients.length) throw new Error('Group has no other members')
+
+      const groupMeta = {
+        id: group.id,
+        name: group.name,
+        members: [...new Set([this.u, ...recipients])]
+      }
+
+      const results = await Promise.allSettled(
+        recipients.map(member => this.send(text, member, img, groupMeta))
+      )
+
+      const succeeded = results.filter(r => r.status === 'fulfilled')
+      const failed = recipients.filter((_, i) => results[i].status === 'rejected')
+
+      if (!succeeded.length) {
+        const firstErr = results[0]?.reason?.message || 'All group deliveries failed'
+        throw new Error(firstErr)
+      }
+
+      return {
+        delivered: succeeded.length,
+        total: recipients.length,
+        failed
+      }
+    }
+
+    async _sendInternal (text, target, img = null, groupMeta = null) {
       if (target === this.u) throw new Error('Cannot message yourself')
       const isNewSession = !this.sess[target]
       if (isNewSession) await this.x3dhOut(target)
@@ -563,7 +594,7 @@
 
         const encrypted = await C.enc(
           mk,
-          { from: this.u, text, img, ts: Date.now() },
+          { from: this.u, text, img, ts: Date.now(), group: groupMeta },
           rPub
         )
 
@@ -593,7 +624,6 @@
       }
     }
 
-    // 3. Replace receive() & poll() with Skipped-Key support + Poll Mutex:
     async skipMessageKeys (s, rPubB64, until) {
       if (s.Nr + 50 < until) throw new Error('Too many skipped messages')
       s.skipped = s.skipped || {}
@@ -632,14 +662,12 @@
         s.x3dh = null
         s.skipped = s.skipped || {}
 
-        // 1. Check if this packet is a delayed message whose key was already cached
         const skipKeyId = `${h.ratchetPub}:${h.n}`
         let mk
         if (s.skipped[skipKeyId]) {
           mk = ub64(s.skipped[skipKeyId])
           delete s.skipped[skipKeyId]
         } else {
-          // 2. Step DH ratchet if peer rotated ratchetPub
           const curDhr = s.DHr ? await C.expPub(s.DHr) : null
           if (curDhr !== h.ratchetPub) {
             s.DHr = await C.impDHPub(h.ratchetPub)
@@ -651,7 +679,6 @@
             this.log(`Ratchet: DH Recv Step <- RK:${fp(s.RK)}`, 70)
           }
 
-          // 3. Cache any skipped keys if packets arrived out of order
           if (h.n > s.Nr) {
             await this.skipMessageKeys(s, h.ratchetPub, h.n)
           }
@@ -677,6 +704,7 @@
           text: pt.text,
           img: pt.img,
           ts: pt.ts,
+          group: pt.group || null,
           meta: `MK:${fp(mk)} | RK:${fp(s.RK)} | Msg#${h.n}`
         }
       } catch (err) {
