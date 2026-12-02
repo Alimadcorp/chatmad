@@ -3,6 +3,16 @@ const fs = require('fs')
 const path = require('path')
 const crypto = require('crypto')
 
+const webpush = require('web-push')
+
+if (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
+  webpush.setVapidDetails(
+    process.env.VAPID_SUBJECT || 'mailto:admin@localhost',
+    process.env.VAPID_PUBLIC_KEY,
+    process.env.VAPID_PRIVATE_KEY
+  )
+}
+
 class SignalServer {
   constructor (storage) {
     this.storage = storage
@@ -204,7 +214,53 @@ class SignalServer {
     return { ok: true, devices: user.devices }
   }
 
-  // Ephemeral encrypted rendezvous for QR / Link Device Provisioning
+  async savePushSubscription (username, subscription, auth) {
+    const user = await this.getUser(username)
+    if (!user) return { error: 'User not found', code: 404 }
+    const check = this.verifyDeviceAuth(user, 'PUSH', username, auth)
+    if (!check.ok) return check
+
+    if (!subscription || !subscription.endpoint) {
+      return { error: 'Invalid push subscription', code: 400 }
+    }
+
+    user.pushSubs = (user.pushSubs || []).filter(
+      s => s.endpoint !== subscription.endpoint
+    )
+    user.pushSubs.push(subscription)
+    await this.setUser(username, user)
+    return { ok: true }
+  }
+
+  async sendPushNotification (username, payload) {
+    if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) return
+    const user = await this.getUser(username)
+    if (!user || !Array.isArray(user.pushSubs) || user.pushSubs.length === 0) return
+
+    const deadEndpoints = new Set()
+    await Promise.all(
+      user.pushSubs.map(async sub => {
+        try {
+          await webpush.sendNotification(sub, JSON.stringify(payload))
+        } catch (err) {
+          if (err.statusCode === 404 || err.statusCode === 410) {
+            deadEndpoints.add(sub.endpoint)
+          }
+        }
+      })
+    )
+
+    if (deadEndpoints.size > 0) {
+      const freshUser = await this.getUser(username)
+      if (freshUser && Array.isArray(freshUser.pushSubs)) {
+        freshUser.pushSubs = freshUser.pushSubs.filter(
+          s => !deadEndpoints.has(s.endpoint)
+        )
+        await this.setUser(username, freshUser)
+      }
+    }
+  }
+
   async putProvisioning (code, payload) {
     if (!/^[a-zA-Z0-9_-]{8,64}$/.test(code)) return { error: 'Invalid link code', code: 400 }
     const entry = JSON.stringify({ payload, ts: Date.now() })
@@ -292,7 +348,7 @@ class SignalServer {
     }
   }
 
-  async enqueueMessage (to, payload) {
+  async enqueueMessage (to, payload, silent = false) {
     const user = await this.getUser(to)
     if (!user) return false
     const item = JSON.stringify({
@@ -304,10 +360,24 @@ class SignalServer {
       if (this.kvUrl && this.kvToken) {
         await this.kvCmd('RPUSH', `sig:q:${to}`, item)
         await this.kvCmd('LTRIM', `sig:q:${to}`, -300, -1)
+        if (!silent) {
+          this.sendPushNotification(to, {
+            title: 'Signal',
+            body: 'New encrypted message',
+            chatId: ''
+          }).catch(() => {})
+        }
         return true
       }
       this.memMsgs[to] = this.memMsgs[to] || []
       this.memMsgs[to].push(JSON.parse(item))
+      if (!silent) {
+        this.sendPushNotification(to, {
+          title: 'Signal',
+          body: 'New encrypted message',
+          chatId: ''
+        }).catch(() => {})
+      }
       return true
     }
 
@@ -315,11 +385,17 @@ class SignalServer {
     all[to] = all[to] || []
     all[to].push(JSON.parse(item))
     fs.writeFileSync(this.messagesFile, JSON.stringify(all, null, 2))
+    if (!silent) {
+      this.sendPushNotification(to, {
+        title: 'Signal',
+        body: 'New encrypted message',
+        chatId: ''
+      }).catch(() => {})
+    }
     return true
   }
 
-  // Production Sender-Key Group Fan-Out: stores ciphertext blob ONCE and fans out pointers
-  async fanoutGroupMessage (recipients, packet) {
+  async fanoutGroupMessage (recipients, packet, silent = false) {
     const blobId = Date.now() + '-' + crypto.randomBytes(8).toString('hex')
     const blobStr = JSON.stringify(packet)
 
@@ -337,10 +413,14 @@ class SignalServer {
 
     let delivered = 0
     for (const member of recipients) {
-      const ok = await this.enqueueMessage(member, {
-        type: 'GROUP_MSG',
-        blobId
-      })
+      const ok = await this.enqueueMessage(
+        member,
+        {
+          type: 'GROUP_MSG',
+          blobId
+        },
+        silent
+      )
       if (ok) delivered++
     }
     return { delivered, blobId }
@@ -501,10 +581,10 @@ app.get('/api/bundle/:username', async (req, res) => {
 
 app.post('/api/send', async (req, res) => {
   try {
-    const { to, payload } = req.body
+    const { to, payload, silent } = req.body
     if (!to || !payload)
       return res.status(400).json({ error: 'Invalid payload' })
-    if (!(await server.enqueueMessage(to, payload))) {
+    if (!(await server.enqueueMessage(to, payload, !!silent))) {
       return res.status(404).json({ error: 'Recipient not found' })
     }
     res.json({ ok: true })
@@ -515,10 +595,10 @@ app.post('/api/send', async (req, res) => {
 
 app.post('/api/group/send', async (req, res) => {
   try {
-    const { recipients, packet } = req.body
+    const { recipients, packet, silent } = req.body
     if (!Array.isArray(recipients) || !packet)
       return res.status(400).json({ error: 'Invalid group payload' })
-    const result = await server.fanoutGroupMessage(recipients, packet)
+    const result = await server.fanoutGroupMessage(recipients, packet, !!silent)
     res.json({ ok: true, ...result })
   } catch (err) {
     res.status(500).json({ error: err.message })
@@ -545,6 +625,22 @@ app.post('/api/messages/:username', async (req, res) => {
     if (result.error)
       return res.status(result.code).json({ error: result.error })
     res.json(result)
+  } catch (err) {
+    res.status(500).json({ error: err.message })
+  }
+})
+
+app.get('/api/push/vapid-key', (req, res) => {
+  res.json({ publicKey: process.env.VAPID_PUBLIC_KEY || '' })
+})
+
+app.post('/api/push/subscribe', async (req, res) => {
+  try {
+    const { username, subscription, auth } = req.body
+    const result = await server.savePushSubscription(username, subscription, auth)
+    if (result.error)
+      return res.status(result.code).json({ error: result.error })
+    res.json({ ok: true })
   } catch (err) {
     res.status(500).json({ error: err.message })
   }

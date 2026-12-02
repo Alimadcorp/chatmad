@@ -22,6 +22,16 @@
     })
     return r.buffer
   }
+  const urlBase64ToUint8Array = base64String => {
+    const padding = '='.repeat((4 - (base64String.length % 4)) % 4)
+    const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/')
+    const rawData = atob(base64)
+    const outputArray = new Uint8Array(rawData.length)
+    for (let i = 0; i < rawData.length; ++i) {
+      outputArray[i] = rawData.charCodeAt(i)
+    }
+    return outputArray
+  }
 
   function detectDeviceName () {
     const ua = navigator.userAgent || ''
@@ -164,7 +174,7 @@
         onRevoked: hooks.onRevoked || (() => {})
       }
       this.sess = {}
-      this.senderKeys = {} // { [groupId]: { [senderUsername]: { chainId, iteration, chainKey, sigPubB64, sigPrivJwk?, distributedTo?, skipped? } } }
+      this.senderKeys = {}
       this.opks = {}
       this.trustedKeys = {}
       this.opkCounter = 0
@@ -380,7 +390,33 @@
       this.log('Identity registered & locked to your signing key.', 100)
     }
 
-    // --- Device Linking (QR / URL Provisioning) & Session Management ---
+    async subscribePush (swReg) {
+      if (!swReg || !('PushManager' in window)) return false
+      const keyRes = await fetch('/api/push/vapid-key')
+      if (!keyRes.ok) return false
+      const { publicKey } = await keyRes.json()
+      if (!publicKey) return false
+
+      let subscription = await swReg.pushManager.getSubscription()
+      if (!subscription) {
+        subscription = await swReg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(publicKey)
+        })
+      }
+
+      const res = await fetch('/api/push/subscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: this.u,
+          subscription: subscription.toJSON(),
+          auth: await this.makeAuth('PUSH')
+        })
+      })
+      return res.ok
+    }
+
     static async createLinkRequest () {
       const code = hex(crypto.getRandomValues(new Uint8Array(12)))
       const eph = await C.genDH()
@@ -709,23 +745,22 @@
       return mySk
     }
 
-    sendGroup (group, text, img = null, msgId = null) {
+    sendGroup (group, text, img = null, msgId = null, silent = false) {
       const lockKey = `grp:${group.id}`
       const prev = this.sendLocks[lockKey] || Promise.resolve()
       const next = prev
         .catch(() => {})
-        .then(() => this._sendGroupInternal(group, text, img, msgId))
+        .then(() => this._sendGroupInternal(group, text, img, msgId, silent))
       this.sendLocks[lockKey] = next
       return next
     }
 
-    async _sendGroupInternal (group, text, img = null, msgId = null) {
+    async _sendGroupInternal (group, text, img = null, msgId = null, silent = false) {
       const recipients = (group.members || []).filter(m => m && m !== this.u)
       if (!recipients.length) throw new Error('Group has no other members')
 
       const mySk = await this.ensureAndDistributeMySenderKey(group)
 
-      // O(1) Symmetric Sender-Key Ratchet step
       const { mk, ck } = await C.kdfCK(ub64(mySk.chainKey))
       mySk.chainKey = b64(ck)
       const iter = mySk.iteration++
@@ -764,11 +799,10 @@
         signature
       }
 
-      // Single upload to relay -> server fans out pointers to all recipients
       const res = await fetch('/api/group/send', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ recipients, packet })
+        body: JSON.stringify({ recipients, packet, silent })
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'Group relay failed')
@@ -843,12 +877,11 @@
       }
     }
 
-    // --- 1-on-1 Double Ratchet + Control Messages (SenderKey Dist & Receipts) ---
-    send (text, target, img = null, controlPayload = null, msgId = null) {
+    send (text, target, img = null, controlPayload = null, msgId = null, silent = false) {
       const prev = this.sendLocks[target] || Promise.resolve()
       const next = prev
         .catch(() => {})
-        .then(() => this._sendInternal(text, target, img, controlPayload, msgId))
+        .then(() => this._sendInternal(text, target, img, controlPayload, msgId, silent))
       this.sendLocks[target] = next
       return next
     }
@@ -857,13 +890,13 @@
       if (!target || target === this.u || !msgIds?.length) return
       return this.send('', target, null, {
         type: 'RECEIPT',
-        status, // 'delivered' | 'read'
+        status,
         msgIds,
         groupId
       }).catch(() => {})
     }
 
-    async _sendInternal (text, target, img = null, controlPayload = null, msgId = null) {
+    async _sendInternal (text, target, img = null, controlPayload = null, msgId = null, silent) {
       if (target === this.u) throw new Error('Cannot message yourself')
       const isNewSession = !this.sess[target]
       if (isNewSession) await this.x3dhOut(target)
@@ -913,7 +946,8 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             to: target,
-            payload: { sealedHeader, encrypted }
+            payload: { sealedHeader, encrypted },
+            silent: isControl || silent
           })
         })
         if (!res.ok) {

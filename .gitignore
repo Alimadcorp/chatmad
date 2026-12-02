@@ -13,3 +13,5 @@ bun.lock
 package-lock.json
 storage/
 .vercel
+.env.*
+!.env.example
