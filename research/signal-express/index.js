@@ -3,14 +3,23 @@ const fs = require('fs')
 const path = require('path')
 const crypto = require('crypto')
 
-const webpush = require('web-push')
-
-if (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
-  webpush.setVapidDetails(
-    process.env.VAPID_SUBJECT || 'mailto:admin@localhost',
-    process.env.VAPID_PUBLIC_KEY,
-    process.env.VAPID_PRIVATE_KEY
-  )
+let _webpushPromise = null
+async function getWebPush () {
+  if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) {
+    return null
+  }
+  if (!_webpushPromise) {
+    _webpushPromise = import('web-push').then(mod => {
+      const wp = mod.default || mod
+      wp.setVapidDetails(
+        process.env.VAPID_SUBJECT || 'mailto:admin@localhost',
+        process.env.VAPID_PUBLIC_KEY,
+        process.env.VAPID_PRIVATE_KEY
+      )
+      return wp
+    })
+  }
+  return _webpushPromise
 }
 
 class SignalServer {
@@ -233,7 +242,9 @@ class SignalServer {
   }
 
   async sendPushNotification (username, payload) {
-    if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) return
+    const wp = await getWebPush()
+    if (!wp) return
+
     const user = await this.getUser(username)
     if (!user || !Array.isArray(user.pushSubs) || user.pushSubs.length === 0) return
 
@@ -241,7 +252,7 @@ class SignalServer {
     await Promise.all(
       user.pushSubs.map(async sub => {
         try {
-          await webpush.sendNotification(sub, JSON.stringify(payload))
+          await wp.sendNotification(sub, JSON.stringify(payload))
         } catch (err) {
           if (err.statusCode === 404 || err.statusCode === 410) {
             deadEndpoints.add(sub.endpoint)
