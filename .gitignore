@@ -1,0 +1,6 @@
+# local download of github.com/signalapp/libsignal, ignore it
+libsignal/
+# history of work/devlogs
+.workhistory
+# bash script to count number of lines in .workhistory
+.count
