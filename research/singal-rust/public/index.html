@@ -2097,7 +2097,7 @@
             startLogin();
           }
         } catch (e) {}
-      }, 2000);
+      }, 200);
     }
 
     let activeLinkReq = null;
@@ -2185,7 +2185,7 @@
         await client.approveDeviceLink(parts[0], decodeURIComponent(parts[1]), store);
         $('approve-link-input').value = '';
         notify('Device linked!', true);
-        setTimeout(refreshActiveDevices, 1200);
+        setTimeout(refreshActiveDevices, 200);
       } catch (err) {
         notify(err.message);
       }
@@ -3042,7 +3042,7 @@
           } catch (e) {
             setConnectionState(false);
           }
-        }, 2000);
+        }, 100);
 
         setInterval(() => {
           updateTopbarSubtitle();

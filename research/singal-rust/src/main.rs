@@ -1014,9 +1014,8 @@ impl eframe::App for SingalGuiApp {
             });
         });
 
-        if self.hidden {
-            ctx.request_repaint_after(Duration::from_secs(1));
-        } else {
+        let focused = ctx.input(|i| i.viewport().focused).unwrap_or(false);
+        if focused && !self.hidden {
             ctx.request_repaint_after(Duration::from_millis(500));
         }
     }
@@ -1109,7 +1108,14 @@ fn main() -> eframe::Result<()> {
     let show_item = MenuItem::new("Open Dashboard", true, None);
     let quit_item = MenuItem::new("Quit Server", true, None);
     let show_id = show_item.id().clone();
-    let quit_id = quit_item.id().clone();
+    let quit_id_clone = quit_id.clone();
+    let controller_clone = Arc::clone(&controller);
+    MenuEvent::set_event_handler(Some(move |event: tray_icon::menu::MenuEvent| {
+        if event.id == quit_id_clone {
+            controller_clone.running.store(false, Ordering::Relaxed);
+            std::process::exit(0);
+        }
+    }));
     let _ = tray_menu.append(&show_item);
     let _ = tray_menu.append(&quit_item);
 
@@ -1132,6 +1138,21 @@ fn main() -> eframe::Result<()> {
         options,
         Box::new(move |cc| {
             cc.egui_ctx.set_visuals(egui::Visuals::dark());
+            let egui_ctx = cc.egui_ctx.clone();
+            let show_id_clone = show_id.clone();
+            let quit_id_clone = quit_id.clone();
+            let controller_clone = Arc::clone(&controller);
+            MenuEvent::set_event_handler(Some(move |event: tray_icon::menu::MenuEvent| {
+                if event.id == quit_id_clone {
+                    controller_clone.running.store(false, Ordering::Relaxed);
+                    std::process::exit(0);
+                } else if event.id == show_id_clone {
+                    egui_ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
+                    egui_ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
+                    egui_ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+                    egui_ctx.request_repaint();
+                }
+            }));
             Ok(Box::new(SingalGuiApp {
                 state,
                 controller,
