@@ -10,6 +10,7 @@
   "author": "Gemini",
   "type": "commonjs",
   "dependencies": {
-    "express": "^5.3.0"
+    "express": "^5.3.0",
+    "vercel": "^68.2.0"
   }
 }

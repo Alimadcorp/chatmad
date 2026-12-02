@@ -12,3 +12,4 @@ node_modules/
 bun.lock
 package-lock.json
 storage/
+.vercel

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>The Signal Protocol</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -27,6 +27,7 @@
     box-sizing: border-box;
     margin: 0;
     padding: 0;
+    -webkit-tap-highlight-color: transparent;
   }
 
   body {
@@ -38,6 +39,9 @@
     display: flex;
     flex-direction: column;
     -webkit-font-smoothing: antialiased;
+    overscroll-behavior: none;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
   }
 
   h1, h2, h3, .brand {
@@ -51,7 +55,7 @@
 
   #notice {
     position: fixed;
-    top: 16px;
+    top: calc(16px + env(safe-area-inset-top));
     left: 50%;
     transform: translateX(-50%);
     z-index: 999;
@@ -65,6 +69,76 @@
     font-weight: 500;
     box-shadow: 0 10px 30px rgba(0,0,0,0.4);
     backdrop-filter: blur(8px);
+    max-width: 90vw;
+    text-align: center;
+  }
+
+  #notch {
+    position: fixed;
+    top: calc(10px + env(safe-area-inset-top));
+    left: 50%;
+    transform: translate(-50%, -140%);
+    z-index: 998;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    width: min(360px, 92vw);
+    overflow: hidden;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.5);
+    transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  #notch.show {
+    transform: translate(-50%, 0);
+  }
+
+  .notch-content {
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .notch-avatar {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    background: var(--bg-body);
+    color: var(--primary);
+    font-family: 'Sour Gummy', cursive;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .notch-text {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .notch-sender {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--primary);
+  }
+
+  .notch-msg {
+    font-size: 13px;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .notch-ribbon {
+    height: 3px;
+    width: 100%;
+    background: var(--primary);
+    transform-origin: left;
   }
 
   #auth-screen {
@@ -120,6 +194,7 @@
     font-size: 12px;
     cursor: pointer;
     transition: 0.2s;
+    user-select: none;
   }
 
   .chip:hover {
@@ -134,7 +209,7 @@
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
     padding: 12px 14px;
-    font-size: 14px;
+    font-size: 16px;
     outline: none;
     transition: border-color 0.2s, box-shadow 0.2s;
     width: 100%;
@@ -162,9 +237,12 @@
     align-items: center;
     justify-content: center;
     gap: 8px;
+    user-select: none;
+    touch-action: manipulation;
   }
 
-  button:active { transform: scale(0.98); }
+  button:active { transform: scale(0.97); }
+  button:disabled { opacity: 0.5; pointer-events: none; }
 
   .btn-primary {
     background: var(--primary);
@@ -204,7 +282,21 @@
     height: 100%;
     width: 0%;
     background: var(--primary);
-    transition: width 0.25s ease;
+    transition: width 0.25s ease, background 0.2s ease;
+  }
+
+  .progress-fill.error {
+    background: var(--danger);
+  }
+
+  .progress-fill.indeterminate {
+    width: 40% !important;
+    animation: slideIndet 1s infinite ease-in-out;
+  }
+
+  @keyframes slideIndet {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(260%); }
   }
 
   #app {
@@ -213,6 +305,8 @@
     height: 100%;
     padding: 12px;
     gap: 12px;
+    position: relative;
+    overflow: hidden;
   }
 
   .sidebar {
@@ -224,6 +318,19 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
+  }
+
+  .sidebar-backdrop {
+    display: none;
+  }
+
+  .menu-btn {
+    display: none;
+    background: var(--bg-body);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 6px 10px;
+    font-size: 16px;
   }
 
   .sidebar-header {
@@ -277,7 +384,7 @@
 
   .new-chat-box input {
     padding: 8px 12px;
-    font-size: 13px;
+    font-size: 14px;
   }
 
   .new-chat-box button {
@@ -311,6 +418,7 @@
     cursor: pointer;
     transition: 0.15s;
     border: 1px solid transparent;
+    user-select: none;
   }
 
   .contact-item:hover {
@@ -553,6 +661,17 @@
     flex-direction: column;
     gap: 8px;
     background: color-mix(in oklab, var(--bg-body) 35%, transparent);
+    position: relative;
+  }
+
+  #send-prog-track {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    border-radius: 0;
+    display: none;
   }
 
   .composer-row {
@@ -582,6 +701,7 @@
     cursor: pointer;
     flex-shrink: 0;
     transition: 0.2s;
+    user-select: none;
   }
 
   .file-btn:hover, .file-btn.has-file {
@@ -633,20 +753,58 @@
 
   @media (max-width: 720px) {
     #app {
-      flex-direction: column;
-      padding: 8px;
-      gap: 8px;
+      padding: 6px;
+      gap: 0;
+    }
+    .menu-btn {
+      display: inline-flex;
+    }
+    .sidebar-backdrop {
+      display: block;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      z-index: 40;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    .sidebar-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
     }
     .sidebar {
-      width: 100%;
-      max-height: 36vh;
+      position: fixed;
+      top: calc(6px + env(safe-area-inset-top));
+      bottom: calc(6px + env(safe-area-inset-bottom));
+      left: 6px;
+      width: min(300px, 82vw);
+      max-height: none;
+      z-index: 50;
+      transform: translateX(calc(-100% - 16px));
+      transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1);
+      box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+    }
+    .sidebar.open {
+      transform: translateX(0);
+    }
+    .topbar {
+      padding: 10px 12px;
+      gap: 8px;
+    }
+    .active-peer h2 {
+      font-size: 18px;
     }
     .msg-bubble {
       max-width: 86%;
     }
     .telemetry {
-      width: 100%;
-      justify-content: space-between;
+      padding: 4px 10px;
+      font-size: 11px;
+      gap: 8px;
+    }
+    .composer {
+      padding: 10px 12px;
     }
   }
 </style>
@@ -654,6 +812,17 @@
 <body>
 
 <div id="notice"></div>
+
+<div id="notch" onclick="onNotchClick()">
+  <div class="notch-content">
+    <div class="notch-avatar" id="notch-av"></div>
+    <div class="notch-text">
+      <div class="notch-sender" id="notch-sender"></div>
+      <div class="notch-msg" id="notch-msg"></div>
+    </div>
+  </div>
+  <div class="notch-ribbon" id="notch-ribbon"></div>
+</div>
 
 <div id="auth-screen">
   <div class="auth-card">
@@ -665,7 +834,7 @@
     <div id="saved-accounts" class="saved-chips"></div>
 
     <input type="text" id="user" placeholder="Enter your username (e.g. alice)" onkeydown="if(event.key==='Enter') startLogin()">
-    <button class="btn-primary" onclick="startLogin()">Connect</button>
+    <button class="btn-primary" id="login-btn" onclick="startLogin()">Connect</button>
 
     <div class="progress-track">
       <div class="progress-fill" id="prog"></div>
@@ -676,7 +845,8 @@
 </div>
 
 <div id="app">
-  <aside class="sidebar">
+  <div class="sidebar-backdrop" id="sidebar-backdrop" onclick="toggleSidebar(false)"></div>
+  <aside class="sidebar" id="sidebar">
     <div class="sidebar-header">
       <div class="brand">Signal</div>
       <div class="user-pill" title="Your Identity">
@@ -699,7 +869,7 @@
         <span>OPKs: <b>—</b></span>
       </div>
       <div class="footer-actions">
-        <button class="btn-ghost" onclick="client.replenishOPKs(10)">+10 Prekeys</button>
+        <button class="btn-ghost" onclick="replenishKeys()">+10 Prekeys</button>
         <button class="btn-ghost btn-danger" onclick="wipeKeys()">Reset</button>
       </div>
     </div>
@@ -708,6 +878,7 @@
   <main class="main-pane">
     <header class="topbar">
       <div class="active-peer">
+        <button class="menu-btn" onclick="toggleSidebar()" aria-label="Chats">☰</button>
         <h2 id="chat-title">Select a contact</h2>
         <span class="ratchet-tag" id="ratchet-badge" style="display:none"></span>
       </div>
@@ -731,6 +902,9 @@
     </div>
 
     <div class="composer">
+      <div class="progress-track" id="send-prog-track">
+        <div class="progress-fill" id="send-prog"></div>
+      </div>
       <div id="file-preview">
         <span id="file-name"></span>
         <a href="#" style="color:var(--danger);text-decoration:none" onclick="clearFile();return false">✕</a>
@@ -740,8 +914,8 @@
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
           <input type="file" id="img" accept="image/*" style="display:none" onchange="onFileSelect()">
         </label>
-        <textarea id="txt" rows="1" placeholder="Write an encrypted message..." onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault();handleSend();}"></textarea>
-        <button class="btn-primary send-btn" onclick="handleSend()">Send</button>
+        <textarea id="txt" rows="1" placeholder="Type a message" onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault();handleSend();}"></textarea>
+        <button class="btn-primary send-btn" id="send-btn" onclick="handleSend()">Send</button>
       </div>
     </div>
 
@@ -763,6 +937,8 @@ let client = null;
 let myUsername = '';
 let activePeer = null;
 let isConnected = false;
+let notchPeer = null;
+let notchTimer = null;
 
 const STORAGE_KEY = 'signal_ui_state_v1';
 let store = {
@@ -793,6 +969,56 @@ function updateFlowRate() {
   else if (bps > 0) formatted = Math.round(bps) + ' B/s';
 
   $('flow-rate').textContent = formatted;
+}
+
+function toggleSidebar(force) {
+  const sb = $('sidebar');
+  const bd = $('sidebar-backdrop');
+  const open = typeof force === 'boolean' ? force : !sb.classList.contains('open');
+  sb.classList.toggle('open', open);
+  bd.classList.toggle('open', open);
+}
+
+function showNotch(sender, text) {
+  notchPeer = sender;
+  $('notch-av').textContent = sender.slice(0, 2).toUpperCase();
+  $('notch-sender').textContent = '@' + sender;
+  $('notch-msg').textContent = text || 'Sent an image';
+
+  const ribbon = $('notch-ribbon');
+  ribbon.style.transition = 'none';
+  ribbon.style.transform = 'scaleX(1)';
+  void ribbon.offsetWidth;
+
+  $('notch').classList.add('show');
+  ribbon.style.transition = 'transform 2.2s linear';
+  ribbon.style.transform = 'scaleX(0)';
+
+  clearTimeout(notchTimer);
+  notchTimer = setTimeout(() => {
+    $('notch').classList.remove('show');
+  }, 2200);
+}
+
+function onNotchClick() {
+  $('notch').classList.remove('show');
+  clearTimeout(notchTimer);
+  if (notchPeer) selectPeer(notchPeer);
+}
+
+function setSendProgress(pct, state) {
+  const track = $('send-prog-track');
+  const bar = $('send-prog');
+  if (pct === null) {
+    track.style.display = 'none';
+    bar.classList.remove('error', 'indeterminate');
+    bar.style.width = '0%';
+    return;
+  }
+  track.style.display = 'block';
+  bar.classList.toggle('error', state === 'error');
+  bar.classList.toggle('indeterminate', state === 'indeterminate');
+  if (state !== 'indeterminate') bar.style.width = pct + '%';
 }
 
 function setConnectionState(connected) {
@@ -845,7 +1071,9 @@ function notify(msg) {
 
 function appendLog(msg, progress) {
   if (progress !== null && progress !== undefined) {
-    $('prog').style.width = progress + '%';
+    const p = $('prog');
+    p.classList.remove('error', 'indeterminate');
+    p.style.width = progress + '%';
   }
   const line = `[${new Date().toLocaleTimeString()}] ${msg}`;
   $('log-latest').textContent = msg.slice(0, 48);
@@ -872,6 +1100,7 @@ function selectPeer(peer) {
   updateRatchetBadge();
   renderContactList();
   renderChatFeed();
+  toggleSidebar(false);
 }
 
 function addPeerFromInput() {
@@ -990,11 +1219,12 @@ function handleIncomingMessage(m) {
     isMe: false
   });
 
-  if (activePeer === m.from) {
+  if (activePeer === m.from && !document.hidden) {
     store.unreads[m.from] = 0;
     renderChatFeed();
   } else {
     store.unreads[m.from] = (store.unreads[m.from] || 0) + 1;
+    showNotch(m.from, m.text);
   }
   store.peers = [m.from, ...store.peers.filter(p => p !== m.from)];
   saveStore();
@@ -1004,6 +1234,13 @@ function handleIncomingMessage(m) {
 async function startLogin() {
   const username = $('user').value.trim();
   if (!username) return notify('Enter a username first.');
+
+  const btn = $('login-btn');
+  const prog = $('prog');
+  btn.disabled = true;
+  prog.classList.remove('error');
+  prog.classList.add('indeterminate');
+  prog.style.width = '15%';
 
   try {
     client = new SignalClient(username, {
@@ -1018,6 +1255,8 @@ async function startLogin() {
     });
 
     await client.init();
+    prog.classList.remove('indeterminate');
+    prog.style.width = '100%';
     myUsername = username;
 
     if (!store.savedSelf.includes(username)) {
@@ -1034,6 +1273,7 @@ async function startLogin() {
       selectPeer(store.peers[0]);
     } else {
       renderContactList();
+      toggleSidebar(true);
     }
 
     setInterval(async () => {
@@ -1055,8 +1295,31 @@ async function startLogin() {
 
     client.poll();
   } catch (err) {
+    prog.classList.remove('indeterminate');
+    prog.classList.add('error');
+    prog.style.width = '100%';
+    btn.disabled = false;
     appendLog('Error: ' + err.message);
     notify(err.message);
+    setTimeout(() => {
+      if ($('auth-screen').style.display !== 'none') {
+        prog.classList.remove('error');
+        prog.style.width = '0%';
+      }
+    }, 1500);
+  }
+}
+
+async function replenishKeys() {
+  if (!client) return;
+  setSendProgress(30, 'indeterminate');
+  try {
+    await client.replenishOPKs(10);
+    setSendProgress(100);
+    setTimeout(() => setSendProgress(null), 400);
+  } catch (e) {
+    setSendProgress(100, 'error');
+    setTimeout(() => setSendProgress(null), 1000);
   }
 }
 
@@ -1083,17 +1346,27 @@ async function handleSend() {
   if (!target) return notify('Select or add a recipient username first.');
   if (!text && !file) return;
 
+  const btn = $('send-btn');
+  btn.disabled = true;
+  setSendProgress(20);
+
   let img = null;
   if (file) {
     img = await new Promise(res => {
       const fr = new FileReader();
+      fr.onprogress = e => {
+        if (e.lengthComputable) setSendProgress(20 + Math.round((e.loaded / e.total) * 35));
+      };
       fr.onload = () => res(fr.result);
       fr.readAsDataURL(file);
     });
   }
 
+  setSendProgress(60, 'indeterminate');
+
   try {
     const info = await client.send(text, target, img);
+    setSendProgress(100);
     recordBytes({ text, img });
     setConnectionState(true);
     ensurePeer(target);
@@ -1119,9 +1392,14 @@ async function handleSend() {
 
     $('txt').value = '';
     clearFile();
+    setTimeout(() => setSendProgress(null), 350);
   } catch (err) {
+    setSendProgress(100, 'error');
     appendLog('Send blocked: ' + err.message);
     notify(err.message);
+    setTimeout(() => setSendProgress(null), 1200);
+  } finally {
+    btn.disabled = false;
   }
 }
 
