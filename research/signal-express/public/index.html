@@ -1499,8 +1499,6 @@ async function startLogin() {
     $('app').style.display = 'flex';
     $('me').textContent = username;
     setConnectionState(true);
-
-    // Handle shareable #username / ?username URL target
     if (pendingTargetPeer && pendingTargetPeer !== myUsername) {
       selectPeer(pendingTargetPeer);
       history.replaceState(null, '', location.pathname);
