@@ -1176,9 +1176,12 @@ enum Modal {
     ServerMenu {
         selected: usize,
         adding: bool,
-        add_step: usize, // 0 = URL, 1 = Label
+        add_step: usize,
         new_url: String,
         new_name: String,
+    },
+    Logout {
+        selected: usize,
     },
     Logs,
 }
@@ -1249,6 +1252,29 @@ impl TuiApp {
             new_url: String::new(),
             new_name: String::new(),
         };
+    }
+
+    fn logout_current(&mut self) {
+        let prev_user = {
+            let mut st = self.shared.lock().unwrap();
+            let prev = st.store.active_user.take();
+            st.connected = false;
+            st.presence.clear();
+            st.typing.clear();
+            st.active_devices.clear();
+            st.pending_links.clear();
+            st.profile_sent_to.clear();
+            st.store.save();
+            if let Some(ref u) = prev {
+                st.log(format!("Signed out of @{u}."));
+                st.notify(format!("Signed out of @{u}"), false);
+            }
+            prev
+        };
+        self.active_chat = None;
+        self.composer_buf.clear();
+        self.input_buf = prev_user.unwrap_or_default();
+        self.modal = Modal::Login;
     }
 
     fn switch_active_server(&self, url: String) {
@@ -1535,6 +1561,10 @@ impl TuiApp {
                     self.modal = Modal::NewChat;
                     return;
                 }
+                KeyCode::Char('o') => {
+                    self.modal = Modal::Logout { selected: 0 };
+                    return;
+                }
                 KeyCode::Char('g') => {
                     self.input_buf.clear();
                     self.modal = Modal::NewGroup {
@@ -1692,6 +1722,41 @@ impl TuiApp {
                 KeyCode::Char(c) => self.input_buf.push(c),
                 _ => {}
             },
+            Modal::Logout { selected } => {
+                let accounts: Vec<String> = {
+                    let mut list: Vec<String> = self
+                        .shared
+                        .lock()
+                        .unwrap()
+                        .store
+                        .accounts
+                        .keys()
+                        .cloned()
+                        .collect();
+                    list.sort();
+                    list
+                };
+                let total = accounts.len() + 1;
+                match code {
+                    KeyCode::Esc => self.modal = Modal::None,
+                    KeyCode::Up | KeyCode::Char('k') => {
+                        *selected = if *selected == 0 { total - 1 } else { *selected - 1 };
+                    }
+                    KeyCode::Down | KeyCode::Char('j') => {
+                        *selected = (*selected + 1) % total;
+                    }
+                    KeyCode::Enter => {
+                        if *selected == 0 {
+                            self.logout_current();
+                        } else if let Some(target_user) = accounts.get(*selected - 1).cloned() {
+                            self.logout_current();
+                            self.input_buf = target_user;
+                            self.submit_login();
+                        }
+                    }
+                    _ => {}
+                }
+            },
             Modal::LinkAccount {
                 code: link_code,
                 priv_kp,
@@ -1766,7 +1831,7 @@ impl TuiApp {
                         }
                     } else {
                         let gname = name.trim().to_string();
-                        let me = self.my_username().unwrap_or_default();
+                        let me = self.shared.lock().unwrap().store.active_user.clone().unwrap_or_default();
                         let mut mems: Vec<String> = members
                             .split(',')
                             .map(|s| s.trim().trim_start_matches('@').to_string())
@@ -1870,8 +1935,8 @@ impl TuiApp {
                                 .replace("%2B", "+")
                                 .replace("%2F", "/")
                                 .replace("%3D", "=");
-                            self.approve_link(&lcode, &pub_b64);
                             link_input.clear();
+                            self.approve_link(&lcode, &pub_b64);
                         }
                     } else {
                         let pending = self.shared.lock().unwrap().pending_links.first().cloned();
@@ -2506,6 +2571,8 @@ fn render_bottom_bar(f: &mut Frame, _app: &TuiApp, area: Rect) {
         Span::styled(" Logs  ", Style::default().fg(TEXT_DIM)),
         Span::styled("Ctrl+S", Style::default().fg(PRIMARY).add_modifier(Modifier::BOLD)),
         Span::styled(" Servers  ", Style::default().fg(TEXT_DIM)),
+        Span::styled("Ctrl+O", Style::default().fg(WARNING).add_modifier(Modifier::BOLD)),
+        Span::styled(" Account  ", Style::default().fg(TEXT_DIM)),
         Span::styled("Ctrl+Q", Style::default().fg(DANGER).add_modifier(Modifier::BOLD)),
         Span::styled(" Quit", Style::default().fg(TEXT_DIM)),
     ]);
@@ -2568,6 +2635,69 @@ fn render_modal(f: &mut Frame, app: &TuiApp, area: Rect) {
                     .borders(Borders::ALL)
                     .border_type(BorderType::Rounded)
                     .border_style(Style::default().fg(PRIMARY))
+                    .style(Style::default().bg(BG_SURFACE)),
+            );
+            f.render_widget(p, box_rect);
+        }
+        Modal::Logout { selected } => {
+            let box_rect = centered_rect(54, 14, area);
+            f.render_widget(Clear, box_rect);
+            let (cur_user, mut accounts) = {
+                let st = app.shared.lock().unwrap();
+                (
+                    st.store.active_user.clone().unwrap_or_default(),
+                    st.store.accounts.keys().cloned().collect::<Vec<String>>(),
+                )
+            };
+            accounts.sort();
+
+            let mut lines = vec![
+                Line::from(Span::styled(
+                    format!("Signed in as @{cur_user}"),
+                    Style::default().fg(TEXT_DIM),
+                )),
+                Line::from(""),
+            ];
+
+            let is_sel0 = *selected == 0;
+            lines.push(Line::from(Span::styled(
+                format!("{} Sign Out (go to Login / New Account)", if is_sel0 { "▸" } else { " " }),
+                Style::default()
+                    .fg(DANGER)
+                    .bg(if is_sel0 { BG_ELEVATED } else { BG_SURFACE })
+                    .add_modifier(Modifier::BOLD),
+            )));
+
+            if !accounts.is_empty() {
+                lines.push(Line::from(""));
+                lines.push(Line::from(Span::styled(
+                    " Quick-Switch Saved Local Account:",
+                    Style::default().fg(PRIMARY),
+                )));
+                for (i, acc_name) in accounts.iter().enumerate() {
+                    let is_sel = *selected == i + 1;
+                    let badge = if acc_name == &cur_user { " (current)" } else { "" };
+                    lines.push(Line::from(Span::styled(
+                        format!("{} @{}{}", if is_sel { "▸" } else { " " }, acc_name, badge),
+                        Style::default()
+                            .fg(if acc_name == &cur_user { SUCCESS } else { TEXT })
+                            .bg(if is_sel { BG_ELEVATED } else { BG_SURFACE }),
+                    )));
+                }
+            }
+
+            lines.push(Line::from(""));
+            lines.push(Line::from(Span::styled(
+                " Enter: Confirm  │  Esc: Cancel",
+                Style::default().fg(TEXT_DIM),
+            )));
+
+            let p = Paragraph::new(lines).block(
+                Block::default()
+                    .title(" Account & Session ")
+                    .borders(Borders::ALL)
+                    .border_type(BorderType::Rounded)
+                    .border_style(Style::default().fg(WARNING))
                     .style(Style::default().bg(BG_SURFACE)),
             );
             f.render_widget(p, box_rect);
@@ -2793,7 +2923,12 @@ fn render_modal(f: &mut Frame, app: &TuiApp, area: Rect) {
                 )),
             ];
             for d in devices {
-                lines.push(Line::from(format!("  • {} ({})", d.name, d.device_id)));
+                lines.push(Line::from(format!(
+                    "  • {} ({}) — last seen {}",
+                    d.name,
+                    d.device_id,
+                    format_hhmm(d.last_seen)
+                )));
             }
             if !pending.is_empty() {
                 lines.push(Line::from(""));
