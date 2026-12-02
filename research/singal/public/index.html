@@ -2066,7 +2066,7 @@
     }
 
     async function startQrDeviceLink() {
-      const req = await SignalClient.createLinkRequest();
+      const req = await SingalClient.createLinkRequest();
       activeLinkReq = req;
       activeLinkUrl = req.linkUrl;
       const box = $('qr-container');
@@ -2087,7 +2087,7 @@
       clearInterval(linkPollTimer);
       linkPollTimer = setInterval(async () => {
         try {
-          const linkedUser = await SignalClient.completeLinkLogin(req.code, req.privJwk);
+          const linkedUser = await SingalClient.completeLinkLogin(req.code, req.privJwk);
           if (linkedUser) {
             clearInterval(linkPollTimer);
             closeQrLinkModal();
@@ -2110,7 +2110,7 @@
       const btn = $('send-self-link-btn');
       btn.disabled = true;
       try {
-        await SignalClient.requestLinkFromAccount(target, activeLinkReq.code, activeLinkReq.pubB64);
+        await SingalClient.requestLinkFromAccount(target, activeLinkReq.code, activeLinkReq.pubB64);
         notify(`Request sent to @${target}! Tap the notification on your logged-in device to approve.`, true);
       } catch (err) {
         notify(err.message);
@@ -2960,7 +2960,7 @@
       prog.style.width = '15%';
 
       try {
-        client = new SignalClient(username, {
+        client = new SingalClient(username, {
           onLog: appendLog,
           onStateChange: renderState,
           onMessage: handleIncomingMessage,

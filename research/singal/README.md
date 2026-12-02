@@ -1,6 +1,6 @@
-## signal-express
+## singal
 
-`signal-express` is an end-to-end encrypted client that supports messaging text and images through the browser, generated using Gemini Hydrogen Medium. Live demo at https://testing.chat.alimad.co
+`singal` is a demo of the Signal protocol, an end-to-end encrypted client that supports messaging text and images through the browser, generated using Gemini Hydrogen Medium. Live demo at https://testing.chat.alimad.co. Although it is quite good by itself, i'll be using this to learn how to make my own.
 
 ## contents
 

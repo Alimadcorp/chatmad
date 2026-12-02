@@ -149,7 +149,7 @@
     }
   }
 
-  class SignalClient {
+  class SingalClient {
     constructor (username, hooks = {}) {
       if (!window.crypto?.subtle) {
         throw new Error(
@@ -1208,5 +1208,5 @@
     }
   }
 
-  window.SignalClient = SignalClient
+  window.SingalClient = SingalClient
 })()

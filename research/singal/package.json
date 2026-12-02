@@ -1,7 +1,7 @@
 {
-  "name": "signal-express",
+  "name": "singal",
   "version": "1.0.0",
-  "description": "end-to-end encrypted communication web application",
+  "description": "end-to-end encrypted communication web application as a demo for the Signal protocol",
   "main": "index.js",
   "scripts": {
     "dev": "node --watch index.js"
