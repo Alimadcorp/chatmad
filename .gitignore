@@ -22,3 +22,6 @@ Cargo.lock
 
 # outfiles
 *.out
+
+# vscode stuff
+.vscode/
