@@ -8,18 +8,29 @@ import os, sys
 # ./otp.py decrypt datafile.encrypted datafile.key datafile.plain
 
 def bi(b):
-    # b - bytes to encode as an integer
-    
+    # convert b (bytes datatype) to integer
+    i = 0 # start w/ 0
+    for x in reversed(b):
+        i <<= 8
+        i |= x # add integer value of current byte to the total
     return i
 
 def ib(i, length):
-    # i - an integer to encode as bytes
-    # length - specifies in how many bytes the integer should be encoded
+    # convert i (integer) back to bytes
+    # length specifies in how many bytes the integer should be encoded
     b = b''
+    for _ in range(length):
+        b += bytes([i & 0xFF])
+        i >>= 8
     return b
     
-def encrypt(pfile, kfile, cfile):
-    pass
+def encrypt(pfile, kfile, cfile): # p - input, k - key, c - output
+    with open(pfile, "rb") as f: # "rb" is read bytes
+        message = f.read()
+    with open(kfile, "rb") as f:
+        key = f.read()
+    with open(cfile, "wb") as f: # "wb" is write bytes
+        f.write(output)
 
 def decrypt(cfile, kfile, pfile):
     pass
