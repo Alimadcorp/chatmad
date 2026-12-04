@@ -27,8 +27,15 @@ def ib(i, length):
 def encrypt(pfile, kfile, cfile): # p - input, k - key, c - output
     with open(pfile, "rb") as f: # "rb" is read bytes
         message = f.read()
-    with open(kfile, "rb") as f:
-        key = f.read()
+    try:
+        with open(kfile, "xb") as f:
+            key = f.read()
+    except FileExistsError:
+        key = ib(os.urandom(len(message)))
+        f.write(key)
+    
+    
+    
     with open(cfile, "wb") as f: # "wb" is write bytes
         f.write(output)
 
