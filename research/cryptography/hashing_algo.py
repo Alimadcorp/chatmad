@@ -9,14 +9,19 @@
 
 # Helpful functions / classes
 
-# No libraries except typing and math will be used
+# No libraries except time and math will be used
 
 from algorithms.md5 import md5
+import time
 
 def main() -> None:
     phrase = b"bananas are amazing"
     target = "md5"
+
+    start = time.perf_counter()
     out = md5(phrase)
+    elapsed_ms = (time.perf_counter() - start) * 1000
+
     GREEN = "\033[92m"
     RED = "\033[91m"
     RESET = "\033[0m"
@@ -24,6 +29,7 @@ def main() -> None:
     exp = expected[target]
     print(f"Calculated {target.upper()}: {calc}")
     print(f"Expected {target.upper()}:   {exp}")
+    print(f"Time taken:     {elapsed_ms:.4f} ms")
     if calc == exp: print(f"{GREEN}Matched!{RESET}")
     else: print(f"{RED}Mismatched{RESET}")
     diff: str = "".join(
