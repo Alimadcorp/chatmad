@@ -1,7 +1,6 @@
 # https://www.rfc-editor.org/info/rfc1321
 # md5, implementation by Muhammad Ali
 
-import struct
 from math import sin
 
 MSK = 0xFFFFFFFF
@@ -17,7 +16,6 @@ shifts: tuple[int, ...] = tuple(
     [6, 10, 15, 21] * 4
 )
 
-# https://www.rfc-editor.org/info/rfc1321
 def md5(data: bytes) -> bytes:
     length = len(data) * 8
     buf = bytearray(data)
@@ -29,7 +27,7 @@ def md5(data: bytes) -> bytes:
 
     # ! STEP 2: append length
     # length is appended in little-endian order (64b / 8B)
-    buf.extend(struct.pack("<Q", length & 0xFFFFFFFFFFFFFFFF))
+    buf.extend((length & 0xFFFFFFFFFFFFFFFF).to_bytes(8, "little"))
 
     # ! STEP 3: initialize MD buffer
     # a WORD is 32 bits long
@@ -41,9 +39,15 @@ def md5(data: bytes) -> bytes:
     d: int = 0x10325476
 
     # ! STEP 4
-    for offset in range(0, len(buf), 64):
-        # unpack 16 32-bit little-endian chunks for each 512-bit block
-        X = struct.unpack_from("<16I", buf, offset)
+    # divide buf into 32-bit (4-byte) integer chunks
+    M: list[int] = [
+        int.from_bytes(buf[idx : idx + 4], "little")
+        for idx in range(0, len(buf), 4)
+    ]
+
+    for blk in range(0, len(M), 16):
+        # for each 512-bit block
+        X = M[blk : blk + 16]
         # store previous values
         aa, bb, cc, dd = a, b, c, d
 
@@ -85,4 +89,4 @@ def md5(data: bytes) -> bytes:
         d = (d + dd) & MSK
 
     # step 5, join everything and send back
-    return struct.pack("<4I", a, b, c, d)
+    return b"".join(x.to_bytes(4, "little") for x in (a, b, c, d))

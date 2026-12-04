@@ -11,13 +11,12 @@
 
 # No libraries except typing and math will be used
 
-from bitarray import BitArray
 from algorithms.md5 import md5
 
 def main() -> None:
     phrase = b"bananas are amazing"
     target = "md5"
-    out = md5(BitArray.from_bytes(phrase))
+    out = md5(phrase)
     GREEN = "\033[92m"
     RED = "\033[91m"
     RESET = "\033[0m"
