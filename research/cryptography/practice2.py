@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
 # pyright: reportUnusedVariable=false
 # pyright: reportUnusedParameter=false
-from math import log
 import sys
-from typing import Any
 
 # Task 02: ASN.1 DER encoder
 
@@ -93,36 +91,39 @@ def asn1_objectidentifier(oid: list[int]):
     return bytes([tag]) + asn1_len(len(value)) + value
 
 def asn1_sequence(der: bytes):
-    # Encode a SEQUENCE of already DER-encoded elements (tag 0x30).
-    raise NotImplementedError
+    tag = 0x30 # 00 1 10000
+    return bytes([tag]) + asn1_len(len(der)) + der
 
 
 def asn1_set(der: bytes):
-    # Encode a SET of already DER-encoded elements (tag 0x31).
-    raise NotImplementedError
+    tag = 0x31 # 00 1 10001
+    return bytes([tag]) + asn1_len(len(der)) + der
 
 
-def asn1_utf8string(utf8bytes: str):
-    # Encode a UTF8String (tag 0x0C).
-    raise NotImplementedError
-
+def asn1_utf8string(string: str):
+    tag = 0x0C # 00 0 01100
+    return bytes([tag]) + asn1_len(len(string)) + string.encode()
 
 def asn1_utctime(time: str):
-    # Encode a UTCTime string (tag 0x17).
-    raise NotImplementedError
+    tag = 0x17 # 00 0 10111
+    return bytes([tag]) + asn1_len(len(time)) + time.encode()
 
-def asn1_tag_explicit(der: bytes, tag: int):
-    # Wrap already DER-encoded bytes in a context-specific explicit tag.
-    raise NotImplementedError
+def asn1_tag_explicit(der: bytes, tag: int) -> bytes:
+    if tag > 30:
+        print("tag > 30 in explicit tagging")
+        return der
+    exp_tag = 0xA0 | tag # 10 1 xxxxx
+    return bytes([exp_tag]) + asn1_len(len(der)) + der
 
 def main():
     if len(sys.argv) != 2:
         print("Specify output file")
         sys.exit(1)
     
-    der = asn1_objectidentifier([int(x) for x in "1.2.840".split('.')])
+    # der: bytes = asn1_tag_explicit(asn1_sequence(asn1_null()), 5)
+    # der = asn1_objectidentifier([int(x) for x in "1.2.840".split('.')])
     # asn1_boolean(True) + asn1_integer(140) + asn1_bitstring('010101')
-    # der = asn1_tag_explicit(asn1_sequence(asn1_set(asn1_integer(5)+asn1_tag_explicit(asn1_integer(200), 2)+asn1_tag_explicit(asn1_integer(65407), 11))+asn1_boolean(True)+asn1_bitstring("110")+asn1_octetstring(b"\x00\x01" + b"\x02" * 49)+asn1_null()+asn1_objectidentifier([1, 2, 840, 113549, 1])+asn1_utf8string(b"hello.")+asn1_utctime("250223010900Z")), 0)
+    der = asn1_tag_explicit(asn1_sequence(asn1_set(asn1_integer(5)+asn1_tag_explicit(asn1_integer(200), 2)+asn1_tag_explicit(asn1_integer(65407), 11))+asn1_boolean(True)+asn1_bitstring("111")+asn1_octetstring(b"\x00\x01" + b"\x02" * 49)+asn1_null()+asn1_objectidentifier([1, 2, 840, 113549, 1])+asn1_utf8string("hello.")+asn1_utctime("250223010900Z")), 0)
 
     with open(sys.argv[1], "wb") as f:
         _ = f.write(der)
