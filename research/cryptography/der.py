@@ -9,7 +9,7 @@ import sys
 # Task 02: ASN.1 DER encoder
 
 # requirement:
-# ./practice2.py outfile.out
+# ./der.py outfile.out
 
 def bi(b: bytes) -> int:
     # convert b (bytes datatype, MSB) to integer
