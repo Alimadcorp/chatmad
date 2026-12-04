@@ -27,22 +27,37 @@ def ib(i, length):
 def encrypt(pfile, kfile, cfile): # p - input, k - key, c - output
     with open(pfile, "rb") as f: # "rb" is read bytes
         message = f.read()
+        length = len(message)
     try:
-        with open(kfile, "xb") as f:
+        with open(kfile, "rb") as f:
             key = f.read()
-    except FileExistsError:
-        key = ib(os.urandom(len(message)))
-        f.write(key)
-    
-    
-    
+    except FileNotFoundError:
+        key = b''
+    if len(key) != length:
+        key = os.urandom(length)
+        with open(kfile, "wb") as f:
+            f.write(key)
+    # take key and message as integer:
+    message = bi(message)
+    key = bi(key)
+    # the whole encryption:
+    output = message ^ key
     with open(cfile, "wb") as f: # "wb" is write bytes
-        f.write(output)
+        f.write(ib(output, length))
 
-def decrypt(cfile, kfile, pfile):
-    pass
+def decrypt(cfile, kfile, pfile): # encrypted, key, output
+    with open(cfile, "rb") as f:
+        enc = f.read()
+        length = len(enc)
+    with open(kfile, "rb") as f:
+        key = f.read()
+    enc = bi(enc)
+    key = bi(key)
+    enc ^= key
+    with open(pfile, "wb") as f:
+        f.write(ib(enc, length))
 
-if len(sys.argv != 5):
+if len(sys.argv) != 5:
     print("Incorrect usage")
     sys.exit(1)
 elif sys.argv[1] == 'encrypt':

@@ -19,3 +19,6 @@ storage/
 # rust files
 target/
 Cargo.lock
+
+# outfiles
+*.out
