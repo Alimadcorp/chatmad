@@ -28,30 +28,30 @@ def ib(i: int) -> bytes:
         i >>= 8
     return b
 
-def asn1_len(length: int) -> bytes:
+def l(length: int) -> bytes:
     if length < 128:
         return bytes([length])
     length_length = (length.bit_length() + 7) // 8 # amount of bytes needed to represent length
     length_bytes = length.to_bytes(length_length, "big") # integer to bytes
     return bytes([0x80 | length_length]) + length_bytes
 
-def asn1_boolean(boolean: bool) -> bytes:
+def boolean(boolean: bool) -> bytes:
     tag = b'\x01' # 00 0 00001
-    length = asn1_len(1)
+    length = l(1)
     value = b'\xff' if boolean else b'\x00'
     return tag + length + value
 
-def asn1_integer(i: int) -> bytes:
+def integer(i: int) -> bytes:
     if i < 0: 
         i *= -1
         print("NEGATIVE INTEGER PROVIDED: " + str(i))
     tag = b'\x02' # 00 0 00010
     by = ib(i)
     value = (b'\x00' if by[0] & 0x80 else b'') + by
-    length = asn1_len(len(value))
+    length = l(len(value))
     return tag + length + value
 
-def asn1_bitstring(bitstr: str):
+def bitstr(bitstr: str):
     tag = 0x03 # 00 0 00011
     bits = len(bitstr)
     padding = (8 - (bits % 8)) % 8
@@ -62,18 +62,18 @@ def asn1_bitstring(bitstr: str):
     integer <<= padding
     length = (bits + padding) // 8
     value = bytes([padding]) + (ib(integer).rjust(length, b'\x00') if length > 0 else b'')
-    length = asn1_len(len(value))
+    length = l(len(value))
     return bytes([tag]) + length + value
 
-def asn1_octetstring(octets: bytes):
+def octet(octets: bytes):
     tag = 0x04 # 00 0 00100
-    length = asn1_len(len(octets))
+    length = l(len(octets))
     return bytes([tag]) + length + octets
 
-def asn1_null():
+def null():
     return bytes([0x05, 0x00]) # 00 0 00101 + length of 0
 
-def asn1_objectidentifier(oid: list[int]):
+def oid(oid: list[int]):
     if len(oid) < 2:
         print("Invalid OID")
         return bytes(0)
@@ -91,42 +91,42 @@ def asn1_objectidentifier(oid: list[int]):
             arr.append(0)
         arr[-1] ^= 0x80 # flip first bit of last byte
         value += bytes(arr)
-    return bytes([tag]) + asn1_len(len(value)) + value
+    return bytes([tag]) + l(len(value)) + value
 
-def asn1_sequence(der: bytes):
+def seq(der: bytes):
     tag = 0x30 # 00 1 10000
-    return bytes([tag]) + asn1_len(len(der)) + der
+    return bytes([tag]) + l(len(der)) + der
 
 
-def asn1_set(der: bytes):
+def set_(der: bytes):
     tag = 0x31 # 00 1 10001
-    return bytes([tag]) + asn1_len(len(der)) + der
+    return bytes([tag]) + l(len(der)) + der
 
 
-def asn1_utf8string(string: str):
+def string(string: str):
     tag = 0x0C # 00 0 01100
-    return bytes([tag]) + asn1_len(len(string)) + string.encode()
+    return bytes([tag]) + l(len(string)) + string.encode()
 
-def asn1_utctime(time: str):
+def time(time: str):
     tag = 0x17 # 00 0 10111
-    return bytes([tag]) + asn1_len(len(time)) + time.encode()
+    return bytes([tag]) + l(len(time)) + time.encode()
 
-def asn1_tag_explicit(der: bytes, tag: int) -> bytes:
+def exptag(der: bytes, tag: int) -> bytes:
     if tag > 30:
         print("tag > 30 in explicit tagging")
         return der
     exp_tag = 0xA0 | tag # 10 1 xxxxx
-    return bytes([exp_tag]) + asn1_len(len(der)) + der
+    return bytes([exp_tag]) + l(len(der)) + der
 
 def main():
     if len(sys.argv) != 2:
         print("Specify output file")
         sys.exit(1)
     
-    # der: bytes = asn1_tag_explicit(asn1_sequence(asn1_null()), 5)
-    # der = asn1_objectidentifier([int(x) for x in "1.2.840".split('.')])
-    # asn1_boolean(True) + asn1_integer(140) + asn1_bitstring('010101')
-    der = asn1_tag_explicit(asn1_sequence(asn1_set(asn1_integer(5)+asn1_tag_explicit(asn1_integer(200), 2)+asn1_tag_explicit(asn1_integer(65407), 11))+asn1_boolean(True)+asn1_bitstring("111")+asn1_octetstring(b"\x00\x01" + b"\x02" * 49)+asn1_null()+asn1_objectidentifier([1, 2, 840, 113549, 1])+asn1_utf8string("hello.")+asn1_utctime("250223010900Z")), 0)
+    # der: bytes = exptag(seq(null()), 5)
+    # der = oid([int(x) for x in "1.2.840".split('.')])
+    # boolean(True) + integer(140) + bitstr('010101')
+    der = exptag(seq(set_(integer(5)+exptag(integer(200), 2)+exptag(integer(65407), 11))+boolean(True)+bitstr("111")+octet(b"\x00\x01" + b"\x02" * 49)+null()+oid([1, 2, 840, 113549, 1])+string("hello.")+time("250223010900Z")), 0)
 
     with open(sys.argv[1], "wb") as f:
         _ = f.write(der)

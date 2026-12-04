@@ -5,7 +5,7 @@
 # https://www.youtube.com/watch?v=olAKK6HM21c&list=PLVv9b6bkrQuBZo7N6qQpI5zaYSCjkVxq3&index=4
 
 import sys, hashlib, argparse
-import * from otp
+import research.cryptography.der
 
 # ---- NOTES ----
 
