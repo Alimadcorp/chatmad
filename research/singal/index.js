@@ -3,6 +3,7 @@ const fs = require('fs')
 const path = require('path')
 const crypto = require('crypto')
 
+// notifications setup
 let _webpushPromise = null
 async function getWebPush () {
   if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) {
@@ -22,7 +23,9 @@ async function getWebPush () {
   return _webpushPromise
 }
 
+// the Singal Server
 class SignalServer {
+  // begin storage constructor
   constructor (storage) {
     this.storage = storage
     this.kvUrl =
@@ -88,7 +91,9 @@ class SignalServer {
     users[username] = userObj
     fs.writeFileSync(this.usersFile, JSON.stringify(users, null, 2))
   }
+  // end storage constructor
 
+  // authentication
   verifyAuth (identitySigningKeyB64, messageStr, sigB64) {
     try {
       const pubRaw = Buffer.from(identitySigningKeyB64, 'base64')
