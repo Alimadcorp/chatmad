@@ -22,6 +22,10 @@ Cargo.lock
 
 # outfiles
 *.out
+*.hmac
 
 # vscode stuff
 .vscode/
+
+# python stuff
+__pycache__/

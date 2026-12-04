@@ -73,11 +73,17 @@ def octet(octets: bytes):
 def null():
     return bytes([0x05, 0x00]) # 00 0 00101 + length of 0
 
-def oid(oid: list[int]):
+
+def oidc(string: str) -> list[int]:
+    return [int(x) for x in string.split(".")]
+
+def oid(oid: list[int] | str) -> bytes:
+    tag = 0x06 # 00 0 00110
+    if isinstance(oid, str):
+        oid = oidc(oid)
     if len(oid) < 2:
         print("Invalid OID")
         return bytes(0)
-    tag = 0x06 # 00 0 00110
     # first byte:
     value = b''
     for component in [40 * oid[0] + oid[1]] + oid[2:]:
