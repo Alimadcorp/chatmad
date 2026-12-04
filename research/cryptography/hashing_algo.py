@@ -9,49 +9,146 @@
 
 # Helpful functions / classes
 
+from math import sin
 from typing import override
 
 class BitArray:
-    def __init__(self, bits: str="") -> None:
+    def __init__(self, bits: str = "") -> None:
         self.bits: list[int] = [int(b) for b in bits]
-
-    def append(self, bit: int) -> None:
-        self.bits.append(int(bit))
-
+    def append(self, val: int | bytes | "BitArray") -> None:
+        if isinstance(val, int):
+            self.bits.append(val)
+        elif isinstance(val, BitArray):
+            self.bits.extend(val.bits)
+        else:
+            self.bits.extend(BitArray.from_bytes(val).bits)
+    def copy(self) -> "BitArray":
+        new_arr = BitArray()
+        new_arr.bits = self.bits.copy()
+        return new_arr
     def __getitem__(self, i: int) -> int:
         return self.bits[i]
-
     def __setitem__(self, i: int, val: int) -> None:
         self.bits[i] = int(val)
-
     def __len__(self) -> int:
         return len(self.bits)
-
     @override
     def __str__(self) -> str:
         return "".join(str(b) for b in self.bits)
-    
     @classmethod
     def from_bytes(cls, data: bytes) -> "BitArray":
         return cls("".join(f"{byte:08b}" for byte in data))
+    def to_bytes(self) -> bytes:
+        pad = (-len(self.bits)) % 8
+        bits = self.bits + [0] * pad
+        out = bytearray()
+        for i in range(0, len(bits), 8):
+            byte = 0
+            for b in bits[i : i + 8]:
+                byte = (byte << 1) | b
+            out.append(byte)
+        return bytes(out)
 
+# -----------------------------
 # --- Main code begins here ---
 
 # https://www.rfc-editor.org/info/rfc1321
 def md5(i: BitArray) -> bytes:
     length = len(i)
-    
-    # step 1: padding
+
+    # ! STEP 1: padding
     i.append(1) # always append a 1
     # now, "0" bits are appended so that the length in bits becomes congruent to 448, modulo 512
     while len(i) % 512 != 448: # at most 512 iterations will run
         i.append(0)
+    # this will always give output of 448 bits long
+
+    # ! STEP 2: append length
+    # length is appended in little-endian order (reverse the bytes of an integer)
+    # it is always 64b (8B) long, after adding this, message length becomes 512
+    for _ in range(8): # run for 8 bytes, ignore if its larger than that
+        byte: int = length & 0xFF # take the last byte, append it first
+        length >>= 8 # right shift by a byte so next iteration = next byte
+        i.append(bytes([byte])) # byte is an int, convert it to bytes object and append
+
+    # ! STEP 3: initialize MD buffer
+    # a WORD is 32 bits long
+    # four 4-WORD buffer is introduced (little endian)
+    # their valies, as per pre defined in MD5 specs:
+    A: int = 0x67452301
+    B: int = 0xefcdab89
+    C: int = 0x98badcfe
+    D: int = 0x10325476
+
+    # ! STEP 4
+    # part 1:
+    # four functions that take three inputs each, one output each
+    # all 3 inputs are 32 bit, output is also 32 bit (integers)
+    # the functions are as per defined by MD5 spec (order may be different)
+    # we also define a 1 WORD mask because we are not using uint32 while flipping
+    MSK = 0xFFFFFFFF
+    def F(X: int, Y: int, Z: int) -> int:
+        return ((X & Y) | ((~X & MSK) & Z)) & MSK
+    def G(X: int, Y: int, Z: int) -> int:
+        return ((X & Z) | ((~Z & MSK) & Y)) & MSK
+    def H(X: int, Y: int, Z: int) -> int:
+        return X ^ Y ^ Z
+    def I(X: int, Y: int, Z: int) -> int:
+        return (Y ^ (X | (~Z & MSK))) & MSK
+
+    # part 2: create 64 integers and assign them this way
+    T: list[int] = [0] * 64
+    for r in range(64):
+        # as defined in md5 spec
+        T[r] = int((1 << 32) * abs(sin(r+1))) # 1 << 32 is fancy word for 2 ^ 32
     
-    # step 2: append length
+    def rotl(x: int, s: int) -> int:
+        return ((x << s) | (x >> (32 - s))) & MSK
     
-    return b''
+    _i = i.to_bytes() # _i is i in bytes
+    M: list[int] = [
+        int.from_bytes(_i[idx: idx + 4], "little"), # parse 4-byte blocks
+        for idx in range(0, len(_i), 4) # from 0 to length, skip by 4
+    ] # M is a list of 4-byte blocks (WORDs) in little endian order
+    N: int = len(M)    
+    shifts: list[int] = ( # these are also defined in md5 specs
+        [7, 12, 17, 22] * 4 +
+        [5, 9, 14, 20] * 4 +
+        [4, 11, 16, 23] * 4 +
+        [6, 10, 15, 21] * 4
+    )
+    for blk in range(N // 16): # loop through every 512 bit block
+        X: list[int] = [M[blk * 16 + j] for j in range(16)] # copy this block into X
+        AA, BB, CC, DD = A, B, C, D # save previous values of A-D
+        # now we run 4 rounds of operations, 16 each
+        for step in range(64):
+            o: int = 0; k: int = 0
+            # round 1: a = b + ((a + F(b,c,d) + X[k] + T[i]) <<< s)
+            # <<< is a circular shift, meaning bits getting out from the
+            # left round back in from the right
+            if step < 16:
+                o = F(B, C, D)
+                k = step
+            elif step < 32:
+            # round 2: a = b + ((a + G(b,c,d) + X[k] + T[i]) <<< s)
+                o = G(B, C, D)
+                k = (5 * step + 1) % 16
+            elif step < 48:
+            # round 3: a = b + ((a + H(b,c,d) + X[k] + T[i]) <<< s)
+                o = H(B, C, D)
+                k = (3 * step + 5) % 16
+            else:
+            # round 4: a = b + ((a + I(b,c,d) + X[k] + T[i]) <<< s)
+                o = I(B, C, D)
+                k = (7 * step) % 16
+            temp: int = (A + o + X[k] + T[step]) & MSK
+            _A: int = (B + rotl(temp, shifts[step])) & MSK
+            A, B, C, D = D, _A, B, C # rotation of em all
+
+    return i.to_bytes()
 
 # --- Main code ends here ---
+# ---------------------------
 
 def main() -> None:
     phrase = b"bananas are amazing"
@@ -63,17 +160,13 @@ def main() -> None:
     exp = expected["md5"]
     print(f"Calculated MD5: {calc}")
     print(f"Expected MD5:   {exp}")
-    if calc == exp: print(f"{GREEN}MATCH{RESET}")
-    else: print(f"{RED}MISMATCH{RESET}")
+    if calc == exp: print(f"{GREEN}Matched!{RESET}")
+    else: print(f"{RED}Mismatched{RESET}")
     diff: str = "".join(
         f"{GREEN}{c}{RESET}" if c == e else f"{RED}{c}{RESET}"
         for c, e in zip(calc, exp)
     )
     print(f"Diff:           {diff}")
-
-
-if __name__ == "__main__":
-    main()
 
 # For cross checking:
 # Input Phrase: bananas are amazing
@@ -104,4 +197,7 @@ expected: dict[str, str] = {
     "des": "1456e5a52133183bbed6d0865564c9b36a57620d04242ee2",
     "wpa": "38edc454e7d4bd2f063fa62c35068c8d0b0948c130950d77d1deb466c9e82082",
 }
+
+if __name__ == "__main__":
+    main()
 
