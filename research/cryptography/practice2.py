@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
-# pyright: reportUnusedVariable=false
-# pyright: reportUnusedParameter=false
+
+# Written December 4, 2026 by Muhammad Ali
+# All tests passed
+# https://www.youtube.com/watch?v=olAKK6HM21c&list=PLVv9b6bkrQuBZo7N6qQpI5zaYSCjkVxq3&index=3
+
 import sys
 
 # Task 02: ASN.1 DER encoder
