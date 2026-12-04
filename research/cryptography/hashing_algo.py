@@ -4,11 +4,11 @@
 # This is not homework
 # a file that exposes md5(), sha1(), sha256(), sha512(), sha3(size=224|256|384|512), ntlm(), des(), and wpa()
 # a re implementation of all the algorithms
-# No libraries except sys, typing and math will be used
 # Ts gon be fun :>
 
 # Helpful functions / classes
 
+# No libraries except sys, typing and math will be used
 from math import sin
 from typing import override
 
