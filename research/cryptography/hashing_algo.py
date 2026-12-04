@@ -2,8 +2,8 @@
 
 # Written December 4, 2026 by Muhammad Ali
 # This is not homework
-# A file that exposes md5(), sha1(), sha256(), sha512(), sha3(size=224|256|384|512), ntlm(), des(), and wpa()
-# A re implementation of all the algorithms
+# a file that exposes md5(), sha1(), sha256(), sha512(), sha3(size=224|256|384|512), ntlm(), des(), and wpa()
+# a re implementation of all the algorithms
 # No libraries except sys, typing and math will be used
 # Ts gon be fun :>
 
@@ -75,10 +75,10 @@ def md5(i: BitArray) -> bytes:
     # a WORD is 32 bits long
     # four 4-WORD buffer is introduced (little endian)
     # their valies, as per pre defined in MD5 specs:
-    A: int = 0x67452301
-    B: int = 0xefcdab89
-    C: int = 0x98badcfe
-    D: int = 0x10325476
+    a: int = 0x67452301
+    b: int = 0xefcdab89
+    c: int = 0x98badcfe
+    d: int = 0x10325476
 
     # ! STEP 4
     # part 1:
@@ -107,7 +107,7 @@ def md5(i: BitArray) -> bytes:
     
     _i = i.to_bytes() # _i is i in bytes
     M: list[int] = [
-        int.from_bytes(_i[idx: idx + 4], "little"), # parse 4-byte blocks
+        int.from_bytes(_i[idx: idx + 4], "little") # parse 4-byte blocks
         for idx in range(0, len(_i), 4) # from 0 to length, skip by 4
     ] # M is a list of 4-byte blocks (WORDs) in little endian order
     N: int = len(M)    
@@ -119,7 +119,7 @@ def md5(i: BitArray) -> bytes:
     )
     for blk in range(N // 16): # loop through every 512 bit block
         X: list[int] = [M[blk * 16 + j] for j in range(16)] # copy this block into X
-        AA, BB, CC, DD = A, B, C, D # save previous values of A-D
+        aa, bb, cc, dd = a, b, c, d # save previous values of a-d
         # now we run 4 rounds of operations, 16 each
         for step in range(64):
             o: int = 0; k: int = 0
@@ -127,25 +127,30 @@ def md5(i: BitArray) -> bytes:
             # <<< is a circular shift, meaning bits getting out from the
             # left round back in from the right
             if step < 16:
-                o = F(B, C, D)
+                o = F(b, c, d)
                 k = step
             elif step < 32:
             # round 2: a = b + ((a + G(b,c,d) + X[k] + T[i]) <<< s)
-                o = G(B, C, D)
+                o = G(b, c, d)
                 k = (5 * step + 1) % 16
             elif step < 48:
             # round 3: a = b + ((a + H(b,c,d) + X[k] + T[i]) <<< s)
-                o = H(B, C, D)
+                o = H(b, c, d)
                 k = (3 * step + 5) % 16
             else:
             # round 4: a = b + ((a + I(b,c,d) + X[k] + T[i]) <<< s)
-                o = I(B, C, D)
+                o = I(b, c, d)
                 k = (7 * step) % 16
-            temp: int = (A + o + X[k] + T[step]) & MSK
-            _A: int = (B + rotl(temp, shifts[step])) & MSK
-            A, B, C, D = D, _A, B, C # rotation of em all
+            temp: int = (a + o + X[k] + T[step]) & MSK # add all
+            _a: int = (b + rotl(temp, shifts[step])) & MSK # new a
+            a, b, c, d = d, _a, b, c # rotation of em all
+        a = (a + aa) & MSK
+        b = (b + bb) & MSK
+        c = (c + cc) & MSK
+        d = (d + dd) & MSK
 
-    return i.to_bytes()
+    # step 5, join everythin and send back
+    return b"".join(x.to_bytes(4, "little") for x in (a, b, c, d))
 
 # --- Main code ends here ---
 # ---------------------------
