@@ -57,13 +57,10 @@ def decrypt(cfile, kfile, pfile): # encrypted, key, output
     with open(pfile, "wb") as f:
         f.write(ib(enc, length))
 
-if len(sys.argv) != 5:
+if len(sys.argv) != 5 or sys.argv[1] not in ['encrypt', 'decrypt']:
     print("Incorrect usage")
     sys.exit(1)
 elif sys.argv[1] == 'encrypt':
     encrypt(sys.argv[2], sys.argv[3], sys.argv[4])
-elif sys.argv[1] == 'decrypt':
-    decrypt(sys.argv[2], sys.argv[3], sys.argv[4])
 else:
-    print("Incorrect usage")
-    sys.exit(1)
+    decrypt(sys.argv[2], sys.argv[3], sys.argv[4])
