@@ -6,31 +6,53 @@ import sys
 # requirement:
 # ./practice2.py outfile.out
 
-def asn1_len(length):
+def bi(b: bytes) -> int:
+    # convert b (bytes datatype, MSB) to integer
+    i = 0 # start w/ 0
+    for x in b:
+        i <<= 8
+        i |= x # add integer value of current byte to the total
+    return i
+
+def ib(i: int) -> bytes:
+    # convert i (integer) back to bytes (MSB)
+    if i == 0: return b'\x00'
+    b = b''
+    while i > 0:
+        b = bytes([i & 0xFF]) + b # prepend bytes
+        i >>= 8
+    return b
+
+def asn1_len(length: int) -> bytes:
     if length < 128:
         return bytes([length])
     length_length = (length.bit_length() + 7) // 8 # amount of bytes needed to represent length
     length_bytes = length.to_bytes(length_length, "big") # integer to bytes
     return bytes([0x80 | length_length]) + length_bytes
 
-def asn1_boolean(boolean):
-    tag = 0x01 # 00 0 00001
+def asn1_boolean(boolean: bool) -> bytes:
+    tag = b'\x01' # 00 0 00001
     length = asn1_len(1)
-    value = 0xff if boolean else 0x00
-    return bytes([tag, length, value]) # bytes
+    value = b'\xff' if boolean else b'\x00'
+    return tag + length + value
+
+def asn1_integer(i: int) -> bytes:
+    if i < 0: 
+        i *= -1
+        print("NEGATIVE INTEGER PROVIDED: " + str(i))
+    tag = b'\x02' # 00 0 00010
+    by = ib(i)
+    value = (b'\x00' if by[0] & 0x80 else b'') + by
+    length = asn1_len(len(value))
+    return tag + length + value
 
 
-def asn1_integer(i):
-    # Encode an integer value (tag 0x02).
-    raise NotImplementedError
-
-
-def asn1_bitstring(bitstr):
+def asn1_bitstring(bitstr: bytes):
     # Encode a bit string (tag 0x03).
     raise NotImplementedError
 
 
-def asn1_octetstring(octets):
+def asn1_octetstring(octets: bytes):
     # Encode an octet string (tag 0x04).
     raise NotImplementedError
 
@@ -40,22 +62,22 @@ def asn1_null():
     raise NotImplementedError
 
 
-def asn1_objectidentifier(oid):
+def asn1_objectidentifier(oid: list[int]):
     # Encode an Object Identifier / OID (tag 0x06).
     raise NotImplementedError
 
 
-def asn1_sequence(der):
+def asn1_sequence(der: bytes):
     # Encode a SEQUENCE of already DER-encoded elements (tag 0x30).
     raise NotImplementedError
 
 
-def asn1_set(der):
+def asn1_set(der: bytes):
     # Encode a SET of already DER-encoded elements (tag 0x31).
     raise NotImplementedError
 
 
-def asn1_utf8string(utf8bytes):
+def asn1_utf8string(utf8bytes: str):
     # Encode a UTF8String (tag 0x0C).
     raise NotImplementedError
 
@@ -64,7 +86,7 @@ def asn1_utctime(time: str):
     # Encode a UTCTime string (tag 0x17).
     raise NotImplementedError
 
-def asn1_tag_explicit(der, tag: int):
+def asn1_tag_explicit(der: bytes, tag: int):
     # Wrap already DER-encoded bytes in a context-specific explicit tag.
     raise NotImplementedError
 
@@ -72,9 +94,12 @@ def main():
     if len(sys.argv) != 2:
         print("Specify output file")
         sys.exit(1)
-
-    der = asn1_tag_explicit(asn1_sequence(asn1_set(asn1_integer(5)+asn1_tag_explicit(asn1_integer(200), 2)+asn1_tag_explicit(asn1_integer(65407), 11))+asn1_boolean(True)+asn1_bitstring("110")+asn1_octetstring(b"\x00\x01" + b"\x02" * 49)+asn1_null()+asn1_objectidentifier([1, 2, 840, 113549, 1])+asn1_utf8string(b"hello.")+asn1_utctime("250223010900Z")), 0)
+    
+    der = b""
+    # der = asn1_tag_explicit(asn1_sequence(asn1_set(asn1_integer(5)+asn1_tag_explicit(asn1_integer(200), 2)+asn1_tag_explicit(asn1_integer(65407), 11))+asn1_boolean(True)+asn1_bitstring("110")+asn1_octetstring(b"\x00\x01" + b"\x02" * 49)+asn1_null()+asn1_objectidentifier([1, 2, 840, 113549, 1])+asn1_utf8string(b"hello.")+asn1_utctime("250223010900Z")), 0)
 
     with open(sys.argv[1], "wb") as f:
-        f.write(der)
+        _ = f.write(der)
 
+if __name__ == "__main__":
+    main()
