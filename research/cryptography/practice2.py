@@ -120,7 +120,8 @@ def main():
         print("Specify output file")
         sys.exit(1)
     
-    der = asn1_boolean(True) + asn1_integer(140) + asn1_bitstring('010101')
+    der = asn1_objectidentifier([int(x) for x in "1.2.840".split('.')])
+    # asn1_boolean(True) + asn1_integer(140) + asn1_bitstring('010101')
     # der = asn1_tag_explicit(asn1_sequence(asn1_set(asn1_integer(5)+asn1_tag_explicit(asn1_integer(200), 2)+asn1_tag_explicit(asn1_integer(65407), 11))+asn1_boolean(True)+asn1_bitstring("110")+asn1_octetstring(b"\x00\x01" + b"\x02" * 49)+asn1_null()+asn1_objectidentifier([1, 2, 840, 113549, 1])+asn1_utf8string(b"hello.")+asn1_utctime("250223010900Z")), 0)
 
     with open(sys.argv[1], "wb") as f:
