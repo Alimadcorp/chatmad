@@ -47,9 +47,19 @@ def asn1_integer(i: int) -> bytes:
     return tag + length + value
 
 
-def asn1_bitstring(bitstr: bytes):
-    # Encode a bit string (tag 0x03).
-    raise NotImplementedError
+def asn1_bitstring(bitstr: str):
+    tag = 0x03
+    bits = len(bitstr)
+    padding = (8 - (bits % 8)) % 8
+    integer = 0
+    for s in bitstr:
+        integer <<= 1
+        integer |= s == '1'
+    integer <<= padding
+    length = (bits + padding) // 8
+    value = bytes([padding]) + (ib(integer).rjust(length, b'\x00') if length > 0 else b'')
+    length = asn1_len(len(value))
+    return bytes([tag]) + length + value
 
 
 def asn1_octetstring(octets: bytes):
@@ -95,7 +105,7 @@ def main():
         print("Specify output file")
         sys.exit(1)
     
-    der = b""
+    der = asn1_boolean(True) + asn1_integer(140) + asn1_bitstring('010101')
     # der = asn1_tag_explicit(asn1_sequence(asn1_set(asn1_integer(5)+asn1_tag_explicit(asn1_integer(200), 2)+asn1_tag_explicit(asn1_integer(65407), 11))+asn1_boolean(True)+asn1_bitstring("110")+asn1_octetstring(b"\x00\x01" + b"\x02" * 49)+asn1_null()+asn1_objectidentifier([1, 2, 840, 113549, 1])+asn1_utf8string(b"hello.")+asn1_utctime("250223010900Z")), 0)
 
     with open(sys.argv[1], "wb") as f:
