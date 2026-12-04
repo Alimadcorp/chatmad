@@ -81,69 +81,97 @@ def md5(i: BitArray) -> bytes:
     d: int = 0x10325476
 
     # ! STEP 4
-    # part 1:
-    # four functions that take three inputs each, one output each
-    # all 3 inputs are 32 bit, output is also 32 bit (integers)
-    # the functions are as per defined by MD5 spec (order may be different)
-    # we also define a 1 WORD mask because we are not using uint32 while flipping
+    # okay so here's the big picture of what we are actually doing:
+    # imagine throwing your message into a blender with 4 magic numbers (a, b, c, d).
+    # we want to shred, mix, and fold your message into those 4 numbers so violently
+    # that changing even a single comma in your message produces a completely unrecognizable smoothie,
+    # and nobody can look at the smoothie and figure out what ingredients went in.
+
+    # part 1: the bit-shredders (nonlinear mixing functions)
+    # if we only used normal addition (+), someone could do basic algebra backwards to reverse-engineer your password.
+    # so we need messy, one-way bitwise logic gates that smash three 32-bit numbers together into one.
+    # python numbers grow infinitely big, so MSK (32 ones in binary: 1111...1111) acts like a pair of scissors
+    # that chops off any overflow past 32 bits, forcing python to behave like old-school 32-bit hardware.
     MSK = 0xFFFFFFFF
     def F(X: int, Y: int, Z: int) -> int:
+        # acts like an "if-else" selector for every single bit:
+        # wherever X has a 1, pick the bit from Y. wherever X has a 0, pick the bit from Z.
         return ((X & Y) | ((~X & MSK) & Z)) & MSK
     def G(X: int, Y: int, Z: int) -> int:
+        # same idea as F, just using Z as the chooser instead of X so patterns can't repeat
         return ((X & Z) | ((~Z & MSK) & Y)) & MSK
     def H(X: int, Y: int, Z: int) -> int:
+        # pure parity/difference check (XOR): outputs 1 only if an odd number of inputs have a 1 at that spot.
+        # super sensitive—flipping a single input bit guarantees the output bit flips too.
         return X ^ Y ^ Z
     def I(X: int, Y: int, Z: int) -> int:
+        # another chaotic twist combining OR, NOT, and XOR to destroy any remaining symmetry from earlier rounds
         return (Y ^ (X | (~Z & MSK))) & MSK
 
-    # part 2: create 64 integers and assign them this way
+    # part 2: creating 64 "random-looking" noise constants
+    # why use sine waves in cryptography? because the designer wanted 64 chaotic, unpredictable numbers
+    # without anyone accusing him of sneaking a secret backdoor into hand-picked numbers.
+    # taking abs(sin(1)), abs(sin(2))... and multiplying by 2^32 grabs the messy decimal digits of sine
+    # and turns them into 64 completely unrelated 32-bit integers ("nothing up my sleeve" numbers).
     T: list[int] = [0] * 64
     for r in range(64):
-        # as defined in md5 spec
-        T[r] = int((1 << 32) * abs(sin(r+1))) # 1 << 32 is fancy word for 2 ^ 32
+        T[r] = int((1 << 32) * abs(sin(r+1))) # 1 << 32 is just a fast way to write 2^32
     
+    # left-rotation (circular bit shift):
+    # rotl shifts bits of x, s times to the left, so that the bits that get removed
+    # to the left get added back from the right
     def rotl(x: int, s: int) -> int:
         return ((x << s) | (x >> (32 - s))) & MSK
     
-    _i = i.to_bytes() # _i is i in bytes
+    # divide i into 32-bit (4-byte) integer chunks
+    _i = i.to_bytes()
     M: list[int] = [
-        int.from_bytes(_i[idx: idx + 4], "little") # parse 4-byte blocks
-        for idx in range(0, len(_i), 4) # from 0 to length, skip by 4
-    ] # M is a list of 4-byte blocks (WORDs) in little endian order
-    N: int = len(M)    
-    shifts: list[int] = ( # these are also defined in md5 specs
+        int.from_bytes(_i[idx: idx + 4], "little")
+        for idx in range(0, len(_i), 4)
+    ]
+    N: int = len(M) # total number of 32-bit chunks
+
+    # rotations and offset (s) of rotl per scramble, as defined by md5 standard
+    shifts: list[int] = (
         [7, 12, 17, 22] * 4 +
         [5, 9, 14, 20] * 4 +
         [4, 11, 16, 23] * 4 +
         [6, 10, 15, 21] * 4
     )
-    for blk in range(N // 16): # loop through every 512 bit block
-        X: list[int] = [M[blk * 16 + j] for j in range(16)] # copy this block into X
-        aa, bb, cc, dd = a, b, c, d # save previous values of a-d
-        # now we run 4 rounds of operations, 16 each
+
+    for blk in range(N // 16):
+        # for each 512-bit block
+        X: list[int] = [M[blk * 16 + j] for j in range(16)]
+        # store previous values
+        aa, bb, cc, dd = a, b, c, d
+
+        # scramble. (as defined in md5 standard)
         for step in range(64):
             o: int = 0; k: int = 0
-            # round 1: a = b + ((a + F(b,c,d) + X[k] + T[i]) <<< s)
-            # <<< is a circular shift, meaning bits getting out from the
-            # left round back in from the right
             if step < 16:
+                # phase 1: use F, read in order 0..15
                 o = F(b, c, d)
                 k = step
             elif step < 32:
-            # round 2: a = b + ((a + G(b,c,d) + X[k] + T[i]) <<< s)
+                # phase 2: use G, read while jumping by 5s (mod 16) we mod coz wrap around
                 o = G(b, c, d)
                 k = (5 * step + 1) % 16
             elif step < 48:
-            # round 3: a = b + ((a + H(b,c,d) + X[k] + T[i]) <<< s)
+                # phase 3: use H, read while jumping by 3s (mod 16)
                 o = H(b, c, d)
                 k = (3 * step + 5) % 16
             else:
-            # round 4: a = b + ((a + I(b,c,d) + X[k] + T[i]) <<< s)
+                # phase 4: use I, jump of 7s (mod 16)
                 o = I(b, c, d)
                 k = (7 * step) % 16
-            temp: int = (a + o + X[k] + T[step]) & MSK # add all
-            _a: int = (b + rotl(temp, shifts[step])) & MSK # new a
-            a, b, c, d = d, _a, b, c # rotation of em all
+
+            # a + output of current scramble + random chunk of input X[k] + sine constant T[step]
+            temp: int = (a + o + X[k] + T[step]) & MSK
+            _a: int = (b + rotl(temp, shifts[step])) & MSK
+            # rotate the variables
+            a, b, c, d = d, _a, b, c
+
+        # finally, add the initial values aa, bb, cc, dd back into the scrambled result
         a = (a + aa) & MSK
         b = (b + bb) & MSK
         c = (c + cc) & MSK
