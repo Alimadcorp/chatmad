@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
+# pyright: reportUnusedVariable=false
+# pyright: reportUnusedParameter=false
+from math import log
 import sys
+from typing import Any
 
 # Task 02: ASN.1 DER encoder
 
@@ -46,9 +50,8 @@ def asn1_integer(i: int) -> bytes:
     length = asn1_len(len(value))
     return tag + length + value
 
-
 def asn1_bitstring(bitstr: str):
-    tag = 0x03
+    tag = 0x03 # 00 0 00011
     bits = len(bitstr)
     padding = (8 - (bits % 8)) % 8
     integer = 0
@@ -61,21 +64,33 @@ def asn1_bitstring(bitstr: str):
     length = asn1_len(len(value))
     return bytes([tag]) + length + value
 
-
 def asn1_octetstring(octets: bytes):
-    # Encode an octet string (tag 0x04).
-    raise NotImplementedError
-
+    tag = 0x04 # 00 0 00100
+    length = asn1_len(len(octets))
+    return bytes([tag]) + length + octets
 
 def asn1_null():
-    # Encode a NULL value (tag 0x05).
-    raise NotImplementedError
-
+    return bytes([0x05, 0x00]) # 00 0 00101 + length of 0
 
 def asn1_objectidentifier(oid: list[int]):
-    # Encode an Object Identifier / OID (tag 0x06).
-    raise NotImplementedError
-
+    if len(oid) < 2:
+        print("Invalid OID")
+        return bytes(0)
+    tag = 0x06 # 00 0 00110
+    # first byte:
+    value = b''
+    for component in [40 * oid[0] + oid[1]] + oid[2:]:
+        bits = component.bit_length()
+        arr: list[int] = []
+        while bits > 0:
+            arr.insert(0, (component & 0x7F) | 0x80)
+            component >>= 7
+            bits -= 7
+        if not arr:
+            arr.append(0)
+        arr[-1] ^= 0x80 # flip first bit of last byte
+        value += bytes(arr)
+    return bytes([tag]) + asn1_len(len(value)) + value
 
 def asn1_sequence(der: bytes):
     # Encode a SEQUENCE of already DER-encoded elements (tag 0x30).
