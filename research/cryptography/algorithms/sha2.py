@@ -244,7 +244,7 @@ def sha2(i: bytes, mode: int, size: int | None = None) -> bytes:
     
     if mult == 1: # sha 256 or sha 224
         # define hash values, this will store our starting point and will be the output
-        hashb: list[int] = SHA256H # defined above
+        hashb: list[int] = SHA256H.copy() # defined above
         # these are 1-word (32 bit) ints
         
         message: bytearray = buf
@@ -263,7 +263,7 @@ def sha2(i: bytes, mode: int, size: int | None = None) -> bytes:
                 W.append(M[t])
             for t in range(16, 64):
                 W.append(
-                    (SSIG1(W[t-2]) + W[t-7] + SSIG0(W[t-15]) + W[t-16]) & msk
+                    (SSIG1(W[t-2]) + W[t-7] + SSIG0(W[t-15]) + W[t-16]) & msk # the fix
                 )
             
             # step 2: initialize working variables
