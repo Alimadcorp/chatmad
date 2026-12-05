@@ -29,3 +29,6 @@ Cargo.lock
 
 # python stuff
 __pycache__/
+
+# clangd settings
+.clangd
