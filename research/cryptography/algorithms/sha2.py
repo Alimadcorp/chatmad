@@ -269,6 +269,15 @@ def sha2(i: bytes, mode: int, size: int | None = None) -> bytes:
             
             # step 2: initialize working variables
             a,b,c,d,e,f,g,h = hashb
+            
+            # step 3: perform the main has computation:
+            for t in range(64):
+                T1: int = (h + BSIG1(e) + Ch(e, f, g) + K[t] + W[t]) & msk
+                T2: int = (BSIG0(a) + Maj(a, b, c)) & msk
+                h = g; g = f; f = e; e = d + T1; d = c
+                c = b; b = a; a = T1 + T2 # this is a sort of rotation
+            
+            
     
     return bytes(buf)
 
