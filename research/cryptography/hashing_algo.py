@@ -11,16 +11,25 @@
 
 # No libraries except time and math will be used
 
-from algorithms.md5 import md5
+from typing import Callable
 import time
+
+from algorithms.md5 import md5 # the ones we wrote
+
+functions: dict[str, Callable[..., bytes]] = {
+    "md5": md5
+}
 
 def main() -> None:
     phrase = b"bananas are amazing"
     target = "md5"
 
     start = time.perf_counter()
-    out = md5(phrase)
+    out = functions[target](phrase)
     elapsed_ms = (time.perf_counter() - start) * 1000
+    x = functions[target](out)
+    for _ in range(int(1E3 - 2)): # do a thousand more :yum:
+        x = functions[target](x)
 
     GREEN = "\033[92m"
     RED = "\033[91m"
@@ -30,6 +39,7 @@ def main() -> None:
     print(f"Calculated {target.upper()}: {calc}")
     print(f"Expected {target.upper()}:   {exp}")
     print(f"Time taken:     {elapsed_ms:.4f} ms")
+    print(f"Time/1000:      {((time.perf_counter() - start) * 1000):.4f} ms")
     if calc == exp: print(f"{GREEN}Matched!{RESET}")
     else: print(f"{RED}Mismatched{RESET}")
     diff: str = "".join(
