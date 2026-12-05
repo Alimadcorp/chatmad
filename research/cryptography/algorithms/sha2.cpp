@@ -9,12 +9,12 @@
 #include <iostream>
 using namespace std;
 
-constexpr size_t CHUNK_SIZE =
+constexpr size_t G_CHUNK_SIZE =
     512 * 128; // 64 KB (exact multiple of 64 and 128 bytes)
 
 // sha256 and sha512 round and hash constants
 // as provided by the sha spec
-static const uint64_t K[64] = { // sha256 round constants
+static const uint64_t G_K[64] = { // sha256 round constants
 	0x428a2f98U, 0x71374491U, 0xb5c0fbcfU, 0xe9b5dba5U,
 	0x3956c25bU, 0x59f111f1U, 0x923f82a4U, 0xab1c5ed5U,
 	0xd807aa98U, 0x12835b01U, 0x243185beU, 0x550c7dc3U,
@@ -33,7 +33,7 @@ static const uint64_t K[64] = { // sha256 round constants
 	0x90befffaU, 0xa4506cebU, 0xbef9a3f7U, 0xc67178f2U,
 };
 
-static const uint64_t XK[80] = {
+static const uint64_t G_XK[80] = {
 	0x428a2f98d728ae22ULL, 0x7137449123ef65cdULL, 0xb5c0fbcfec4d3b2fULL, 0xe9b5dba58189dbbcULL,
 	0x3956c25bf348b538ULL, 0x59f111f1b605d019ULL, 0x923f82a4af194f9bULL, 0xab1c5ed5da6d8118ULL,
 	0xd807aa98a3030242ULL, 0x12835b0145706fbeULL, 0x243185be4ee4b28cULL, 0x550c7dc3d5ffb4e2ULL,
@@ -56,7 +56,7 @@ static const uint64_t XK[80] = {
 	0x4cc5d4becb3e42b6ULL, 0x597f299cfc657e2aULL, 0x5fcb6fab3ad6faecULL, 0x6c44198c4a475817ULL,
 };
 
-static const uint64_t ROUND[8] = {
+static const uint64_t G_H0[8] = {
 	0x6a09e667U,
 	0xbb67ae85U,
 	0x3c6ef372U,
@@ -67,7 +67,7 @@ static const uint64_t ROUND[8] = {
 	0x5be0cd19U,
 };
 
-static const uint64_t XROUND[8] = {
+static const uint64_t G_XH0[8] = {
 	0x6a09e667f3bcc908ULL,
 	0xbb67ae8584caa73bULL,
 	0x3c6ef372fe94f82bULL,
@@ -128,6 +128,7 @@ public:
       K[i] = static_cast<uint32_t>(k[i]);
   }
 
+	// corresponds to lines after 253 in sha2.py
   void update(const uint8_t *block) noexcept {
     // TODO: implement SHA-256 64-round compression function using state[] and
     // K[]
@@ -155,6 +156,13 @@ public:
     uint64_t bits = bytes << 3;
     for (int i = 0; i < 8; ++i) {
       block[56 + i] = static_cast<uint8_t>(bits >> (56 - (i << 3)));
+			// bits >> right shifts the bits by x amount
+			// in order to write to the 56 + ith byte
+			// point here is that the extra bits to the left would
+			// overflow and be safely ignored by static_cast
+			// finally, x = 56 - (i << 3) is just
+			// 56 - i * 8 to determine the amount if
+			// bits to shift right to get the right amt 
     }
     update(block);
 
@@ -181,10 +189,19 @@ public:
   static constexpr size_t DIGEST_SIZE = 64; // 512 bits
 
   sha512() noexcept {
-    constants(state, 8, 8, false);
-    constants(K, 80, 8, true);
+		for (int i = 0; i < 8; i++) {
+			state[i] = G_XH0[i];
+		}
+		for (int i = 0; i < 80; i++) {
+			K[i] = G_K[i];
+		}
+		// values can be calculated using these, but we use the hardcoded instead,
+		// to reduce calculation time
+    // constants(state, 8, 8, false);
+    // constants(K, 80, 8, true);
   }
 
+	// corresponds to lines after 300 in sha2.py
   void update(const uint8_t *block) noexcept {
     // TODO: implement SHA-512 80-round compression function using state[] and
     // K[]
@@ -209,16 +226,18 @@ public:
     }
 
     // write the length in big-endian style
-    uint64_t bits = bytes << 3;
-    for (int i = 0; i < 8; ++i) {
+    uint64_t bits = bytes << 3; // length in bits
+    for (int i = 0; i < 8; ++i) { // for each byte
       block[120 + i] = static_cast<uint8_t>(bits >> (56 - (i << 3)));
     }
+		// the final block is ready, process it
     update(block);
 
     // writing to out
     for (int i = 0; i < 8; i++) {
       uint64_t s = state[i];
       for (int j = 7; j >= 0; j--) {
+				// converting from uint64 to uint8
         out[i * 8 + j] = s & 0xff;
         s >>= 8;
       }

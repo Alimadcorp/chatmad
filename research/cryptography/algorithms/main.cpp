@@ -27,9 +27,9 @@ bool fileHash(const char *path, uint8_t out[Hasher::DIGEST_SIZE]) {
   if (!f)
     return false;
   Hasher hasher;                    // initialize the hasher
-  alignas(64) char buf[CHUNK_SIZE]; // cache-line aligned 64 KB stack buffer
+  alignas(64) char buf[G_CHUNK_SIZE]; // cache-line aligned 64 KB stack buffer
   while (f) {
-    f.read(buf, CHUNK_SIZE);
+    f.read(buf, G_CHUNK_SIZE);
     size_t blockS = static_cast<size_t>(f.gcount());
     const auto *ptr = reinterpret_cast<const uint8_t *>(buf);
     size_t block = blockS & ~(Hasher::BLOCK_SIZE - 1);
