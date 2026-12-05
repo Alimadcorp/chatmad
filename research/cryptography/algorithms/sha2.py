@@ -268,6 +268,7 @@ def sha2(i: bytes, mode: int, size: int | None = None) -> bytes:
             
             # step 2: initialize working variables
             a,b,c,d,e,f,g,h = hashb
+          # 0,1,2,3,4,5,6,7
             
             # step 3: perform the main has computation:
             for t in range(64):
