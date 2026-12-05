@@ -3,8 +3,9 @@
 
 # Written December 4, 2026 by Muhammad Ali
 # This is not homework
-# a file that exposes md5(), sha1(), sha256(), sha512(), sha3(size=224|256|384|512), ntlm(), des(), and wpa()
+# a file that uses md5(), sha1(), sha256(), sha512(), sha3(size=224|256|384|512), ntlm(), and wpa()
 # a re implementation of all the algorithms
+# read the files inside algorithms folder for more
 # Ts gon be fun :>
 
 # Helpful functions / classes
@@ -18,16 +19,18 @@ import time
 from algorithms.md4 import md4
 from algorithms.md5 import md5
 from algorithms.ntlm import ntlm
+from algorithms.sha1 import sha1
 
 functions: dict[str, Callable[..., bytes]] = {
     "md4": md4,
     "md5": md5,
-    "ntlm": ntlm
+    "ntlm": ntlm,
+    "sha1": sha1
 }
 
 def main() -> None:
     phrase = b"bananas are amazing"
-    target = "ntlm"
+    target = "sha1"
 
     start = time.perf_counter()
     out = functions[target](phrase)
