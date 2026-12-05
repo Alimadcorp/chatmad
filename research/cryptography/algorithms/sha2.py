@@ -247,7 +247,7 @@ def sha2(i: bytes, mode: int, size: int | None = None) -> bytes:
     
     if mult == 1: # sha 256 or sha 224
         # define initial hash values
-        h: list[int] = sha256h # defined above
+        hashb: list[int] = sha256h # defined above
         # now we loop through each message block, updating h!
         message: bytearray = buf
         N: int = len(message) // 64 # there are 64 bytes in one message block
@@ -266,6 +266,9 @@ def sha2(i: bytes, mode: int, size: int | None = None) -> bytes:
                 W.append(
                     SSIG1(W[t-2]) + W[t-7] + SSIG0(W[t-15]) + W[t-16]
                 )
+            
+            # step 2: initialize working variables
+            a,b,c,d,e,f,g,h = hashb
     
     return bytes(buf)
 
