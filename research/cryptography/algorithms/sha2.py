@@ -7,7 +7,7 @@
 # (each one is the first 32 bits of the fractional parts of the cube roots of the first sixty four prime number)
 # theres a total of 64 constants:
 from decimal import Decimal, getcontext
-from math import cbrt, modf, sqrt
+from math import sqrt
 
 
 K: list[int] = [
@@ -257,8 +257,15 @@ def sha2(i: bytes, mode: int, size: int | None = None) -> bytes:
                 int.from_bytes(block[i : i + 4], "big")
                 for i in range(0, 64, 4)
             ]
+            
+            # step 1: message schedule
+            W: list[int] = []
             for t in range(16):
-                Wt = M[]
+                W.append(M[t])
+            for t in range(16, 64):
+                W.append(
+                    SSIG1(W[t-2]) + W[t-7] + SSIG0(W[t-15]) + W[t-16]
+                )
     
     return bytes(buf)
 
