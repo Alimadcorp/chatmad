@@ -65,13 +65,13 @@ def main() -> None:
 # Input Phrase: bananas are amazing
 
 expected: dict[str, str] = {
-    "md4": "e5e805ffd5070c4043af48068a906413",
-    "md5": "d8b1f5e472677b231b1687d98cec9faf",
-    "sha1": "48618ce3c83edf804db774b0877d171695f9044b",
-    "sha256": (
+    "md4": "e5e805ffd5070c4043af48068a906413", # verified
+    "md5": "d8b1f5e472677b231b1687d98cec9faf", # verified
+    "sha1": "48618ce3c83edf804db774b0877d171695f9044b", # verified
+    "sha256": ( # verified
         "c1bb6fd65f3a4f95f6ee1fa22c0a01ec292ca29a5090cfc873cc0415c0e278a8"
     ),
-    "sha512": (
+    "sha512": ( # verified
         "8086bb745767a43b0fbe96574e3ca9374afb353a03b083ffca260a016f48f500"
         "5567d24e77a60deb79ff6b170ab3be06571d9c0f4c0ec1a859421f01e9b23d81"
     ),
@@ -87,9 +87,11 @@ expected: dict[str, str] = {
         "4afa538b798b95e3b819e8c8f07072b21b04cdd2e5f976099c47e6f58bdc6e38"
         "750a887a4297e96d627a821babf282a29c53918f418506bc5a9cbb564fb6cc7a"
     ),
-    "ntlm": "f06a8774b2f5fc18988838e67cfd1495",
+    "ntlm": "f06a8774b2f5fc18988838e67cfd1495", # verified
     "wpa": "38edc454e7d4bd2f063fa62c35068c8d0b0948c130950d77d1deb466c9e82082",
 }
+
+# gng im not doing the rest ts is fun but i gotta move on now :sobson:
 
 if __name__ == "__main__":
     main()
