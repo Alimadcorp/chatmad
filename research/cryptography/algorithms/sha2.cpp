@@ -7,6 +7,7 @@
 */
 
 #include <cstdint> // for definition of uint32 and others
+#include <cstring> // for memcpy
 #include <iostream>
 using namespace std;
 
@@ -118,9 +119,6 @@ public:
     for (int i = 0; i < 8; i++) {
       state[i] = G_H0[i]; // G_H0 = SHA256H
     }
-    for (int i = 0; i < 64; i++) {
-      K[i] = G_K[i]; // G_K = K
-    }
     // values can be calculated using these, but we use the hardcoded instead,
     // to reduce calculation time
     // uint64_t h[8], k[64];
@@ -139,7 +137,7 @@ public:
   }
 
   // scrambling functions defined in the spec 4.2..4.7
-  uint32_t Ch(uint32_t x, uint32_t y, uint32_t z) { return (x & y) ^ (~x & z); }
+  uint32_t Ch(uint32_t x, uint32_t y, uint32_t z) { return z ^ (x & (y ^ z)); }
   uint32_t Maj(uint32_t x, uint32_t y, uint32_t z) {
     return (x & y) ^ (x & z) ^ (y & z);
   }
@@ -160,48 +158,47 @@ public:
     // hashb == state which starts from G_H0 [8]
     // K starts from G_K [64]
 
-    // step 0: copy over to the last state
-    for (int i = 0; i < 8; i++)
-      lstate[i] = state[i];
-
-    // step 1: prepare message schedule
-    for (int t = 0; t < 64; t++) {
-      if (t < 16) {
-        // block is an array of uint8
-        // convert each 4 blocks into uint32
-        W[t] = (static_cast<uint32_t>(block[t * 4]) << 24) |
-               (static_cast<uint32_t>(block[t * 4 + 1]) << 16) |
-               (static_cast<uint32_t>(block[t * 4 + 2]) << 8) |
-               (static_cast<uint32_t>(block[t * 4 + 3]));
-      } else {
-        W[t] = (SSIG1(W[t - 2]) + W[t - 7] + SSIG0(W[t - 15]) + W[t - 16]);
-      }
+    // step 1: prepare message schedule (sliding 16-word window)
+    uint32_t W[16];
+    for (int t = 0; t < 16; t++) {
+      // block is an array of uint8
+      // convert each 4 blocks into uint32
+      uint32_t w;
+      memcpy(&w, block + t * 4, 4);
+      W[t] = __builtin_bswap32(w);
     }
 
     // step 2: working variables (hashb)
-    uint32_t T[8]{};
-    for (int i = 0; i < 8; i++) {
-      T[i] = state[i];
-    }
+    uint32_t a = state[0], b = state[1], c = state[2], d = state[3];
+    uint32_t e = state[4], f = state[5], g = state[6], h = state[7];
 
     // step 3: perform main computation
     for (int t = 0; t < 64; t++) {
-      uint32_t T1 = (T[7] + BSIG1(T[4]) + Ch(T[4], T[5], T[6]) + K[t] + W[t]);
-      uint32_t T2 = (BSIG0(T[0]) + Maj(T[0], T[1], T[2]));
-      T[7] = T[6];
-      T[6] = T[5];
-      T[5] = T[4];
-      T[4] = T[3] + T1;
-      T[3] = T[2];
-      T[2] = T[1];
-      T[1] = T[0];
-      T[0] = (T1 + T2);
+      if (t >= 16) {
+        W[t & 15] = SSIG1(W[(t - 2) & 15]) + W[(t - 7) & 15] +
+                    SSIG0(W[(t - 15) & 15]) + W[t & 15];
+      }
+      uint32_t T1 = (h + BSIG1(e) + Ch(e, f, g) + G_K[t] + W[t & 15]);
+      uint32_t T2 = (BSIG0(a) + Maj(a, b, c));
+      h = g;
+      g = f;
+      f = e;
+      e = d + T1;
+      d = c;
+      c = b;
+      b = a;
+      a = (T1 + T2);
     }
 
     // step 4: compute intermediate hash values:
-    for (int m = 0; m < 8; m++) {
-      state[m] = lstate[m] + T[m];
-    }
+    state[0] += a;
+    state[1] += b;
+    state[2] += c;
+    state[3] += d;
+    state[4] += e;
+    state[5] += f;
+    state[6] += g;
+    state[7] += h;
 
     // round complete
   }
@@ -225,36 +222,28 @@ public:
     }
 
     // write the length in big-endian style (64-bit bit count)
-    uint64_t bits = bytes << 3;
-    for (int i = 0; i < 8; ++i) {
-      block[56 + i] = static_cast<uint8_t>(bits >> (56 - (i << 3)));
-      // bits >> right shifts the bits by x amount
-      // in order to write to the 56 + ith byte
-      // point here is that the extra bits to the left would
-      // overflow and be safely ignored by static_cast
-      // finally, x = 56 - (i << 3) is just
-      // 56 - i * 8 to determine the amount if
-      // bits to shift right to get the right amt
-    }
+    uint64_t bits = __builtin_bswap64(bytes << 3);
+    memcpy(block + 56, &bits, 8);
+    // bits >> right shifts the bits by x amount
+    // in order to write to the 56 + ith byte
+    // point here is that the extra bits to the left would
+    // overflow and be safely ignored by static_cast
+    // finally, x = 56 - (i << 3) is just
+    // 56 - i * 8 to determine the amount if
+    // bits to shift right to get the right amt
     update(block);
 
     // writing to out
     for (int i = 0; i < 8; i++) {
-      uint32_t s = state[i];
-      for (int j = 3; j >= 0; j--) {
-        out[i * 4 + j] = s & 0xff;
-        s >>= 8;
-      }
+      uint32_t s = __builtin_bswap32(state[i]);
+      memcpy(out + i * 4, &s, 4);
     }
   }
 
   uint64_t bytes = 0;
 
 private:
-  uint32_t state[8]{};  // aka H(i)
-  uint32_t lstate[8]{}; // aka H(i-1)
-  uint32_t W[64]{};     // message schedule
-  uint32_t K[64]{};     // constants
+  uint32_t state[8]{}; // aka H(i)
 };
 
 class sha512 {
@@ -265,9 +254,6 @@ public:
   sha512() noexcept {
     for (int i = 0; i < 8; i++) {
       state[i] = G_XH0[i];
-    }
-    for (int i = 0; i < 80; i++) {
-      K[i] = G_XK[i];
     }
     // values can be calculated using these, but we use the hardcoded instead,
     // to reduce calculation time
@@ -281,7 +267,7 @@ public:
     // & 63 to prevent bitshift by 64
   }
 
-  uint64_t Ch(uint64_t x, uint64_t y, uint64_t z) { return (x & y) ^ (~x & z); }
+  uint64_t Ch(uint64_t x, uint64_t y, uint64_t z) { return z ^ (x & (y ^ z)); }
   uint64_t Maj(uint64_t x, uint64_t y, uint64_t z) {
     return (x & y) ^ (x & z) ^ (y & z);
   }
@@ -303,51 +289,46 @@ public:
     // hashb == state which starts from G_H0 [8]
     // K starts from G_K [64]
 
-    // step 0: copy over to the last state
-    for (int i = 0; i < 8; i++)
-      lstate[i] = state[i];
-
-    // step 1: initialize message schedule
-    for (int t = 0; t < 80; t++) {
-      if (t < 16) {
-        // convert each 8 blocks into uint64
-        W[t] = (static_cast<uint64_t>(block[t * 8]) << 56) |
-               (static_cast<uint64_t>(block[t * 8 + 1]) << 48) |
-               (static_cast<uint64_t>(block[t * 8 + 2]) << 40) |
-               (static_cast<uint64_t>(block[t * 8 + 3]) << 32) |
-               (static_cast<uint64_t>(block[t * 8 + 4]) << 24) |
-               (static_cast<uint64_t>(block[t * 8 + 5]) << 16) |
-               (static_cast<uint64_t>(block[t * 8 + 6]) << 8) |
-               (static_cast<uint64_t>(block[t * 8 + 7]));
-      } else {
-        W[t] = (SSIG1(W[t - 2]) + W[t - 7] + SSIG0(W[t - 15]) + W[t - 16]);
-      }
+    // step 1: initialize message schedule (sliding 16-word window)
+    uint64_t W[16];
+    for (int t = 0; t < 16; t++) {
+      // convert each 8 blocks into uint64
+      uint64_t w;
+      memcpy(&w, block + t * 8, 8);
+      W[t] = __builtin_bswap64(w);
     }
 
     // step 2: working variables (hashb)
-    uint64_t T[8]{};
-    for (int i = 0; i < 8; i++) {
-      T[i] = state[i];
-    }
+    uint64_t a = state[0], b = state[1], c = state[2], d = state[3];
+    uint64_t e = state[4], f = state[5], g = state[6], h = state[7];
 
     // step 3: perform main computation
     for (int t = 0; t < 80; t++) {
-      uint64_t T1 = (T[7] + BSIG1(T[4]) + Ch(T[4], T[5], T[6]) + K[t] + W[t]);
-      uint64_t T2 = (BSIG0(T[0]) + Maj(T[0], T[1], T[2]));
-      T[7] = T[6];
-      T[6] = T[5];
-      T[5] = T[4];
-      T[4] = T[3] + T1;
-      T[3] = T[2];
-      T[2] = T[1];
-      T[1] = T[0];
-      T[0] = (T1 + T2);
+      if (t >= 16) {
+        W[t & 15] = SSIG1(W[(t - 2) & 15]) + W[(t - 7) & 15] +
+                    SSIG0(W[(t - 15) & 15]) + W[t & 15];
+      }
+      uint64_t T1 = (h + BSIG1(e) + Ch(e, f, g) + G_XK[t] + W[t & 15]);
+      uint64_t T2 = (BSIG0(a) + Maj(a, b, c));
+      h = g;
+      g = f;
+      f = e;
+      e = d + T1;
+      d = c;
+      c = b;
+      b = a;
+      a = (T1 + T2);
     }
 
     // step 4: compute intermediate hash values:
-    for (int m = 0; m < 8; m++) {
-      state[m] = lstate[m] + T[m];
-    }
+    state[0] += a;
+    state[1] += b;
+    state[2] += c;
+    state[3] += d;
+    state[4] += e;
+    state[5] += f;
+    state[6] += g;
+    state[7] += h;
 
     // round complete
   }
@@ -371,29 +352,21 @@ public:
     }
 
     // write the length in big-endian style
-    uint64_t bits = bytes << 3;   // length in bits
-    for (int i = 0; i < 8; ++i) { // for each byte
-      block[120 + i] = static_cast<uint8_t>(bits >> (56 - (i << 3)));
-    }
+    uint64_t bits = __builtin_bswap64(bytes << 3); // length in bits
+    memcpy(block + 120, &bits, 8);
     // the final block is ready, process it
     update(block);
 
     // writing to out
     for (int i = 0; i < 8; i++) {
-      uint64_t s = state[i];
-      for (int j = 7; j >= 0; j--) {
-        // converting from uint64 to uint8
-        out[i * 8 + j] = s & 0xff;
-        s >>= 8;
-      }
+      uint64_t s = __builtin_bswap64(state[i]);
+      // converting from uint64 to uint8
+      memcpy(out + i * 8, &s, 8);
     }
   }
 
   uint64_t bytes = 0;
 
 private:
-  uint64_t state[8]{};  // aka H(i)
-  uint64_t lstate[8]{}; // aka H(i-1)
-  uint64_t W[80]{};     // message schedule
-  uint64_t K[80]{};     // constants
+  uint64_t state[8]{}; // aka H(i)
 };
