@@ -277,10 +277,20 @@ def sha2(i: bytes, mode: int, size: int | None = None) -> bytes:
                 h = g; g = f; f = e; e = (d + T1) & msk; d = c
                 c = b; b = a; a = (T1 + T2) & msk # this is a sort of rotation
             
+            # step 4: compute intermediate hash values
             l: list[int] = [a,b,c,d,e,f,g,h]
             for m in range(len(l)):
                 hashb[m] = (l[m] + lasthashb[m]) & msk
-            return bytes(hashb)
+            
+        finalBytes: bytes = bytes()
+        for word in hashb:
+            # each hashb is 64 bit word (8 byte word)
+            # there are 8 hashbs
+            for _ in range(4):
+                b = (word & 0xff000000) >> 24 # get first byte
+                word <<= 8 # left shift by a byte
+                finalBytes += bytes([b])
+        return bytes(finalBytes)
     return b''
 
 def sha256(i: bytes) -> bytes:

@@ -40,9 +40,9 @@ def main() -> None:
     start = time.perf_counter()
     out = functions[target](phrase)
     elapsed_ms = (time.perf_counter() - start) * 1000
-    # x = functions[target](out)
-    # for _ in range(int(1E3 - 2)): # do a thousand more :yum:
-    #     x = functions[target](x)
+    x = functions[target](out)
+    for _ in range(int(1E3 - 2)): # do a thousand more :yum:
+        x = functions[target](x)
 
     GREEN = "\033[92m"
     RED = "\033[91m"
