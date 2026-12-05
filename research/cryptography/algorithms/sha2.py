@@ -47,9 +47,31 @@ XK: list[int] = [
 0x4cc5d4becb3e42b6, 0x597f299cfc657e2a, 0x5fcb6fab3ad6faec, 0x6c44198c4a475817,
 ]
 
+def pb(i: bytes, mode: int) -> None: # print bytes
+    if mode == 2:
+        for x in i:
+            # x is a byte integer
+            pow: int = 0x80 # msb is on
+            for _ in range(8): # 0..7
+                if x & pow != 0:
+                    print('1', end='')
+                else:
+                    print('0', end='')
+                pow >>= 1
+            print(' ', end='')
+    else:
+        w = 0
+        for x in i.hex():
+            w += 1
+            print(x, end='')
+            if w % 8 == 0:
+                print(' ', end='')
+    print('')
+
 def sha2(i: bytes, mode: int, size: int | None = None) -> bytes:
     # wordsize is 32 for sha 256, and 64 for sha 512
     blocksize = mode * 2 # blocksize for sha256: 512, sha512: 1024
+    mult: int = blocksize // 512 # 2 for sha512
     wordsize = blocksize // 16
     msk: int = 0xFFFFFFFF
     if wordsize == 64: msk = (msk << 32) | msk
@@ -57,6 +79,7 @@ def sha2(i: bytes, mode: int, size: int | None = None) -> bytes:
     # inital padding:
     length = len(i) * 8 # length in bits
     if size: length = size # exact length if provided
+    size = length
     buf = bytearray(i)
     if length % 8 == 0:
         buf.append(0x80) # append 1 000 0000 to the right
@@ -86,9 +109,10 @@ def sha2(i: bytes, mode: int, size: int | None = None) -> bytes:
     # now, L and length are synonymous
     # we append K "0"s to the data so that (L + 1 + K) % 512 = 448
     # AKA pad with 0 bytes so length in bytes becomes congruent to 56 (448 bits), modulo 64
-    buf.extend(b"\x00" * ((56 - (len(buf) % 64)) % 64))
-    # now, length is appended in little-endian order (64b / 8B)
-    buf.extend((length & 0xFFFFFFFFFFFFFFFF).to_bytes(8, "big"))
+    # in case of sha 512: it becomes congruent to 112 (896 bits), modulo 128
+    buf.extend(b"\x00" * (((mult * 56) - (len(buf) % (64 * mult))) % (64 * mult)))
+    # now, length is appended in little-endian order (64b / 8B) | (128b / 16B in case of sha 512)
+    buf.extend((size & 0xFFFFFFFFFFFFFFFF).to_bytes(8 * mult, "big"))
     
     # circular rotation functions
     def rot(word: int, shift: int) -> int:
@@ -132,7 +156,7 @@ def sha2(i: bytes, mode: int, size: int | None = None) -> bytes:
     def xomg0(x: int) -> int: return (rotr(x, 1) ^ rotr(x, 8) ^ (x >> 7))
     def xomg1(x: int) -> int: return (rotr(x, 19) ^ rotr(x, 61) ^ (x >> 6))
     
-    return b''
+    return bytes(buf)
 
 def sha256(i: bytes) -> bytes:
     return sha2(i, 256)
