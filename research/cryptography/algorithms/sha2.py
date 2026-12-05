@@ -88,7 +88,7 @@ def generate_constants(amt: int, bytesize: int) -> list[int]:
 
 # initial hash values are hardcoded
 # theyre defined in section 6.1 of the sha2 rfc spec
-sha224h: list[int] = [
+SHA224H: list[int] = [
     0xc1059ed8,
     0x367cd507,
     0x3070dd17,
@@ -100,7 +100,7 @@ sha224h: list[int] = [
 ]
 
 # obtainable by taking first 32 bits of fractional parts of square roots of first eight primes 
-sha256h: list[int] = [
+SHA256H: list[int] = [
     0x6a09e667,
     0xbb67ae85,
     0x3c6ef372,
@@ -113,7 +113,7 @@ sha256h: list[int] = [
 
 # same but 64 bits of the fractionls of the nth primes (9..16)
 # this is also used in sha 384
-sha384h: list[int] = [
+SHA384H: list[int] = [
     0xcbbb9d5dc1059ed8,
     0x629a292a367cd507,
     0x9159015a3070dd17,
@@ -125,7 +125,7 @@ sha384h: list[int] = [
 ]
 
 # same but nth primes (1..8)
-sha512h: list[int] = [
+SHA512H: list[int] = [
     0xcbbb9d5dc1059ed8,
     0x629a292a367cd507,
     0x9159015a3070dd17,
@@ -246,17 +246,17 @@ def sha2(i: bytes, mode: int, size: int | None = None) -> bytes:
     def XSSIG1(x: int) -> int: return (rotr(x, 19) ^ rotr(x, 61) ^ (x >> 6))
     
     if mult == 1: # sha 256 or sha 224
-        # define initial hash values
-        hashb: list[int] = sha256h # defined above
-        # now we loop through each message block, updating h!
+        # define hash values, this will store our starting point and will be the output
+        hashb: list[int] = SHA256H # defined above
         message: bytearray = buf
-        N: int = len(message) // 64 # there are 64 bytes in one message block
+        # now we loop through each message block, updating h!
         for offset in range(0, len(message), 64):
             block: bytearray = message[offset : offset + 64] # current block in bytes
             M: list[int] = [ # words in the current block (0..15)
                 int.from_bytes(block[i : i + 4], "big")
                 for i in range(0, 64, 4)
             ]
+            lasthashb = hashb.copy()
             
             # step 1: message schedule
             W: list[int] = []
@@ -274,12 +274,14 @@ def sha2(i: bytes, mode: int, size: int | None = None) -> bytes:
             for t in range(64):
                 T1: int = (h + BSIG1(e) + Ch(e, f, g) + K[t] + W[t]) & msk
                 T2: int = (BSIG0(a) + Maj(a, b, c)) & msk
-                h = g; g = f; f = e; e = d + T1; d = c
-                c = b; b = a; a = T1 + T2 # this is a sort of rotation
+                h = g; g = f; f = e; e = (d + T1) & msk; d = c
+                c = b; b = a; a = (T1 + T2) & msk # this is a sort of rotation
             
-            
-    
-    return bytes(buf)
+            l: list[int] = [a,b,c,d,e,f,g,h]
+            for m in range(len(l)):
+                hashb[m] = (l[m] + lasthashb[m]) & msk
+            return bytes(hashb)
+    return b''
 
 def sha256(i: bytes) -> bytes:
     return sha2(i, 256)
