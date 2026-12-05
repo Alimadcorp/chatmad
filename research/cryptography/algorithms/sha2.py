@@ -205,8 +205,8 @@ def sha2(i: bytes, mode: int, size: int | None = None) -> bytes:
     # finished with initial formatting
     
     # right circular rotation function
-    def rotr(word: int, shift: int) -> int: 
-        return ((word >> shift) | (word << (wordsize - shift)) & msk)
+    def rotr(word: int, shift: int) -> int:
+        return ((word >> shift) | (word << (wordsize - shift))) & msk
     # note that SHR^N(X) is just X >> N
     
     # definition of Z:
@@ -294,17 +294,17 @@ def sha2(i: bytes, mode: int, size: int | None = None) -> bytes:
         xhashb: list[int] = SHA512H.copy() # defined above
         # these are 1-word (64 bit) ints
         
-        message: bytearray = buf
-        # now we loop through each message block, updating h!
-        for offset in range(0, len(message), 128):
-            block: bytearray = message[offset : offset + 128] # current block in bytes
-            XM: list[int] = [ # words in the current block (0..15)
-                int.from_bytes(block[i : i + 4], "big")
-                for i in range(0, 64, 4)
+        xmessage: bytearray = buf
+        # now we loop through each xmessage xblock, updating h!
+        for offset in range(0, len(xmessage), 128):
+            xblock: bytearray = xmessage[offset : offset + 128] # current xblock in bytes
+            XM: list[int] = [ # words in the current xblock (0..15)
+                int.from_bytes(xblock[i : i + 8], "big")
+                for i in range(0, 128, 8)
             ]
             xlasthashb = xhashb.copy()
             
-            # step 1: message schedule
+            # step 1: xmessage schedule
             XW: list[int] = []
             for t in range(16):
                 XW.append(XM[t])
@@ -317,26 +317,26 @@ def sha2(i: bytes, mode: int, size: int | None = None) -> bytes:
             a,b,c,d,e,f,g,h = xhashb
             
             # step 3: perform the main has computation:
-            for t in range(64):
-                XT1: int = (h + XBSIG1(e) + Ch(e, f, g) + K[t] + XW[t]) & msk
+            for t in range(80):
+                XT1: int = (h + XBSIG1(e) + Ch(e, f, g) + XK[t] + XW[t]) & msk
                 XT2: int = (XBSIG0(a) + Maj(a, b, c)) & msk
                 h = g; g = f; f = e; e = (d + XT1) & msk; d = c
                 c = b; b = a; a = (XT1 + XT2) & msk # this is a sort of rotation
             
             # step 4: compute intermediate hash values
-            l: list[int] = [a,b,c,d,e,f,g,h]
-            for m in range(len(l)):
-                xhashb[m] = (l[m] + xlasthashb[m]) & msk
+            xl: list[int] = [a,b,c,d,e,f,g,h]
+            for m in range(len(xl)):
+                xhashb[m] = (xl[m] + xlasthashb[m]) & msk
         
-        finalBytes: bytes = bytes()
+        xfinalBytes: bytes = bytes()
         for word in xhashb:
-            # each xhashb is 64 bit word (8 byte word)
+            # each xhashb is 128 bit word (16 byte word)
             # there are 8 hashbs
-            for _ in range(4):
-                b = (word & 0xff000000) >> 24 # get first byte
+            for _ in range(8):
+                b = (word & 0xff00000000000000) >> (24 + 32) # get first byte
                 word <<= 8 # left shift by a byte
-                finalBytes += bytes([b])
-        return bytes(finalBytes)
+                xfinalBytes += bytes([b])
+        return bytes(xfinalBytes)
     return b''
 
 def sha256(i: bytes) -> bytes:
