@@ -64,9 +64,24 @@ def sha2(i: bytes, mode: int, size: int | None = None) -> bytes:
     else:
         by = 0x01 # 0000 0001
         # shift it N times to the left to match the right position
-        shift = length % 8
-        # length % 8 is the number of 
-        buf[len(buf) - 1] |= 0 # or one bit to the right of the last bit
+        # length % 8 is the number of extra bits in the partial byte
+        # we shift the 1 to the left so that it is one bit to the right
+        # of the rightmost partial byte
+        # the position of the partial byte from left is length % 8
+        # and is 1 when its the leftmost
+        # it is 7 when it is rightmost
+        # the position to add the bit would be length % 8 + 1
+        # the distance between their position is (7 - length % 8)
+        shift = 7 - length % 8
+        # cross-check:
+        # length % 8 = 2 gives us last byte: XX000000
+        # by = 00000001
+        # shift = 7 - 2 = 5
+        # by shifted by 5 to the left: 00100000
+        # it sure is correct omg
+        by <<= shift
+        buf[len(buf) - 1] |= by # or one bit to the right of the last bit
+        length += 1 # we jus added a bit to the right
 
     # pad with 0 bytes so length in bytes becomes congruent to 56 (448 bits), modulo 64
     buf.extend(b"\x00" * ((56 - (len(buf) % 64)) % 64))
