@@ -231,6 +231,12 @@ RFC 6234                SHAs, HMAC-SHAs, and HKDF               May 2011
    ASN.1 OIDs (Object Identifiers) for the SHA algorithms, taken from
    [RFC4055], are as follows:
 
+3.14.3.2.26 - sha1
+16.840.1.101.3.4.2.4 - 224
+16.840.1.101.3.4.2.1 - 256
+16.840.1.101.3.4.2.2 - 384
+16.840.1.101.3.4.2.3 - 512
+
    id-sha1  OBJECT IDENTIFIER  ::=  { iso(1)
                          identified-organization(3) oiw(14)
                          secsig(3) algorithms(2) 26 }

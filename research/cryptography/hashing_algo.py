@@ -20,17 +20,21 @@ from algorithms.md4 import md4
 from algorithms.md5 import md5
 from algorithms.ntlm import ntlm
 from algorithms.sha1 import sha1
+from algorithms.sha2 import sha2, sha256, sha512
 
 functions: dict[str, Callable[..., bytes]] = {
     "md4": md4,
     "md5": md5,
     "ntlm": ntlm,
-    "sha1": sha1
+    "sha1": sha1,
+    "sha2": sha2,
+    "sha256": sha256,
+    "sha512": sha512
 }
 
 def main() -> None:
     phrase = b"bananas are amazing"
-    target = "sha1"
+    target = "sha256"
 
     start = time.perf_counter()
     out = functions[target](phrase)
