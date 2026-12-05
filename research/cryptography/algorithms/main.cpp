@@ -1,10 +1,13 @@
 // !! THIS IS THE MAIN FILE! THE ALGORITHMS ARE IN sha2.cpp
 #include "sha2.cpp" // the algorithm itself
+#include <chrono>   // for high-res timing
 #include <cstdint>  // for definition of uint32 and others
 #include <cstring>  // for array comparison
 #include <fstream>  // for reading and writing
 #include <iomanip>  // for hex formatting
 #include <iostream> // for i/o
+#include <sstream>  // for hex string building
+#include <string>   // for std::string
 using namespace std;
 
 // expected output hashes for utf-8 "bananas are amazing"
@@ -26,7 +29,7 @@ bool fileHash(const char *path, uint8_t out[Hasher::DIGEST_SIZE]) {
   ifstream f(path, ios::binary);
   if (!f)
     return false;
-  Hasher hasher;                    // initialize the hasher
+  Hasher hasher;                      // initialize the hasher
   alignas(64) char buf[G_CHUNK_SIZE]; // cache-line aligned 64 KB stack buffer
   while (f) {
     f.read(buf, G_CHUNK_SIZE);
@@ -48,38 +51,85 @@ bool fileHash(const char *path, uint8_t out[Hasher::DIGEST_SIZE]) {
   return true;
 }
 
-void printHex(const uint8_t *digest, size_t len) {
+template <typename Hasher>
+void hashBytes(const uint8_t *data, size_t len,
+               uint8_t out[Hasher::DIGEST_SIZE]) {
+  Hasher hasher;
+  size_t full = len & ~(Hasher::BLOCK_SIZE - 1);
+  for (size_t offset = 0; offset < full; offset += Hasher::BLOCK_SIZE) {
+    hasher.update(data + offset);
+  }
+  hasher.bytes += full;
+  hasher.finalize(data + full, len - full, out);
+}
+
+string toHex(const uint8_t *digest, size_t len) {
+  ostringstream oss;
+  oss << hex << setfill('0');
   for (size_t i = 0; i < len; ++i)
-    cout << hex << setw(2) << setfill('0') << (int)digest[i];
-  cout << dec << "\n";
+    oss << setw(2) << static_cast<int>(digest[i]);
+  return oss.str();
+}
+
+template <typename Hasher>
+bool runBenchmark(const char *label, const char *path,
+                  const uint8_t expected[Hasher::DIGEST_SIZE]) {
+  using clock = chrono::steady_clock;
+  uint8_t out[Hasher::DIGEST_SIZE];
+
+  auto start = clock::now();
+  if (!fileHash<Hasher>(path, out)) {
+    return false;
+  }
+  double elapsed_ms =
+      chrono::duration<double, milli>(clock::now() - start).count();
+
+  uint8_t x[Hasher::DIGEST_SIZE];
+  hashBytes<Hasher>(out, Hasher::DIGEST_SIZE, x);
+  for (int i = 0; i < 998; ++i) { // do a thousand more
+    hashBytes<Hasher>(x, Hasher::DIGEST_SIZE, x);
+  }
+  double total_ms =
+      chrono::duration<double, milli>(clock::now() - start).count();
+
+  const string GREEN = "\033[92m";
+  const string RED = "\033[91m";
+  const string RESET = "\033[0m";
+
+  string calc = toHex(out, Hasher::DIGEST_SIZE);
+  string exp = toHex(expected, Hasher::DIGEST_SIZE);
+
+  cout << "Calculated " << label << ": " << calc << "\n";
+  cout << "Expected " << label << ":   " << exp << "\n";
+  cout << fixed << setprecision(4);
+  cout << "Time taken:     " << elapsed_ms << " ms\n";
+  cout << "Time/1000:      " << total_ms << " ms\n";
+  if (calc == exp)
+    cout << GREEN << "Matched!" << RESET << "\n";
+  else
+    cout << RED << "Mismatched" << RESET << "\n";
+
+  string diff;
+  for (size_t i = 0; i < calc.size() && i < exp.size(); ++i) {
+    diff += (calc[i] == exp[i] ? GREEN : RED);
+    diff += calc[i];
+    diff += RESET;
+  }
+  cout << "Diff:           " << diff << "\n";
+  return true;
 }
 
 int main(int argc, char *argv[]) {
-  if (argc < 2) {
-    cerr << "Usage: " << argv[0] << " <file>\n";
-    return 1;
-  }
+  const char *path = (argc >= 2) ? argv[1] : "input.txt";
 
-  uint8_t digest256[32];
-  if (!fileHash<sha256>(argv[1], digest256)) {
+  if (!runBenchmark<sha256>("SHA256", path, expected256)) {
     cerr << "Error reading file.\n";
     return 1;
   }
-  cout << "SHA-256: ";
-  printHex(digest256, 32);
-  if (memcmp(digest256, expected256, 32) == 0) {
-    cout << "SHA-256 Digest matched!\n";
-  }
-
-  uint8_t digest512[64];
-  if (!fileHash<sha512>(argv[1], digest512)) {
+  cout << "\n";
+  if (!runBenchmark<sha512>("SHA512", path, expected512)) {
     cerr << "Error reading file.\n";
     return 1;
-  }
-  cout << "SHA-512: ";
-  printHex(digest512, 64);
-  if (memcmp(digest512, expected512, 64) == 0) {
-    cout << "SHA-512 Digest matched!\n";
   }
 
   return 0;
