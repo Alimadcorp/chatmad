@@ -53,14 +53,16 @@ def md5(data: bytes) -> bytes:
 
         # phase 1: use F, read in order 0..15
         for step in range(16):
-            o = d ^ (b & (c ^ d))
+            # there are 4 functions F, G, H, I for scrambling
+            # read https://www.rfc-editor.org/info/rfc1321/#section-3.4 for info
+            o = d ^ (b & (c ^ d)) # this is F(B, C, D)
             temp = (a + o + X[step] + T[step]) & MSK
             s = shifts[step]
             a, b, c, d = d, (b + ((temp << s) | (temp >> (32 - s)))) & MSK, b, c
 
         # phase 2: use G, read while jumping by 5s (mod 16)
         for step in range(16, 32):
-            o = c ^ (d & (b ^ c))
+            o = c ^ (d & (b ^ c)) # this is G(B, C, D)
             k = (5 * step + 1) & 15
             temp = (a + o + X[k] + T[step]) & MSK
             s = shifts[step]
@@ -68,7 +70,7 @@ def md5(data: bytes) -> bytes:
 
         # phase 3: use H, read while jumping by 3s (mod 16)
         for step in range(32, 48):
-            o = b ^ c ^ d
+            o = b ^ c ^ d # this is H(B, C, D)
             k = (3 * step + 5) & 15
             temp = (a + o + X[k] + T[step]) & MSK
             s = shifts[step]
@@ -76,7 +78,7 @@ def md5(data: bytes) -> bytes:
 
         # phase 4: use I, jump of 7s (mod 16)
         for step in range(48, 64):
-            o = c ^ (b | (~d & MSK))
+            o = c ^ (b | (~d & MSK)) # this is I(B, C, D)
             k = (7 * step) & 15
             temp = (a + o + X[k] + T[step]) & MSK
             s = shifts[step]

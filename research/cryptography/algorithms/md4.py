@@ -1,20 +1,21 @@
 # https://www.rfc-editor.org/info/rfc1320
 # md4, implementation by Muhammad Ali
 
-from math import sin
-
 MSK = 0xFFFFFFFF
 
-# part 2: create 64 integers and assign them this way (as defined in md4 spec)
-T: tuple[int, ...] = tuple(int((1 << 32) * abs(sin(r + 1))) for r in range(64))
+# part 2: 48 constants (3 rounds of 16, as defined in md4 spec)
+T: tuple[int, ...] = tuple(
+    [0x00000000] * 16 +
+    [0x5A827999] * 16 +
+    [0x6ED9EBA1] * 16
+) # there is no sin() here as compared to md5
 
 # rotations and offset (s) of rotl per scramble, as defined by md4 standard
 shifts: tuple[int, ...] = tuple(
-    [7, 12, 17, 22] * 4 +
-    [5, 9, 14, 20] * 4 +
-    [4, 11, 16, 23] * 4 +
-    [6, 10, 15, 21] * 4
-)
+    [3, 7, 11, 19] * 4 +
+    [3, 5, 9, 13] * 4 +
+    [3, 9, 11, 15] * 4
+) # there are 48 shifts instead of 64
 
 # md4 is quite similar to md5, which is why we reuse the older code
 # for the md5 code, refer to the md5.py in this folder
@@ -51,31 +52,23 @@ def md4(data: bytes) -> bytes:
             o = d ^ (b & (c ^ d))
             temp = (a + o + X[step] + T[step]) & MSK
             s = shifts[step]
-            a, b, c, d = d, (b + ((temp << s) | (temp >> (32 - s)))) & MSK, b, c
+            a, b, c, d = d, ((temp << s) | (temp >> (32 - s))) & MSK, b, c
 
-        # phase 2: use G, read while jumping by 5s (mod 16)
+        # phase 2: use G, read column-wise
         for step in range(16, 32):
-            o = c ^ (d & (b ^ c))
-            k = (5 * step + 1) & 15
+            o = (b & c) | (b & d) | (c & d)
+            k = ((step & 3) << 2) | ((step - 16) >> 2)
             temp = (a + o + X[k] + T[step]) & MSK
             s = shifts[step]
-            a, b, c, d = d, (b + ((temp << s) | (temp >> (32 - s)))) & MSK, b, c
+            a, b, c, d = d, ((temp << s) | (temp >> (32 - s))) & MSK, b, c
 
-        # phase 3: use H, read while jumping by 3s (mod 16)
+        # phase 3: use H, read in bit-reversed index order
         for step in range(32, 48):
             o = b ^ c ^ d
-            k = (3 * step + 5) & 15
+            k = (0, 8, 4, 12, 2, 10, 6, 14, 1, 9, 5, 13, 3, 11, 7, 15)[step - 32] # random numbers defined by the md4 spec
             temp = (a + o + X[k] + T[step]) & MSK
             s = shifts[step]
-            a, b, c, d = d, (b + ((temp << s) | (temp >> (32 - s)))) & MSK, b, c
-
-        # phase 4: use I, jump of 7s (mod 16)
-        for step in range(48, 64):
-            o = c ^ (b | (~d & MSK))
-            k = (7 * step) & 15
-            temp = (a + o + X[k] + T[step]) & MSK
-            s = shifts[step]
-            a, b, c, d = d, (b + ((temp << s) | (temp >> (32 - s)))) & MSK, b, c
+            a, b, c, d = d, ((temp << s) | (temp >> (32 - s))) & MSK, b, c
 
         # finally, add the initial values aa, bb, cc, dd back into the scrambled result
         a = (a + aa) & MSK

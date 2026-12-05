@@ -14,15 +14,20 @@
 from typing import Callable
 import time
 
-from algorithms.md5 import md5 # the ones we wrote
+# the ones we wrote
+from algorithms.md4 import md4
+from algorithms.md5 import md5
+from algorithms.ntlm import ntlm
 
 functions: dict[str, Callable[..., bytes]] = {
-    "md5": md5
+    "md4": md4,
+    "md5": md5,
+    "ntlm": ntlm
 }
 
 def main() -> None:
     phrase = b"bananas are amazing"
-    target = "md5"
+    target = "ntlm"
 
     start = time.perf_counter()
     out = functions[target](phrase)
@@ -52,6 +57,7 @@ def main() -> None:
 # Input Phrase: bananas are amazing
 
 expected: dict[str, str] = {
+    "md4": "e5e805ffd5070c4043af48068a906413",
     "md5": "d8b1f5e472677b231b1687d98cec9faf",
     "sha1": "48618ce3c83edf804db774b0877d171695f9044b",
     "sha256": (
