@@ -1,8 +1,9 @@
 /*
-    https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.180-4.pdf
-    SHA 2 family of hashing algorithms
-    Reimplementation in Cpp by Muhammad Ali
-    Written offline
+        https://www.rfc-editor.org/info/rfc8017
+        https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.180-4.pdf
+        SHA 2 family of hashing algorithms
+        Reimplementation in Cpp by Muhammad Ali
+        Written offline
 */
 
 #include <cstdint> // for definition of uint32 and others
@@ -14,8 +15,8 @@ constexpr size_t G_CHUNK_SIZE =
 
 // sha256 and sha512 round and hash constants
 // as provided by the sha spec
-static const uint64_t G_K[64] = {
-    // sha256 round constants
+// sha256 round constants
+static const uint32_t G_K[64] = {
     0x428a2f98U, 0x71374491U, 0xb5c0fbcfU, 0xe9b5dba5U, 0x3956c25bU,
     0x59f111f1U, 0x923f82a4U, 0xab1c5ed5U, 0xd807aa98U, 0x12835b01U,
     0x243185beU, 0x550c7dc3U, 0x72be5d74U, 0x80deb1feU, 0x9bdc06a7U,
@@ -61,7 +62,8 @@ static const uint64_t G_XK[80] = {
     0x5fcb6fab3ad6faecULL, 0x6c44198c4a475817ULL,
 };
 
-static const uint64_t G_H0[8] = {
+// sha starting hashes
+static const uint32_t G_H0[8] = {
     0x6a09e667U, 0xbb67ae85U, 0x3c6ef372U, 0xa54ff53aU,
     0x510e527fU, 0x9b05688cU, 0x1f83d9abU, 0x5be0cd19U,
 };
@@ -273,10 +275,81 @@ public:
     // constants(K, 80, 8, true);
   }
 
+  // right circular bitshift function
+  uint64_t rotr(uint64_t x, int shift) {
+    return (x >> (shift & 63)) | (x << ((64 - shift) & 63));
+    // & 63 to prevent bitshift by 64
+  }
+
+  uint64_t Ch(uint64_t x, uint64_t y, uint64_t z) { return (x & y) ^ (~x & z); }
+  uint64_t Maj(uint64_t x, uint64_t y, uint64_t z) {
+    return (x & y) ^ (x & z) ^ (y & z);
+  }
+
+  // scrambling functions defined in the spec 4.10..4.13
+  uint64_t BSIG0(uint64_t x) { // sigma 0 & 1
+    return (rotr(x, 28) ^ rotr(x, 34) ^ rotr(x, 39));
+  }
+  uint64_t BSIG1(uint64_t x) {
+    return (rotr(x, 14) ^ rotr(x, 18) ^ rotr(x, 41));
+  }
+  uint64_t SSIG0(uint64_t x) { // omega 0 & 1
+    return (rotr(x, 1) ^ rotr(x, 8) ^ (x >> 7));
+  }
+  uint64_t SSIG1(uint64_t x) { return (rotr(x, 19) ^ rotr(x, 61) ^ (x >> 6)); }
+
   // corresponds to lines after 300 in sha2.py
   void update(const uint8_t *block) noexcept {
-    // TODO: implement SHA-512 80-round compression function using state[] and
-    // K[]
+    // hashb == state which starts from G_H0 [8]
+    // K starts from G_K [64]
+
+    // step 0: copy over to the last state
+    for (int i = 0; i < 8; i++)
+      lstate[i] = state[i];
+
+    // step 1: initialize message schedule
+    for (int t = 0; t < 80; t++) {
+      if (t < 16) {
+        // convert each 8 blocks into uint64
+        W[t] = (static_cast<uint64_t>(block[t * 8]) << 56) |
+               (static_cast<uint64_t>(block[t * 8 + 1]) << 48) |
+               (static_cast<uint64_t>(block[t * 8 + 2]) << 40) |
+               (static_cast<uint64_t>(block[t * 8 + 3]) << 32) |
+               (static_cast<uint64_t>(block[t * 8 + 4]) << 24) |
+               (static_cast<uint64_t>(block[t * 8 + 5]) << 16) |
+               (static_cast<uint64_t>(block[t * 8 + 6]) << 8) |
+               (static_cast<uint64_t>(block[t * 8 + 7]));
+      } else {
+        W[t] = (SSIG1(W[t - 2]) + W[t - 7] + SSIG0(W[t - 15]) + W[t - 16]);
+      }
+    }
+
+    // step 2: working variables (hashb)
+    uint64_t T[8]{};
+    for (int i = 0; i < 8; i++) {
+      T[i] = state[i];
+    }
+
+    // step 3: perform main computation
+    for (int t = 0; t < 80; t++) {
+      uint64_t T1 = (T[7] + BSIG1(T[4]) + Ch(T[4], T[5], T[6]) + K[t] + W[t]);
+      uint64_t T2 = (BSIG0(T[0]) + Maj(T[0], T[1], T[2]));
+      T[7] = T[6];
+      T[6] = T[5];
+      T[5] = T[4];
+      T[4] = T[3] + T1;
+      T[3] = T[2];
+      T[2] = T[1];
+      T[1] = T[0];
+      T[0] = (T1 + T2);
+    }
+
+    // step 4: compute intermediate hash values:
+    for (int m = 0; m < 8; m++) {
+      state[m] = lstate[m] + T[m];
+    }
+
+    // round complete
   }
 
   void finalize(const uint8_t *tail, size_t len,
@@ -319,6 +392,8 @@ public:
   uint64_t bytes = 0;
 
 private:
-  uint64_t state[8]{};
-  uint64_t K[80]{};
+  uint64_t state[8]{};  // aka H(i)
+  uint64_t lstate[8]{}; // aka H(i-1)
+  uint64_t W[80]{};     // message schedule
+  uint64_t K[80]{};     // constants
 };
