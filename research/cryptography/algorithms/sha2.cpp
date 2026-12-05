@@ -174,34 +174,34 @@ public:
       } else {
         W[t] = (SSIG1(W[t - 2]) + W[t - 7] + SSIG0(W[t - 15]) + W[t - 16]);
       }
-
-      // step 2: working variables (hashb)
-      uint32_t T[8]{};
-      for (int i = 0; i < 8; i++) {
-        T[i] = state[i];
-      }
-
-      // step 3: perform main computation
-      for (int t = 0; t < 64; t++) {
-        uint32_t T1 = (T[7] + BSIG1(T[4]) + Ch(T[4], T[5], T[6]) + K[t] + W[t]);
-        uint32_t T2 = (BSIG0(T[0]) + Maj(T[0], T[1], T[2]));
-        T[7] = T[6];
-        T[6] = T[5];
-        T[5] = T[4];
-        T[4] = T[3] + T1;
-        T[3] = T[2];
-				T[2] = T[1];
-        T[1] = T[0];
-        T[0] = (T1 + T2);
-      }
-
-			// step 4: compute intermediate hash values:
-			for (int m = 0; m < 8; m++) {
-				state[m] = lstate[m] + T[m];
-			}
-
-			// round complete
     }
+
+    // step 2: working variables (hashb)
+    uint32_t T[8]{};
+    for (int i = 0; i < 8; i++) {
+      T[i] = state[i];
+    }
+
+    // step 3: perform main computation
+    for (int t = 0; t < 64; t++) {
+      uint32_t T1 = (T[7] + BSIG1(T[4]) + Ch(T[4], T[5], T[6]) + K[t] + W[t]);
+      uint32_t T2 = (BSIG0(T[0]) + Maj(T[0], T[1], T[2]));
+      T[7] = T[6];
+      T[6] = T[5];
+      T[5] = T[4];
+      T[4] = T[3] + T1;
+      T[3] = T[2];
+      T[2] = T[1];
+      T[1] = T[0];
+      T[0] = (T1 + T2);
+    }
+
+    // step 4: compute intermediate hash values:
+    for (int m = 0; m < 8; m++) {
+      state[m] = lstate[m] + T[m];
+    }
+
+    // round complete
   }
 
   void finalize(const uint8_t *tail, size_t len,
