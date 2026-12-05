@@ -236,11 +236,11 @@ def sha2(i: bytes, mode: int, size: int | None = None) -> bytes:
     
     # 4.10 - 4.13
     # sigma/summation 0 and 1:
-    # def XBSIG0(x: int) -> int: return (rotr(x, 28) ^ rotr(x, 34) ^ rotr(x, 39))
-    # def XBSIG1(x: int) -> int: return (rotr(x, 14) ^ rotr(x, 18) ^ rotr(x, 41))
-    # # omega 0 and 1:
-    # def XSSIG0(x: int) -> int: return (rotr(x, 1) ^ rotr(x, 8) ^ (x >> 7))
-    # def XSSIG1(x: int) -> int: return (rotr(x, 19) ^ rotr(x, 61) ^ (x >> 6))
+    def XBSIG0(x: int) -> int: return (rotr(x, 28) ^ rotr(x, 34) ^ rotr(x, 39))
+    def XBSIG1(x: int) -> int: return (rotr(x, 14) ^ rotr(x, 18) ^ rotr(x, 41))
+    # omega 0 and 1:
+    def XSSIG0(x: int) -> int: return (rotr(x, 1) ^ rotr(x, 8) ^ (x >> 7))
+    def XSSIG1(x: int) -> int: return (rotr(x, 19) ^ rotr(x, 61) ^ (x >> 6))
     
     if mult == 1: # sha 256 or sha 224
         # define hash values, this will store our starting point and will be the output
@@ -280,10 +280,57 @@ def sha2(i: bytes, mode: int, size: int | None = None) -> bytes:
             l: list[int] = [a,b,c,d,e,f,g,h]
             for m in range(len(l)):
                 hashb[m] = (l[m] + lasthashb[m]) & msk
-            
         finalBytes: bytes = bytes()
         for word in hashb:
             # each hashb is 64 bit word (8 byte word)
+            # there are 8 hashbs
+            for _ in range(4):
+                b = (word & 0xff000000) >> 24 # get first byte
+                word <<= 8 # left shift by a byte
+                finalBytes += bytes([b])
+        return bytes(finalBytes)
+    elif mult == 2: # sha512
+        # define hash values, this will store our starting point and will be the output
+        xhashb: list[int] = SHA512H.copy() # defined above
+        # these are 1-word (64 bit) ints
+        
+        message: bytearray = buf
+        # now we loop through each message block, updating h!
+        for offset in range(0, len(message), 128):
+            block: bytearray = message[offset : offset + 128] # current block in bytes
+            XM: list[int] = [ # words in the current block (0..15)
+                int.from_bytes(block[i : i + 4], "big")
+                for i in range(0, 64, 4)
+            ]
+            xlasthashb = xhashb.copy()
+            
+            # step 1: message schedule
+            XW: list[int] = []
+            for t in range(16):
+                XW.append(XM[t])
+            for t in range(16, 80):
+                XW.append(
+                    (XSSIG1(XW[t-2]) + XW[t-7] + XSSIG0(XW[t-15]) + XW[t-16]) & msk # the fix
+                )
+            
+            # step 2: initialize working variables
+            a,b,c,d,e,f,g,h = xhashb
+            
+            # step 3: perform the main has computation:
+            for t in range(64):
+                XT1: int = (h + XBSIG1(e) + Ch(e, f, g) + K[t] + XW[t]) & msk
+                XT2: int = (XBSIG0(a) + Maj(a, b, c)) & msk
+                h = g; g = f; f = e; e = (d + XT1) & msk; d = c
+                c = b; b = a; a = (XT1 + XT2) & msk # this is a sort of rotation
+            
+            # step 4: compute intermediate hash values
+            l: list[int] = [a,b,c,d,e,f,g,h]
+            for m in range(len(l)):
+                xhashb[m] = (l[m] + xlasthashb[m]) & msk
+        
+        finalBytes: bytes = bytes()
+        for word in xhashb:
+            # each xhashb is 64 bit word (8 byte word)
             # there are 8 hashbs
             for _ in range(4):
                 b = (word & 0xff000000) >> 24 # get first byte

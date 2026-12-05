@@ -35,7 +35,7 @@ functions: dict[str, Callable[..., bytes]] = {
 def main() -> None:
     phrase = b"bananas are amazing"
     # phrase = ""
-    target = "sha256"
+    target = "sha512"
 
     start = time.perf_counter()
     out = functions[target](phrase)
