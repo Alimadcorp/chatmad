@@ -4,6 +4,12 @@
 # Written offline
 
 # sha-224 & sha-256 constants:
+# (each one is the first 32 bits of the fractional parts of the cube roots of the first sixty four prime number)
+# theres a total of 64 constants:
+from decimal import Decimal, getcontext
+from math import cbrt, modf, sqrt
+
+
 K: list[int] = [
     0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5,
     0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
@@ -24,6 +30,8 @@ K: list[int] = [
 ]
 
 # sha 384 and above:
+# first 64 bits of the fractional parts of the first eighty primes
+# theres a total of 80
 XK: list[int] = [
 0x428a2f98d728ae22, 0x7137449123ef65cd, 0xb5c0fbcfec4d3b2f, 0xe9b5dba58189dbbc,
 0x3956c25bf348b538, 0x59f111f1b605d019, 0x923f82a4af194f9b, 0xab1c5ed5da6d8118,
@@ -46,6 +54,36 @@ XK: list[int] = [
 0x28db77f523047d84, 0x32caab7b40c72493, 0x3c9ebe0a15c9bebc, 0x431d67c49c100d4c,
 0x4cc5d4becb3e42b6, 0x597f299cfc657e2a, 0x5fcb6fab3ad6faec, 0x6c44198c4a475817,
 ]
+
+# to keep the script optimized, i'll leave them hardcoded, but here is how we can
+# generate the same array through code:
+
+def generate_constants(amt: int, bytesize: int) -> list[int]:
+    if bytesize > 6:
+        getcontext().prec = bytesize * 8 # set precision if more than 6 bytes will be used
+        # by default, python stores this in 53 bits
+    # bytesize is the amount of bytes per constant
+    constants: list[int] = [] # empty array
+    r: int = 2 # start from the first prime
+    while amt > 0: # keep calculating till we have output the required amount
+        d: int = 2 # dividor
+        prime: bool = True
+        while d <= int(sqrt(r)):
+            if r % d == 0:
+                prime = False
+                break
+            d += 1
+        if prime:
+            fractional = (Decimal(r) ** (Decimal(1) / Decimal(3))) % 1 # cube root of r
+            fractional *= (1 << (bytesize) * 8) # shift the number of digits needed to the left of the floating point
+            constants.append(int(fractional))
+            amt -= 1
+        r += 1
+    return constants
+
+print([hex(x) for x in generate_constants(80, 8)])
+# K: list[int] = generate_constants(64, 4)
+# XS: list[int] = generate_constants(80, 8)
 
 def pb(i: bytes, mode: int) -> None: # print bytes
     if mode == 2:
