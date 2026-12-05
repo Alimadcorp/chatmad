@@ -78,7 +78,7 @@ def sha2(i: bytes, mode: int, size: int | None = None) -> bytes:
     
     # inital padding:
     length = len(i) * 8 # length in bits
-    if size: length = size # exact length if provided
+    if size is not None: length = size # exact length if provided
     size = length
     buf = bytearray(i)
     if length % 8 == 0:
@@ -111,8 +111,8 @@ def sha2(i: bytes, mode: int, size: int | None = None) -> bytes:
     # AKA pad with 0 bytes so length in bytes becomes congruent to 56 (448 bits), modulo 64
     # in case of sha 512: it becomes congruent to 112 (896 bits), modulo 128
     buf.extend(b"\x00" * (((mult * 56) - (len(buf) % (64 * mult))) % (64 * mult)))
-    # now, length is appended in little-endian order (64b / 8B) | (128b / 16B in case of sha 512)
-    buf.extend((size & 0xFFFFFFFFFFFFFFFF).to_bytes(8 * mult, "big"))
+    # now, length is appended in big-endian order (64b / 8B) | (128b / 16B in case of sha 512)
+    buf.extend((size & ((1 << (64 * mult)) - 1)).to_bytes(8 * mult, "big"))
     
     # circular rotation functions
     def rot(word: int, shift: int) -> int:
