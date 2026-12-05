@@ -10,6 +10,8 @@
 import argparse
 import time
 
+# encrypted file asn: aes.asn1
+
 def encrypt(file: str, output: str) -> None:
     key = input("[?] Enter key: ")
     iter = 0

@@ -1,0 +1,30 @@
+EncryptionInfo DEFINITIONS AUTOMATIC TAGS ::= BEGIN
+
+EncInfo ::= SEQUENCE {
+    kdfInfo    PBKDF2Params,
+    cipherInfo AESInfo,
+    hmacInfo   DigestInfo
+}
+
+PBKDF2Params ::= SEQUENCE {
+    salt           OCTET STRING,
+    iterationCount INTEGER (1..MAX),
+    keyLength      INTEGER (1..MAX)
+}
+
+AESInfo ::= SEQUENCE {
+    algorithm OBJECT IDENTIFIER,
+    iv        OCTET STRING OPTIONAL
+}
+
+DigestInfo ::= SEQUENCE {
+    digestAlgorithm AlgorithmIdentifier,
+    digest          OCTET STRING
+}
+
+AlgorithmIdentifier ::= SEQUENCE {
+    algorithm  OBJECT IDENTIFIER,
+    parameters ANY DEFINED BY algorithm OPTIONAL
+}
+
+END
