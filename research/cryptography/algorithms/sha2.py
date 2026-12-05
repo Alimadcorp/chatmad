@@ -82,12 +82,13 @@ def sha2(i: bytes, mode: int, size: int | None = None) -> bytes:
         by <<= shift
         buf[len(buf) - 1] |= by # or one bit to the right of the last bit
         length += 1 # we jus added a bit to the right
-
-    # pad with 0 bytes so length in bytes becomes congruent to 56 (448 bits), modulo 64
+    
+    # now, L and length are synonymous
+    # we append K "0"s to the data so that (L + 1 + K) % 512 = 448
+    # AKA pad with 0 bytes so length in bytes becomes congruent to 56 (448 bits), modulo 64
     buf.extend(b"\x00" * ((56 - (len(buf) % 64)) % 64))
-    # ! STEP 2: append length
-    # length is appended in little-endian order (64b / 8B)
-    buf.extend((length & 0xFFFFFFFFFFFFFFFF).to_bytes(8, "little"))
+    # now, length is appended in little-endian order (64b / 8B)
+    buf.extend((length & 0xFFFFFFFFFFFFFFFF).to_bytes(8, "big"))
     
     # circular rotation functions
     def rot(word: int, shift: int) -> int:
