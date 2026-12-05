@@ -33,8 +33,8 @@ functions: dict[str, Callable[..., bytes]] = {
 }
 
 def main() -> None:
-    # phrase = b"bananas are amazing"
-    phrase = 0x6162636465.to_bytes(5, "big")
+    phrase = b"bananas are amazing"
+    # phrase = ""
     target = "sha256"
 
     start = time.perf_counter()

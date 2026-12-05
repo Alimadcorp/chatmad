@@ -81,9 +81,60 @@ def generate_constants(amt: int, bytesize: int) -> list[int]:
         r += 1
     return constants
 
-print([hex(x) for x in generate_constants(80, 8)])
 # K: list[int] = generate_constants(64, 4)
 # XS: list[int] = generate_constants(80, 8)
+
+# print([hex(x) for x in generate_constants(80, 8)])
+
+# initial hash values are hardcoded
+# theyre defined in section 6.1 of the sha2 rfc spec
+sha224h: list[int] = [
+    0xc1059ed8,
+    0x367cd507,
+    0x3070dd17,
+    0xf70e5939,
+    0xffc00b31,
+    0x68581511,
+    0x64f98fa7,
+    0xbefa4fa4,
+]
+
+# obtainable by taking first 32 bits of fractional parts of square roots of first eight primes 
+sha256h: list[int] = [
+    0x6a09e667,
+    0xbb67ae85,
+    0x3c6ef372,
+    0xa54ff53a,
+    0x510e527f,
+    0x9b05688c,
+    0x1f83d9ab,
+    0x5be0cd19,
+]
+
+# same but 64 bits of the fractionls of the nth primes (9..16)
+# this is also used in sha 384
+sha384h: list[int] = [
+    0xcbbb9d5dc1059ed8,
+    0x629a292a367cd507,
+    0x9159015a3070dd17,
+    0x152fecd8f70e5939,
+    0x67332667ffc00b31,
+    0x8eb44a8768581511,
+    0xdb0c2e0d64f98fa7,
+    0x47b5481dbefa4fa4,
+]
+
+# same but nth primes (1..8)
+sha512h: list[int] = [
+    0xcbbb9d5dc1059ed8,
+    0x629a292a367cd507,
+    0x9159015a3070dd17,
+    0x152fecd8f70e5939,
+    0x67332667ffc00b31,
+    0x8eb44a8768581511,
+    0xdb0c2e0d64f98fa7,
+    0x47b5481dbefa4fa4,
+]
 
 def pb(i: bytes, mode: int) -> None: # print bytes
     if mode == 2:
@@ -178,21 +229,36 @@ def sha2(i: bytes, mode: int, size: int | None = None) -> bytes:
         return (x & y) ^ (x & z) ^ (y & z)
     # 4.4 - 4.7
     # sigma/summation 0 and 1:
-    def sig0(x: int) -> int: return (rotr(x, 2) ^ rotr(x, 13) ^ rotr(x, 22))
-    def sig1(x: int) -> int: return (rotr(x, 6) ^ rotr(x, 11) ^ rotr(x, 25))
+    def BSIG0(x: int) -> int: return (rotr(x, 2) ^ rotr(x, 13) ^ rotr(x, 22))
+    def BSIG1(x: int) -> int: return (rotr(x, 6) ^ rotr(x, 11) ^ rotr(x, 25))
     # omega 0 and 1:
-    def omg0(x: int) -> int: return (rotr(x, 7) ^ rotr(x, 18) ^ (x >> 3))
-    def omg1(x: int) -> int: return (rotr(x, 17) ^ rotr(x, 19) ^ (x >> 10))
+    def SSIG0(x: int) -> int: return (rotr(x, 7) ^ rotr(x, 18) ^ (x >> 3))
+    def SSIG1(x: int) -> int: return (rotr(x, 17) ^ rotr(x, 19) ^ (x >> 10))
     
     # sha 384, sha 512, sha 512/224, sha 512/256 functions:
     
     # 4.10 - 4.13
     # sigma/summation 0 and 1:
-    def xsig0(x: int) -> int: return (rotr(x, 28) ^ rotr(x, 34) ^ rotr(x, 39))
-    def xsig1(x: int) -> int: return (rotr(x, 14) ^ rotr(x, 18) ^ rotr(x, 41))
+    def XBSIG0(x: int) -> int: return (rotr(x, 28) ^ rotr(x, 34) ^ rotr(x, 39))
+    def XBSIG1(x: int) -> int: return (rotr(x, 14) ^ rotr(x, 18) ^ rotr(x, 41))
     # omega 0 and 1:
-    def xomg0(x: int) -> int: return (rotr(x, 1) ^ rotr(x, 8) ^ (x >> 7))
-    def xomg1(x: int) -> int: return (rotr(x, 19) ^ rotr(x, 61) ^ (x >> 6))
+    def XSSIG0(x: int) -> int: return (rotr(x, 1) ^ rotr(x, 8) ^ (x >> 7))
+    def XSSIG1(x: int) -> int: return (rotr(x, 19) ^ rotr(x, 61) ^ (x >> 6))
+    
+    if mult == 1: # sha 256 or sha 224
+        # define initial hash values
+        h: list[int] = sha256h # defined above
+        # now we loop through each message block, updating h!
+        message: bytearray = buf
+        N: int = len(message) // 64 # there are 64 bytes in one message block
+        for offset in range(0, len(message), 64):
+            block: bytearray = message[offset : offset + 64] # current block in bytes
+            M: list[int] = [ # words in the current block (0..15)
+                int.from_bytes(block[i : i + 4], "big")
+                for i in range(0, 64, 4)
+            ]
+            for t in range(16):
+                Wt = M[]
     
     return bytes(buf)
 
