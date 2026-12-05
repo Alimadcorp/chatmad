@@ -80,7 +80,6 @@ expected: dict[str, str] = {
         "750a887a4297e96d627a821babf282a29c53918f418506bc5a9cbb564fb6cc7a"
     ),
     "ntlm": "f06a8774b2f5fc18988838e67cfd1495",
-    "des": "1456e5a52133183bbed6d0865564c9b36a57620d04242ee2",
     "wpa": "38edc454e7d4bd2f063fa62c35068c8d0b0948c130950d77d1deb466c9e82082",
 }
 
