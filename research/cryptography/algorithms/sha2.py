@@ -202,14 +202,11 @@ def sha2(i: bytes, mode: int, size: int | None = None) -> bytes:
     buf.extend(b"\x00" * (((mult * 56) - (len(buf) % (64 * mult))) % (64 * mult)))
     # now, length is appended in big-endian order (64b / 8B) | (128b / 16B in case of sha 512)
     buf.extend((size & ((1 << (64 * mult)) - 1)).to_bytes(8 * mult, "big"))
+    # finished with initial formatting
     
-    # circular rotation functions
-    def rot(word: int, shift: int) -> int:
-        # shift -ve => right circular shift
-        # shift +ve => left circular shift
-        return ((word << shift) | (word >> (wordsize - shift)) & msk)
-    def rotl(word: int, shift: int) -> int: return rot(word, -shift)
-    def rotr(word: int, shift: int) -> int: return rot(word, shift)
+    # right circular rotation function
+    def rotr(word: int, shift: int) -> int: 
+        return ((word >> shift) | (word << (wordsize - shift)) & msk)
     # note that SHR^N(X) is just X >> N
     
     # definition of Z:
@@ -239,15 +236,17 @@ def sha2(i: bytes, mode: int, size: int | None = None) -> bytes:
     
     # 4.10 - 4.13
     # sigma/summation 0 and 1:
-    def XBSIG0(x: int) -> int: return (rotr(x, 28) ^ rotr(x, 34) ^ rotr(x, 39))
-    def XBSIG1(x: int) -> int: return (rotr(x, 14) ^ rotr(x, 18) ^ rotr(x, 41))
-    # omega 0 and 1:
-    def XSSIG0(x: int) -> int: return (rotr(x, 1) ^ rotr(x, 8) ^ (x >> 7))
-    def XSSIG1(x: int) -> int: return (rotr(x, 19) ^ rotr(x, 61) ^ (x >> 6))
+    # def XBSIG0(x: int) -> int: return (rotr(x, 28) ^ rotr(x, 34) ^ rotr(x, 39))
+    # def XBSIG1(x: int) -> int: return (rotr(x, 14) ^ rotr(x, 18) ^ rotr(x, 41))
+    # # omega 0 and 1:
+    # def XSSIG0(x: int) -> int: return (rotr(x, 1) ^ rotr(x, 8) ^ (x >> 7))
+    # def XSSIG1(x: int) -> int: return (rotr(x, 19) ^ rotr(x, 61) ^ (x >> 6))
     
     if mult == 1: # sha 256 or sha 224
         # define hash values, this will store our starting point and will be the output
         hashb: list[int] = SHA256H # defined above
+        # these are 1-word (32 bit) ints
+        
         message: bytearray = buf
         # now we loop through each message block, updating h!
         for offset in range(0, len(message), 64):
@@ -264,7 +263,7 @@ def sha2(i: bytes, mode: int, size: int | None = None) -> bytes:
                 W.append(M[t])
             for t in range(16, 64):
                 W.append(
-                    SSIG1(W[t-2]) + W[t-7] + SSIG0(W[t-15]) + W[t-16]
+                    (SSIG1(W[t-2]) + W[t-7] + SSIG0(W[t-15]) + W[t-16]) & msk
                 )
             
             # step 2: initialize working variables
