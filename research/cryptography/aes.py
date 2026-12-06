@@ -34,12 +34,14 @@ def hmac_sha256(text: bytes, k: bytes) -> bytes:
     if len(k) > B:
         # we hash it, and use the L byte string output
         k = H(k)[:L] # :L takes only up to the Lth byte
-    ipad = int.from_bytes(bytes([IPAD]) * B) # repeated B times
-    opad = int.from_bytes(bytes([OPAD]) * B)
-    K = int.from_bytes(k)
+    if len(k) < B:
+        # zero-pad k to match B's length
+        k = k + (bytes([0x00]) * (B - len(k)))
+    ipad = bytes(b ^ IPAD for b in k)
+    opad = bytes(b ^ OPAD for b in k)
     
     # now the main function as defined in rfc2104:
-    return H(bytes([K ^ opad]) + (H(bytes([K ^ ipad]) + text)))
+    return H(opad + H(ipad + text))
 
 # newer than this: scrypt, Argon2id
 def PBKDF2(PRF, password, salt, iter, kLen, hLen) -> bytes:
