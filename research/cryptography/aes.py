@@ -49,7 +49,10 @@ def PBKDF2(PRF, password, salt, iter, kLen, hLen) -> bytes:
     # salt - random 64 bytes
     # kLen: desired length of key
     # WPA2 uses: PBKDF(HMAC-SHA1, keyphrase, ssid, 4096, 256)
+    return b''
     
+def aes_cbc(data: bytes, key: bytes, iv: bytes) -> bytes:
+    return b''
 
 def encrypt(file: str, output: str) -> None:
     key = input("[?] Enter key: ")
@@ -64,10 +67,19 @@ def encrypt(file: str, output: str) -> None:
         elapsed = time.perf_counter() - start
         if elapsed > 1.0: break
     print(f"[+] Benchmark: {iter} PBKDF2 iterations in {int(elapsed * 1000)}ms")
+
     dk = PBKDF2(hmac_sha256, key, s, iter, 48, 32)
     aes_key = dk[:16] # first 16 bytes
     hmac_key = dk[16:] # rest of 32 bytes
     
+    data = b''
+    with open(file, 'rb') as f:
+        data = f.read()
+    # apply PKCS #5/7 padding:
+    pad_len = 16 - (len(data) % 16)
+    data += (bytes([pad_len]) * pad_len)
+
+    cipher = aes_cbc(data, aes_key, iv)
     # cipher = aes.new(aes_key, MODE_ECB)
     # cipher.encrypt(strxor(file, iv))
     # strxor(cipher.decrypt(file), iv)
