@@ -12,7 +12,8 @@ import hmac
 import math
 import os
 import time
-from algorithms.sha2 import sha256,sha512  # pyright: ignore[reportImplicitRelativeImport]
+from typing import Callable
+from algorithms.sha2 import sha256  # pyright: ignore[reportImplicitRelativeImport]
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
 # encrypted file asn: aes.asn1
@@ -51,10 +52,7 @@ def hmac_sha256(text: bytes, k: bytes) -> bytes:
     return H(opad + H(ipad + text))
 
 # newer than this: scrypt, Argon2id
-def PBKDF2(PRF, password, salt, iter, kLen, hLen) -> bytes:
-    if isinstance(password, str):
-        password = password.encode("utf-8")
-
+def PBKDF2(PRF: Callable[[bytes, bytes], bytes], password: bytes, salt: bytes, iter: int, kLen: int, hLen: int) -> bytes:
     l = math.ceil(kLen / hLen)
     dk = bytearray()
 
@@ -172,12 +170,12 @@ def encrypt(file: str, output: str) -> None:
     iv = os.urandom(16)
     while True:
         iter += 1
-        _ = PBKDF2(hmac_sha256, "testing1234567", s, 1, 48, 32)
+        _ = PBKDF2(hmac_sha256, b"testing1234567", s, 1, 48, 32)
         elapsed = time.perf_counter() - start
         if elapsed > 1.0: break
     print(f"[+] Benchmark: {iter} PBKDF2 iterations in {int(elapsed * 1000)}ms")
 
-    dk = PBKDF2(hmac_sha256, key, s, iter, 48, 32)
+    dk = PBKDF2(hmac_sha256, key.encode('utf-8'), s, iter, 48, 32)
     aes_key = dk[:16] # first 16 bytes
     hmac_key = dk[16:] # rest of 32 bytes
     
@@ -206,7 +204,7 @@ def decrypt(file: str, output: str) -> None:
     ciphertext = raw[header_end:]
 
     # re derive keys
-    dk = PBKDF2(hmac_sha256, key, salt, iter_count, key_len, 32)
+    dk = PBKDF2(hmac_sha256, key.encode("utf-8"), salt, iter_count, key_len, 32)
     aes_key = dk[:16]
     hmac_key = dk[16:]
 
