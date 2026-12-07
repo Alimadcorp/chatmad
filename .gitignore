@@ -13,6 +13,7 @@ bun.lock
 package-lock.json
 storage/
 .vercel
+.env
 .env.*
 !.env.example
 
@@ -32,3 +33,25 @@ __pycache__/
 
 # clangd settings
 .clangd
+
+# nuxt js ignores
+# Nuxt dev/build outputs
+.output
+.data
+.nuxt
+.nitro
+.cache
+dist
+
+# Node dependencies
+node_modules
+
+# Logs
+logs
+*.log
+
+# Misc
+.DS_Store
+.fleet
+.idea
+*-lock.yaml
