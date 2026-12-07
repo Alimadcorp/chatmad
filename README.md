@@ -1,10 +1,15 @@
-## chatmad is an end-to-end encrypted, cross-platform, easy-to-use, lightweight and flexible communication app.
+## chatmad is an end-to-end encrypted communication platform
+
+join [#chatmad](https://hackclub.enterprise.slack.com/archives/C0CNP3VEV4H) on Slack!
+
+objectives: a lightweight, post-quantum & post-compromise secure, serverless, scalable, self-hostable, powerful and yet convinient app
 
 this repository contains:
 
 ```
 .
 ├── app
+├── desktop
 ├── cli
 ├── server
 ├── web
@@ -17,15 +22,21 @@ this repository contains:
 
 `app` contains the Flutter application for Android and iOS
 
-`cli` contains the command-line-interface client written in Rust/GO (tbd)
+`desktop` contains the Rust standalone desktop app for Windows & Linux
+
+`cli` contains the terminal-user-interface client written in Rust/GO
 
 `web` contains the entire web client written in HTML
 
-`server` contains the Rust web server
+`server` handles forwarding and data storage, built with Rust, database: SpacetimeDB (and sqlite on self-hosted solutions). All communication is exposed by websocket
 
 `docs` contains the Nuxt/Next web app to serve as a homepage for chatmad
 
 `research` contains a collection of external resources i used to study the Signal protocol
+
+## cryptographic design
+
+we want to have the X3DH to work with an ML-KEM instead of an elliptic curve diffie hellman, and use it both in asynchronous peer-to-peer and synchronous client-server communication, forming a double-layered security. The need for an encryption above TLS is because 1. Local network servers don’t run HTTPS and 2. This provides fool-proof security against harvest-now decrypt-later without redesigning the underlying handshakes
 
 ## build & run or self-hosting
 
@@ -41,7 +52,7 @@ this project would be shipped to [phantom.hackclub.com](https://phantom.hackclub
 
 ## are you stupid?
 
-i might be aswell, but i wanted to personally learn something new by making this project, which is why i rewrote many a thing, and that by hand too
+i know, some of it sounds like a lot but I have high hopes for this project, and whether or not a team forms, we’ll inshallah be releasing our first testing round by march next year. also, I’m only 6 clicks away from making some random ai to code it out, but the reason i’m doing this is because what I want to have shipped is not only a valuable service, but a memorable one, and that is not possible without human effort.
 
 ## ai disclosure
 
@@ -49,7 +60,7 @@ every letter of source code in this repository corresponds to one keyboard key c
 
 ## contributing
 
-make a pull request and i'll prolly check and merge within a week. drop me an email for any queries. 
+make a pull request and i'll prolly check and merge within a week. drop me an email if you want to be added as a contributor to the repo, or for any queries. 
 
 [[website]](https://alimad.co)
 [[contact]](https://alimad.co/contact)
