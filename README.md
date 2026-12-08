@@ -67,4 +67,4 @@ make a pull request and i'll prolly check and merge within a week. drop me an em
 [[website]](https://alimad.co)
 [[contact]](https://alimad.co/contact)
 
-## made with love by alimad, AbdulRahman
+## made with love by alimad, abdulrahman, rahambilol, ali sarwar, arman, farhan, abdul sami, hashir & samia
