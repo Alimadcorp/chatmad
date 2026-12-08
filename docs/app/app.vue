@@ -32,10 +32,8 @@ useSeoMeta({
           to="/"
           class="focus-visible:outline-3 outline-primary/25 rounded-md p-1 -ms-1"
         >
-          <AppLogo class="w-auto h-6 shrink-0" />
+          <h1 class="text-2xl font-bold">Chatmad</h1>
         </NuxtLink>
-
-        <TemplateMenu />
       </template>
 
       <template #right>
@@ -56,7 +54,7 @@ useSeoMeta({
       <NuxtPage />
     </UMain>
 
-    <USeparator icon="i-simple-icons-nuxtdotjs" />
+    <USeparator/>
 
     <UFooter>
       <template #left>

@@ -1,17 +1,16 @@
 <template>
   <div>
     <UPageHero
-      title="Nuxt Starter Template"
-      description="A production-ready starter template powered by Nuxt UI. Build beautiful, accessible, and performant applications in minutes, not hours."
+      title="Chatmad"
+      description="An end-to-end encrypted*, post-quantum post-compromise secure*, cross-platform, lighweight, flexible and easy-to-use communication platform."
       :links="[{
-        label: 'Get started',
-        to: 'https://ui.nuxt.com/docs/getting-started/installation/nuxt',
-        target: '_blank',
+        label: 'Try it out',
+        to: '/app',
         trailingIcon: 'i-lucide-arrow-right',
         size: 'xl'
       }, {
-        label: 'Use this template',
-        to: 'https://github.com/nuxt-ui-templates/starter',
+        label: 'View on GitHub',
+        to: 'https://github.com/Alimadcorp/chatmad',
         target: '_blank',
         icon: 'i-simple-icons-github',
         size: 'xl',
@@ -22,49 +21,48 @@
 
     <UPageSection
       id="features"
-      title="Everything you need to build modern Nuxt apps"
-      description="Start with a solid foundation. This template includes all the essentials for building production-ready applications with Nuxt UI's powerful component system."
+      title="Everything you need, in one app"
+      description="Encrypt*, don't encrypt. Make it dark, make it light. Unlike modern platforms, you'll always have a clear choice to customize the app to your heart's content."
       :features="[{
         icon: 'i-lucide-rocket',
-        title: 'Production-ready from day one',
-        description: 'Pre-configured with TypeScript, ESLint, Tailwind CSS, and all the best practices. Focus on building features, not setting up tooling.'
+        title: 'Easy to setup and use',
+        description: 'Small setup file, intuitive user interface, clear questions and choices, pre-made setup templates to onboard even faster!'
       }, {
         icon: 'i-lucide-palette',
         title: 'Beautiful by default',
-        description: 'Leveraging Nuxt UI\'s design system with automatic dark mode, consistent spacing, and polished components that look great out of the box.'
+        description: 'Design system with customizability, consistent spacing, and polished components that look great out of the box.'
       }, {
         icon: 'i-lucide-zap',
         title: 'Lightning fast',
-        description: 'Optimized for performance with SSR/SSG support, automatic code splitting, and edge-ready deployment. Your users will love the speed.'
+        description: 'Optimized for performance with Rust backend and desktop app, Flutter on iOS and Android, and minified HTML web app.'
       }, {
         icon: 'i-lucide-blocks',
-        title: '100+ components included',
-        description: 'Access Nuxt UI\'s comprehensive component library. From forms to navigation, everything is accessible, responsive, and customizable.'
+        title: 'More than one needs, but enough for many',
+        description: 'There\'s a lot of features packed inside out of which you can choose the ones you want!'
       }, {
         icon: 'i-lucide-code-2',
-        title: 'Developer experience first',
-        description: 'Auto-imports, hot module replacement, and TypeScript support. Write less boilerplate and ship more features.'
+        title: 'Post quantum end-to-end encryption*',
+        description: 'Secured with a modified version of The Signal protocol, uses ML-KEM to provide post-quantum encryption out of the box.'
       }, {
         icon: 'i-lucide-shield-check',
-        title: 'Built for scale',
-        description: 'Enterprise-ready architecture with proper error handling, SEO optimization, and security best practices built-in.'
+        title: 'Self hostable & open source',
+        description: 'Run your own server, make contributions to the main repo or make your own fork!'
       }]"
     />
 
     <UPageSection>
       <UPageCTA
-        title="Ready to build your next Nuxt app?"
-        description="Join thousands of developers building with Nuxt and Nuxt UI. Get this template and start shipping today."
+        title="Too tired of modern-day chatting apps?"
+        description="Join us in redifining how communication is done."
         variant="subtle"
         :links="[{
-          label: 'Start building',
-          to: 'https://ui.nuxt.com/docs/getting-started/installation/nuxt',
-          target: '_blank',
+          label: 'Get started',
+          to: '/app',
           trailingIcon: 'i-lucide-arrow-right',
           color: 'neutral'
         }, {
           label: 'View on GitHub',
-          to: 'https://github.com/nuxt-ui-templates/starter',
+          to: 'https://github.com/Alimadcorp/chatmad',
           target: '_blank',
           icon: 'i-simple-icons-github',
           color: 'neutral',
