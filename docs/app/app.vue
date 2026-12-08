@@ -11,15 +11,15 @@ useHead({
   }
 })
 
-const title = 'Nuxt Starter Template'
-const description = 'A production-ready starter template powered by Nuxt UI. Build beautiful, accessible, and performant applications in minutes, not hours.'
+const title = 'Chatmad'
+const description = 'An end-to-end encrypted, post-quantum post-compromise secure, cross-platform, lighweight and easy-to-use communication platform.'
 
 useSeoMeta({
   title,
   description,
   ogTitle: title,
   ogDescription: description,
-  ogImage: 'https://ui.nuxt.com/assets/templates/nuxt/starter-light.png',
+  ogImage: 'https://chat.alimad.co/assets/og.png',
   twitterCard: 'summary_large_image'
 })
 </script>
@@ -42,7 +42,7 @@ useSeoMeta({
         <UColorModeButton />
 
         <UButton
-          to="https://github.com/nuxt-ui-templates/starter"
+          to="https://github.com/Alimadcorp/chatmad"
           target="_blank"
           icon="i-simple-icons-github"
           aria-label="GitHub"
@@ -61,13 +61,13 @@ useSeoMeta({
     <UFooter>
       <template #left>
         <p class="text-sm text-muted">
-          Built with Nuxt UI • © {{ new Date().getFullYear() }}
+          Built with :3c and &lt;3
         </p>
       </template>
 
       <template #right>
         <UButton
-          to="https://github.com/nuxt-ui-templates/starter"
+          to="https://github.com/Alimadcorp/chatmad"
           target="_blank"
           icon="i-simple-icons-github"
           aria-label="GitHub"
