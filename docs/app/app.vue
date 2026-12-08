@@ -57,24 +57,26 @@ useSeoMeta({
           </template>
 
           <p class="text-sm text-muted">
-            The Logmad chat client has been deprecated since December 8th, 2026. You can still access it at <a
-              href="https://legacy.chat.alimad.co" target="_blank"
-              class="underline text-primary">legacy.chat.alimad.co</a>.
+            The Logmad chat client has been deprecated since December 8th, 2026. You can still access it at
+              <span class="text-white">legacy.chat.alimad.co</span>.
           </p>
+          <UButton to="https://legacy.chat.alimad.co" target="_blank" label="Open" icon="i-lucide-arrow-up-right"
+            color="primary" variant="soft" size="sm" class="mt-3" />
         </UCard>
 
         <UCard>
           <template #header>
             <div class="flex items-center justify-between">
-              <h2 class="text-base font-semibold">AI Demo</h2>
+              <h2 class="text-base font-semibold">Singal</h2>
             </div>
           </template>
 
           <p class="text-sm text-muted">
-            This app is currently under heavy development, but we have put out an <a
-              href="https://testing.chat.alimad.co" target="_blank" class="underline text-primary">AI-made demo</a>
+            Chatmad is currently under heavy development, but we have put out an AI-made demo
             where you can see how it would look like.
           </p>
+          <UButton to="https://testing.chat.alimad.co" target="_blank" label="Try it out" icon="i-lucide-arrow-up-right"
+            color="primary" variant="soft" size="sm" class="mt-3" />
         </UCard>
       </div>
     </UContainer>
@@ -85,7 +87,8 @@ useSeoMeta({
       <template #left>
         <div>
           <p class="text-sm text-muted">
-            * End-to-end encryption is currently not supported on the main branch. We are still working on the full implementation. Until then, you can enjoy other features without the end-to-end encryption.
+            * End-to-end encryption is currently not supported on the main branch. We are still working on the full
+            implementation. Until then, you can enjoy other features without the end-to-end encryption.
           </p>
           <h2 class="text-sm">
             Built with :3c and &lt;3 by alimad
