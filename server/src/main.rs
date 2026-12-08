@@ -26,8 +26,8 @@ struct ServerReply {
 #[tokio::main]
 async fn main() {
     // initiate listener
-    let listener = TcpListener::bind("127.0.0.1:8080").await.unwrap();
-    println!("Listening on ws://127.0.0.1:8080");
+    let listener = TcpListener::bind("127.0.0.1:6789").await.unwrap();
+    println!("listening on port 6789");
     while let Ok((stream, _)) = listener.accept().await {
         // forward incoming messages until the program is stopped
         tokio::spawn(handle_connection(stream));
