@@ -18,3 +18,13 @@ async fn main() {
         tokio::spawn(handle_connection(stream));
     }
 }
+
+async fn handle_connection(stream: TcpStream) {
+    let Ok(mut ws_stream) = accept_async(stream).await else { return; }
+
+    while let Some(Ok(msg)) = ws_stream.next().await {
+        if msg.is_text() || msg.is_binary() {
+            if ws_stream.send(msg).await.is_err() { break; }
+        }
+    }
+}
