@@ -75,7 +75,7 @@ useSeoMeta({
             Chatmad is currently under heavy development, but we have put out an AI-made demo
             where you can see how it would look like.
           </p>
-          <UButton to="https://testing.chat.alimad.co" target="_blank" label="Try it out" icon="i-lucide-arrow-up-right"
+          <UButton to="https://testing.chat.alimad.co/#alimad" target="_blank" label="Try it out" icon="i-lucide-arrow-up-right"
             color="primary" variant="soft" size="sm" class="mt-3" />
         </UCard>
       </div>
