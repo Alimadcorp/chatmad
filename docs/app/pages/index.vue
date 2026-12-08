@@ -53,7 +53,7 @@
 
     <UPageSection>
       <UPageCTA
-        title="Too tired of modern-day chatting apps?"
+        title="Tired of modern-day chatting apps?"
         description="Join us in redifining how communication is done."
         variant="subtle"
         :links="[{
