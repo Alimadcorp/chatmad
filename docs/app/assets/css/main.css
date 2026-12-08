@@ -5,7 +5,7 @@
   --font-sans: "Roboto", "Roboto Fallback: Segoe UI", "Roboto Fallback: Helvetica Neue", "Roboto Fallback: Arial", "Roboto Fallback: Noto Sans", "Roboto Fallback: Liberation Sans", ui-sans-serif, system-ui, sans-serif;
 }
 
-body {
+h1, h2, button, a, footer {
   font-family: 'Sour Gummy', sans-serif;
 }
 

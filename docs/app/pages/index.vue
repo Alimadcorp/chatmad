@@ -7,7 +7,8 @@
         label: 'Try it out',
         to: '/app',
         trailingIcon: 'i-lucide-arrow-right',
-        size: 'xl'
+        size: 'xl',
+        disabled: true
       }, {
         label: 'View on GitHub',
         to: 'https://github.com/Alimadcorp/chatmad',
@@ -59,7 +60,8 @@
           label: 'Get started',
           to: '/app',
           trailingIcon: 'i-lucide-arrow-right',
-          color: 'neutral'
+          color: 'neutral',
+          disabled: true
         }, {
           label: 'View on GitHub',
           to: 'https://github.com/Alimadcorp/chatmad',
