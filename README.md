@@ -50,7 +50,9 @@ this is a project by me, [Muhammad Ali](https://alimad.co), the idea for this or
 
 this project would be shipped to [phantom.hackclub.com](https://phantom.hackclub.com)
 
-## are you stupid?
+## are you stupid?   
+
+yess any doubts?
 
 i know, some of it sounds like a lot but I have high hopes for this project, and whether or not a team forms, we’ll inshallah be releasing our first testing round by march next year. also, I’m only 6 clicks away from making some random ai to code it out, but the reason i’m doing this is because what I want to have shipped is not only a valuable service, but a memorable one, and that is not possible without human effort.
 
@@ -66,3 +68,4 @@ make a pull request and i'll prolly check and merge within a week. drop me an em
 [[contact]](https://alimad.co/contact)
 
 ## made with love by alimad
+## AbdulRahman also
