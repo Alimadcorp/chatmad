@@ -128,8 +128,8 @@ async fn main() -> Result<(), Box<dyn Error>> {
             if let Ok(msg) = serde_json::from_str::<Message>(&line) {
                 let formatted = match msg.system {
                     // format message (system and user messages are different)
-                    true => format!("[{}] {}: {}", msg.time, msg.username, msg.content),
-                    false => format!("[{}] {} {}", msg.time, msg.username, msg.content),
+                    true => format!("\n[{}] {} {}", msg.time, msg.username, msg.content),
+                    false => format!("\n[{}] {}: {}", msg.time, msg.username, msg.content),
                 };
                 // add it to the view through the sink
                 if sink
