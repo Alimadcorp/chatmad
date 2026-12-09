@@ -151,6 +151,31 @@ async fn main() -> Result<(), Box<dyn Error>> {
     return Ok(());
 }
 
+// send message implementation
+fn send_message(siv: &mut Cursive, msg: String) {
+    if msg.is_empty() { return };
+
+    // check commands first, otherwise send the message to network
+    match msg.as_str() {
+        "/help" => {
+            siv.call_on_name("messages", |view :&mut TextView| {
+                view.append("\n=== Commands ===\n/help - why do u want an explanation for this\n/clear - clear past messages\n/quit - exits the chat\n\n");
+            });
+            siv.call_on_name("input", |view: &mut EditView| view.set_content(""));
+            return;
+        },
+        "/clear" => {
+            siv.call_on_name("messages", |view :&mut TextView| {
+                view.set_content("");
+            });
+            siv.call_on_name("input", |view: &mut EditView| view.set_content(""));
+            return;
+        },
+        "/quit" => { siv.quit(); return; },
+        _ => {}
+    }
+}
+
 fn create_theme() -> Theme {
     // create a theme for the app
     let mut theme = Theme::retro();
