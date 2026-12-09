@@ -174,6 +174,14 @@ fn send_message(siv: &mut Cursive, msg: String) {
         "/quit" => { siv.quit(); return; },
         _ => {}
     }
+
+    // if the above match didnt cause it to return;, send the message to the network
+    // spawn another writer
+    let writer = siv.user_data::<Arc<Mutex<tokio::net::tcp::OwnedWriteHalf>>>().unwrap().clone();
+    tokio::spawn(async move {
+        let _ = writer.lock().await.write_all(format!("{}\n", msg).as_bytes()).await;
+    });
+    siv.call_on_name("input", |view: &mut EditView| view.set_content(""));
 }
 
 fn create_theme() -> Theme {
