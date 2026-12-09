@@ -1,0 +1,66 @@
+use chrono::Local;
+use cursive::{
+    align::HAlign,
+    event::Key,
+    theme::{BaseColor, BorderStyle, Color, Palette, PaletteColor, Theme},
+    traits::*,
+    views::{Dialog, DummyView, EditView, LinearLayout, Panel, ScrollView, TextView},
+    Cursive,
+};
+use serde::{Deserialize, Serialize};
+use std::{env, error::Error, sync::Arc};
+use tokio::{
+    io::{AsyncBufReadExt, AsyncWriteExt, BufReader},
+    net::TcpStream,
+    sync::Mutex,
+};
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct Message {
+    username: String,
+    content: String,
+    time: String,
+    system: bool, // whether this is a system or a user message
+}
+
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn Error>> {
+    // fetch the username from args
+    // cargo run -bin client <Username>
+    let username = env::args()
+        .nth(1)
+        .expect("Please provide a username like: ./client <Username>");
+
+    // create cursive runnable
+    let mut siv = cursive::default();
+    siv.set_theme(create_theme());
+
+    // header to display usnm
+    let head = TextView::new(format!(
+        r#"Chatmad - User: {} - Time: {}"#,
+        username,
+        Local::now().format("%H:%M:%S")
+    ))
+    .style(Color::Light(BaseColor::White))
+    .h_align(HAlign::Center);
+
+    return Ok(());
+}
+
+fn create_theme() -> Theme {
+    // create a theme for the app
+    let mut theme = Theme::retro();
+    theme.shadow = true;
+    theme.borders = BorderStyle::Simple;
+    let mut palette = Palette::retro();
+    palette[PaletteColor::Background] = Color::Rgb(0, 0, 20);
+    palette[PaletteColor::View] = Color::Rgb(0, 0, 20);
+    palette[PaletteColor::Primary] = Color::Rgb(255, 255, 255);
+    palette[PaletteColor::Secondary] = Color::Rgb(200, 200, 200);
+    palette[PaletteColor::TitlePrimary] = Color::Rgb(20, 255, 20);
+    palette[PaletteColor::Highlight] = Color::Rgb(0, 255, 255);
+    palette[PaletteColor::HighlightInactive] = Color::Rgb(0, 128, 128);
+    palette[PaletteColor::Shadow] = Color::Rgb(0, 0, 40);
+    theme.palette = palette;
+    return theme;
+}
