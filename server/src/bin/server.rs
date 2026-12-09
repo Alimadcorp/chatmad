@@ -19,7 +19,7 @@ struct Message {
 #[tokio::main] // loads its async capabilities into main()
 async fn main() -> Result<(), Box<dyn Error>> {
     // create the main listener on port 6789
-    let listener = match TcpListener::bind("0.0.0.0:6789").await {
+    let listener: TcpListener = match TcpListener::bind("0.0.0.0:6789").await {
         Ok(l) => l,
         Err(e) if e.kind() == ErrorKind::AddrInUse => {
             eprintln!("Port 6789 already in use");
@@ -48,12 +48,12 @@ async fn main() -> Result<(), Box<dyn Error>> {
 
         println!("[{}] New connection from {}", Local::now().format("%H:%M:%S"), addr);
 
-        let tx = tx.clone();
-        let rx = tx.subscribe();
+        let tx: broadcast::Sender<String> = tx.clone();
+        let rx: broadcast::Receiver<String> = tx.subscribe();
 
         // move this connection to be asynchronously managed by the client_connection
         tokio::spawn(async move {
-            let _ = (socket, addr, tx);
+            let _ = handle_connection(socket, tx, rx);
         });
     }
 
@@ -63,6 +63,54 @@ async fn main() -> Result<(), Box<dyn Error>> {
         tx: broadcast::Sender<String>,
         mut rx: broadcast::Receiver<String>,
     ) {
+        // split the socket into reader and writer
+        let (reader, mut writer) = socket.split();
+        let mut reader: BufReader<tokio::net::tcp::ReadHalf<'_>> = BufReader::new(reader);
 
+        let mut username: String = String::new();
+
+        // read the user's username
+        reader.read_line(&mut username).await.unwrap();
+        let username = username.trim().to_string();
+
+        // create a system message notifying about the user joining
+        let join_msg = Message {
+            username: username.clone(),
+            content: "joined the chat".to_string(),
+            time: Local::now().format("%H:%M:%S").to_string(),
+            system: true,
+        };
+        // convert the created message to json
+        let join_json = serde_json::to_string(&join_msg).unwrap();
+        // send the message
+        tx.send(join_json).unwrap();
+
+        // buffer for incoming messages
+        let mut line = String::new();
+        loop {
+            tokio::select! {
+                result = reader.read_line(&mut line) => {
+                    if result.unwrap() == 0 {
+                        break;
+                    }
+                    let msg = Message {
+                        username: username.clone(),
+                        content: line.trim().to_string(),
+                        time: Local::now().format("%H:%M:%S").to_string(),
+                        system: false,
+                    };
+                    let json = serde_json::to_string(&msg).unwrap();
+                    tx.send(json).unwrap();
+                    line.clear();
+                } 
+
+                // forward incoming broadcasts
+                result = rx.recv() => {
+                    let msg = result.unwrap();
+                    writer.write_all(msg.as_bytes()).await.unwrap();
+                    writer.write_all(src.as_bytes());
+                }
+            }
+        }
     }
 }
