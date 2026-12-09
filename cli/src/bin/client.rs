@@ -72,6 +72,23 @@ async fn main() -> Result<(), Box<dyn Error>> {
     .child(Dialog::around(input).title("Message").title_position(HAlign::Center).full_width())
     .child(Panel::new(help).full_width());
 
+    // centered layout
+    let centered_layout = LinearLayout::horizontal()
+    .child(DummyView.full_width())
+    .child(layout)
+    .child(DummyView.full_width());
+
+    // finally add it as a fullscreen layer
+    siv.add_fullscreen_layer(centered_layout);
+
+    // input bindings!
+    siv.add_global_callback(Key::Esc, |s| s.quit()); // esc to quit
+    siv.add_global_callback("/", |s| {
+        s.call_on_name("input", |view: &mut EditView| {
+            view.set_content("/");
+        }).expect("error")
+    }); // insert / in input
+    siv.add_global_callback(Key::Enter, |s| s.quit()); 
 
     return Ok(());
 }
