@@ -55,6 +55,23 @@ async fn main() -> Result<(), Box<dyn Error>> {
     .full_width();
 
     // todo: input textarea
+    let input = EditView::new()
+    .on_submit(move |s, text| send_message(s, text.to_string()))
+    .with_name("input")
+    .max_height(3)
+    .min_width(50)
+    .full_width();
+
+    // help text
+    let help = TextView::new("Esc: Quit | Enter to send | Commands: /help /clear /exit").style(Color::Dark(BaseColor::White));
+
+    // layout
+    let layout = LinearLayout::vertical()
+    .child(Panel::new(head))
+    .child(Dialog::around(messages).title("Messages").title_position(HAlign::Center).full_width())
+    .child(Dialog::around(input).title("Message").title_position(HAlign::Center).full_width())
+    .child(Panel::new(help).full_width());
+
 
     return Ok(());
 }
