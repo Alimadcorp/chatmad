@@ -90,6 +90,11 @@ async fn main() -> Result<(), Box<dyn Error>> {
     }); // insert / in input
     siv.add_global_callback(Key::Enter, |s| s.quit()); 
 
+    // server connection
+    let stream = TcpStream::connect("127.0.0.1:6789").await?;
+    let(reader, mut writer) = stream.into_split();
+    writer.write_all(format!("{}\n", username).as_bytes());
+
     return Ok(());
 }
 

@@ -103,7 +103,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
                 result = rx.recv() => {
                     let msg = result.unwrap();
                     writer.write_all(msg.as_bytes()).await.unwrap();
-                    writer.write_all(b"/n").await.unwrap();
+                    writer.write_all(b"\n").await.unwrap();
                 }
             }
         }
