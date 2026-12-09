@@ -44,6 +44,18 @@ async fn main() -> Result<(), Box<dyn Error>> {
     .style(Color::Light(BaseColor::White))
     .h_align(HAlign::Center);
 
+    // message area with scrollable text view
+    let messages = TextView::new("")
+    .with_name("messages")
+    .min_height(20)
+    .scrollable();
+    let messages = ScrollView::new(messages)
+    .scroll_strategy(cursive::view::ScrollStrategy::StickToBottom)
+    .min_width(60)
+    .full_width();
+
+    // todo: input textarea
+
     return Ok(());
 }
 
