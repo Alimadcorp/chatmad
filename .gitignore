@@ -34,6 +34,10 @@ __pycache__/
 # clangd settings
 .clangd
 
+# all explicitly ignored files
+*.ign
+*.ign/
+
 # nuxt js ignores
 # Nuxt dev/build outputs
 .output

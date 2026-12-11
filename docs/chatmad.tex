@@ -1,6 +1,6 @@
 \documentclass[11pt,a4paper]{report}
 
-\usepackage[margin=1in]{geometry}
+\usepackage[margin=1.4in]{geometry}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 
@@ -9,6 +9,7 @@
 \usepackage{graphicx}
 \usepackage{dirtree}
 \usepackage{fancyhdr}
+\usepackage{tocloft}
 
 \usepackage[
     colorlinks=true,
@@ -17,13 +18,31 @@
     citecolor=blue!70!black
 ]{hyperref}
 
+\renewcommand{\cftchapleader}{\cftdotfill{\cftdotsep}}
+\renewcommand{\tocloftpagestyle}{empty}
+
+\makeatletter
+\renewcommand{\maketitle}{%
+  \vspace*{2em}
+  \begin{center}
+    {\LARGE \@title \par}
+    \vskip 1.2em
+    {\large \@author \par}
+    \vskip 1.2em
+    {\normalsize \@date \par}
+  \end{center}
+  \vskip 1.5em
+}
+\makeatother
+
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\small\textit{\leftmark}}
-\fancyhead[R]{\small\textbf{Perfection is Subjective}}
+\fancyhead[R]{\small\textbf{Chatmad Developer Docs}}
 \fancyfoot[C]{\thepage}
 \renewcommand{\headrulewidth}{0.4pt}
 \renewcommand{\footrulewidth}{0pt}
+\renewcommand{\chaptermark}[1]{\markboth{#1}{}}
 
 \fancypagestyle{plain}{
     \fancyhf{}
@@ -40,13 +59,14 @@
     commentstyle=\color{gray}
 }
 
-\title{\textbf{Chatmad Developer Docs}}
+\title{Chatmad Developer Docs}
 \author{Muhammad Ali}
-\date{\today}
+\date{Revision 1, 2026-12-12 \hspace{2em} Last updated: \today}
 
 \begin{document}
 
 \maketitle
+\thispagestyle{empty}
 \tableofcontents
 \newpage
 
@@ -89,12 +109,14 @@ Click any component below to jump directly to its setup guide in Chapter~\ref{ch
 make a pr or push if u got access. Ensure changes align with Section~\ref{sec:objectives}.
 
 \chapter{Getting Started}\label{chap:getting-started}
-For each of the components mentioned above, here is how you can get started:
+
+This chapter tells how you can get started with development in any of the components mentioned above.
+First, clone the repository to your computer:
 
 \begin{lstlisting}[language=bash]
-git clone <repo-url>
-# Add setup commands here
+    git clone https://github.com/Alimadcorp/chatmad.git
 \end{lstlisting}
+
 
 \section{Server}\label{sec:start-server}
 Setup for \texttt{server/}. See Chapter~\ref{chap:server} (\nameref{chap:server}) for architecture and Section~\ref{sec:pub-server} for deployment.
@@ -132,9 +154,7 @@ Uses the primitives defined in Section~\ref{sec:start-crypto}.
 \section{Endpoints}\label{sec:srv-endpoints}
 Consumed by the clients in Chapter~\ref{chap:client} (specifically Section~\ref{sec:cli-endpoints}).
 
-% ==========================================
 \chapter{Client}\label{chap:client}
-% ==========================================
 
 \section{Introduction}\label{sec:cli-intro}
 Architecture for \texttt{app/}, \texttt{desktop/}, \texttt{tui/}, and \texttt{web/}.
@@ -147,9 +167,7 @@ Connects to the routes defined in Section~\ref{sec:srv-endpoints}.
 
 \section{Features}\label{sec:cli-features}
 
-% ==========================================
 \chapter{Publishing}\label{chap:publishing}
-% ==========================================
 
 \section{Server}\label{sec:pub-server}
 Deployment for \texttt{server/} (local setup in Section~\ref{sec:start-server}).
