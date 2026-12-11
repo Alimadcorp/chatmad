@@ -1,0 +1,172 @@
+\documentclass[11pt,a4paper]{report}
+
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{graphicx}
+\usepackage{dirtree}
+\usepackage{fancyhdr}
+
+\usepackage[
+    colorlinks=true,
+    linkcolor=black!70!black,
+    urlcolor=blue!70!black,
+    citecolor=blue!70!black
+]{hyperref}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textit{\leftmark}}
+\fancyhead[R]{\small\textbf{Perfection is Subjective}}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\fancypagestyle{plain}{
+    \fancyhf{}
+    \fancyfoot[C]{\thepage}
+    \renewcommand{\headrulewidth}{0pt}
+}
+
+\lstset{
+    basicstyle=\ttfamily\small,
+    backgroundcolor=\color{gray!10},
+    frame=single,
+    breaklines=true,
+    keywordstyle=\color{blue},
+    commentstyle=\color{gray}
+}
+
+\title{\textbf{Perfection is Subjective}}
+\author{Muhammad Ali}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+\tableofcontents
+\newpage
+
+\chapter{Introduction}\label{chap:intro}
+
+\section{Preface}\label{sec:preface}
+preface goes here.
+
+\section{Overview}\label{sec:overview}
+the overview of \texttt{chatmad} and how its components interact across Chapter~\ref{chap:server} (\nameref{chap:server}) and Chapter~\ref{chap:client} (\nameref{chap:client}).
+
+\section{Objectives}\label{sec:objectives}
+\begin{enumerate}
+    \item\label{obj:first} heheh
+    \item\label{obj:second} heheh (builds on Objective~\ref{obj:first})
+\end{enumerate}
+
+\chapter{Codebase}\label{chap:codebase}
+
+\section{Directory Structure}\label{sec:dir-structure}
+Click any component below to jump directly to its setup guide in Chapter~\ref{chap:getting-started}:
+
+\dirtree{%
+.1 chatmad/.
+.2 \hyperref[sec:start-mobile]{app/} (Mobile client --- see Section~\ref{sec:start-mobile}).
+.2 \hyperref[sec:start-desktop]{desktop/} (Desktop client --- see Section~\ref{sec:start-desktop}).
+.2 docs/.
+.2 research/.
+.2 \hyperref[sec:start-server]{server/} (Backend API --- see Section~\ref{sec:start-server} \& Chapter~\ref{chap:server}).
+.2 \hyperref[sec:start-homepage]{site/} (Homepage --- see Section~\ref{sec:start-homepage}).
+.2 \hyperref[sec:start-tui]{tui/} (Terminal UI --- see Section~\ref{sec:start-tui}).
+.2 \hyperref[sec:start-web]{web/} (Web app --- see Section~\ref{sec:start-web}).
+.2 README.md.
+.2 SECURITY.md.
+.2 LICENSE.
+.2 .gitignore.
+}
+
+\section{Contribution}\label{sec:contribution}
+make a pr or push if u got access. Ensure changes align with Section~\ref{sec:objectives}.
+
+\chapter{Getting Started}\label{chap:getting-started}
+For each of the components mentioned above, here is how you can get started:
+
+\begin{lstlisting}[language=bash]
+git clone <repo-url>
+# Add setup commands here
+\end{lstlisting}
+
+\section{Server}\label{sec:start-server}
+Setup for \texttt{server/}. See Chapter~\ref{chap:server} (\nameref{chap:server}) for architecture and Section~\ref{sec:pub-server} for deployment.
+
+\section{Mobile App}\label{sec:start-mobile}
+Setup for \texttt{app/}. See Chapter~\ref{chap:client} (\nameref{chap:client}) for client details and Section~\ref{sec:pub-mobile} for release builds.
+
+\section{Desktop App}\label{sec:start-desktop}
+Setup for \texttt{desktop/}. See Chapter~\ref{chap:client} (\nameref{chap:client}) for client details and Section~\ref{sec:pub-desktop} for packaging.
+
+\section{Terminal UI}\label{sec:start-tui}
+Setup for \texttt{tui/}. See Chapter~\ref{chap:client} (\nameref{chap:client}) for client details and Section~\ref{sec:pub-tui} for publishing.
+
+\section{Web App}\label{sec:start-web}
+Setup for \texttt{web/}. See Chapter~\ref{chap:client} (\nameref{chap:client}) for client details and Section~\ref{sec:pub-web} for deployment.
+
+\section{Homepage}\label{sec:start-homepage}
+Setup for \texttt{site/}. See Section~\ref{sec:pub-homepage} for deployment.
+
+\section{Cryptography}\label{sec:start-crypto}
+Shared cryptography between Chapter~\ref{chap:server} (\nameref{chap:server}) and Chapter~\ref{chap:client} (\nameref{chap:client}), fulfilling Objective~\ref{obj:first}.
+
+\chapter{Server}\label{chap:server}
+
+\section{Introduction}\label{sec:srv-intro}
+Backend overview for \texttt{server/} (setup in Section~\ref{sec:start-server}).
+
+\section{Format}\label{sec:srv-format}
+
+\section{Objects}\label{sec:srv-objects}
+
+\section{Authentication}\label{sec:srv-auth}
+Uses the primitives defined in Section~\ref{sec:start-crypto}.
+
+\section{Endpoints}\label{sec:srv-endpoints}
+Consumed by the clients in Chapter~\ref{chap:client} (specifically Section~\ref{sec:cli-endpoints}).
+
+% ==========================================
+\chapter{Client}\label{chap:client}
+% ==========================================
+
+\section{Introduction}\label{sec:cli-intro}
+Architecture for \texttt{app/}, \texttt{desktop/}, \texttt{tui/}, and \texttt{web/}.
+
+\section{Objectives}\label{sec:cli-objectives}
+Mapped to Objective~\ref{obj:first} and Objective~\ref{obj:second}.
+
+\section{Endpoints}\label{sec:cli-endpoints}
+Connects to the routes defined in Section~\ref{sec:srv-endpoints}.
+
+\section{Features}\label{sec:cli-features}
+
+% ==========================================
+\chapter{Publishing}\label{chap:publishing}
+% ==========================================
+
+\section{Server}\label{sec:pub-server}
+Deployment for \texttt{server/} (local setup in Section~\ref{sec:start-server}).
+
+\section{Mobile App}\label{sec:pub-mobile}
+Release pipeline for \texttt{app/} (local setup in Section~\ref{sec:start-mobile}).
+
+\section{Desktop App}\label{sec:pub-desktop}
+Distribution for \texttt{desktop/} (local setup in Section~\ref{sec:start-desktop}).
+
+\section{Terminal UI}\label{sec:pub-tui}
+Release workflow for \texttt{tui/} (local setup in Section~\ref{sec:start-tui}).
+
+\section{Web App}\label{sec:pub-web}
+Production build for \texttt{web/} (local setup in Section~\ref{sec:start-web}).
+
+\section{Homepage}\label{sec:pub-homepage}
+Static hosting for \texttt{site/} (local setup in Section~\ref{sec:start-homepage}).
+
+\end{document}
