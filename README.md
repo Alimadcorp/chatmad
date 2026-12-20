@@ -10,9 +10,10 @@ this repository contains:
 .
 ├── app
 ├── desktop
-├── cli
+├── tui
 ├── server
 ├── web
+├── site
 ├── docs
 ├── research
 ├── LICENSE
@@ -24,13 +25,15 @@ this repository contains:
 
 `desktop` contains the Rust standalone desktop app for Windows & Linux
 
-`cli` contains the terminal-user-interface client written in Rust/GO
-
-`web` contains the entire web client written in HTML
+`tui` contains the terminal-user-interface client written in Rust/GO
 
 `server` handles forwarding and data storage, built with Rust, database: SpacetimeDB (and sqlite on self-hosted solutions). All communication is exposed by websocket
 
-`docs` contains the Nuxt/Next web app to serve as a homepage for chatmad
+`web` contains the entire web client written in HTML
+
+`site` contains the Nuxt/Next web app to serve as a homepage for chatmad
+
+`docs` contains the cryptographic spec, and the rest of documentation written in TeX
 
 `research` contains a collection of external resources i used to study the Signal protocol
 
