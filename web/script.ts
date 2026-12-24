@@ -2,8 +2,8 @@
 // manages server creation, selection and site-level tasks
 
 // imports
-import { Client } from "./client";
-import type { Config } from "./client";
+import { Client } from "./client.js";
+import type { Config } from "./client.js";
 
 const createClient = async (config: Config) => {
   const client = new Client(config);
