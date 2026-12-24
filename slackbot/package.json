@@ -1,0 +1,18 @@
+{
+  "name": "slackbot",
+  "version": "1.0.0",
+  "description": "irrelevant | this folder contains a slackbot that notifies in a private slack channel when commits are made, devlogs are posted, and forwards announcements to other channels",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@slack/web-api": "^8.10.0",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0"
+  }
+}
