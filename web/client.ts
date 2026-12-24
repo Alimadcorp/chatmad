@@ -6,22 +6,30 @@ type Server = {
   address: string;
   port: number;
   title: string;
-  motd: string;
-  icon: string;
+  motd?: string;
+  icon?: string;
 };
+
+enum ConnectionState { Disconnected, Connected, Connecting, Reconnecting, Error };
+
+enum MessageState { Pending, Sent, Delivered, Read, Failed };
+
+enum TransactionType { Message, MessageEdit, MessageReact, MessageUnreact, MessageDelete, PushProfile, PushStatus, PushTyping, ReadReceipt };
+
+enum TransactionState { Pending, Sent, Failed };
 
 export type Config = {
   server: Server;
   root: HTMLElement;
 };
 
-type Result =
-  | { success: true }
+type Result<T = void> =
+  | { success: true; data: T }
   | { success: false; err: unknown };
 
 type Status = {
   text: string;
-  expiry: Date;
+  expiry?: Date;
   lastUpdated: Date;
 }
 
@@ -32,22 +40,40 @@ type Reaction = {
   sender: number; // user who added the reaction
 }
 
+type Attachment = {
+  aid: number;
+  url: string;
+  name: string;
+  mimeType: string;
+  size: number;
+};
+
 type Message = { // this is a decrypted & decoded message that'll be rendered
   id: number;
+  nonce?: string; // local message id to avoid duping
   text: string;
   timestamp: Date; // time when it was received by server
   lstamp: Date; // local time of the sender when sending message, used to retain message order
   sender: number; // uid
+  replyTo?: number; // message id
   reactions: Reaction[];
+  attachments?: Attachment[];
   mentions: number[]; // list of uids being mentioned
+  editedAt?: Date;
+  deleted?: boolean;
+  pinned?: boolean;
+  state: MessageState;
 }
 
 type Transaction = {
+  id: number;
+  type: TransactionType;
+  state: TransactionState;
   payload: string;
-  context: number; // the chat that this transaction is bound to
-  timestamp: Date; // time the transaction was received by server
-  lstamp: Date; // time the transaction was received/is being sent by me
-}
+  context: number; // the chat this Transaction is bound to
+  timestamp: Date; // server time
+  lstamp: Date; // local time
+};
 
 enum ChatType {
   DM, Group, Space
@@ -98,6 +124,15 @@ type Chat =
   | { type: ChatType.Group; bound: Group }
   | { type: ChatType.Space; bound: Space };
 
+type Role = {};
+
+type User = {
+  uid: number;
+  role: Role;
+  joined: Date;
+  muted?: boolean;
+};
+  
 type Account = {
   id: number;
   username: string;
@@ -125,7 +160,7 @@ export class Client {
   }
 
   async connect(): Promise<Result> {
-    return { success: true };
+    return { success: true, data: undefined };
     // return { success: false, err };
   }
 }
