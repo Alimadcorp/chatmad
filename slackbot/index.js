@@ -65,7 +65,7 @@ async function getSlackDisplayName(userId) {
 }
 
 async function forwardToN8n(displayName, message) {
-  const formatted = `*${displayName}: * ${message}`;
+  const formatted = `*${displayName}:* ${message}`;
   await fetch(process.env.N8N_WEBHOOK_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
