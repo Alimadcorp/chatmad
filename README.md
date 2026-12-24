@@ -61,7 +61,7 @@ i know, some of it sounds like a lot but I have high hopes for this project, and
 
 ## ai disclosure
 
-every letter of source code in this repository corresponds to one keyboard key click. help from ai and many other digital resources was taken during research and while trying to understand stuff
+help from ai and many other digital resources was taken during research and while trying to understand stuff
 
 ## contributing
 
