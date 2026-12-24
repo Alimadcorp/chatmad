@@ -12,13 +12,13 @@ this repository contains:
 .
 ├── app
 ├── desktop
-├── tui
-├── server
-├── web
-├── site
 ├── docs
-├── slackbot
 ├── research
+├── server
+├── site
+├── slackbot
+├── tui
+├── web
 ├── LICENSE
 ├── SECURITY.md
 └── README.md
@@ -28,19 +28,19 @@ this repository contains:
 
 `desktop` contains the Rust/C++ standalone desktop app for Windows & Linux
 
-`tui` contains the terminal-user-interface client written in Rust/GO
+`docs` contains the cryptographic spec, and the rest of documentation written in TeX
+
+`research` contains a collection of external resources i used to study the Signal protocol
 
 `server` handles forwarding and data storage, built with Rust, database: SpacetimeDB (and sqlite on self-hosted solutions). All communication is exposed by websocket
 
-`web` contains the entire web client written in HTML, CSS, and TS
-
-`site` contains the Nuxt/Next web app to serve as a homepage for chatmad
-
-`docs` contains the cryptographic spec, and the rest of documentation written in TeX
+`site` contains the NuxtJS web app to serve as a homepage for chatmad
 
 `slackbot` irrelevant | contains a slackbot that notifies in a private slack channel when commits are made, devlogs are posted, and forwards announcements to other channels
 
-`research` contains a collection of external resources i used to study the Signal protocol
+`tui` contains the terminal-user-interface client written in Rust/GO
+
+`web` contains the entire web client written in HTML, CSS, and TS
 
 ## cryptographic design
 
