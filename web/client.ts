@@ -8,6 +8,7 @@ type Server = {
   title: string;
   motd?: string;
   icon?: string;
+  state: ConnectionState;
 };
 
 enum ConnectionState { Disconnected, Connected, Connecting, Reconnecting, Error };
@@ -132,18 +133,27 @@ type User = {
   joined: Date;
   muted?: boolean;
 };
-  
-type Account = {
+
+type Session = {
+  token: string;
+  refreshToken: string;
+  did: number; // device id
+  renewAt?: Date;
+};
+
+export type Account = {
   id: number;
   username: string;
   displayName: string;
-  status: Status;
-  pfp: string;
+  status?: Status;
+  pfp?: string;
   lastUpdated: Date;
+  session?: Session;
+  blocked: number[];
   outgoing: Transaction[];
   incoming: Transaction[];
   chats: Chat[];
-};
+}
 
 type Usermap = {
 
