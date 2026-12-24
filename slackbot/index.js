@@ -117,7 +117,7 @@ app.post('/api/github', async (req, res) => {
             elements: [
               {
                 type: 'mrkdwn',
-                text: `*+${added}* added  |  *-${removed}* removed  |  *${netStr}* net change`
+                text: `*${added}* added  |  *${removed}* removed  |  *${netStr}* net change`
               }
             ]
           }
