@@ -15,6 +15,7 @@ this repository contains:
 ├── web
 ├── site
 ├── docs
+├── slackbot
 ├── research
 ├── LICENSE
 ├── SECURITY.md
@@ -29,11 +30,13 @@ this repository contains:
 
 `server` handles forwarding and data storage, built with Rust, database: SpacetimeDB (and sqlite on self-hosted solutions). All communication is exposed by websocket
 
-`web` contains the entire web client written in HTML
+`web` contains the entire web client written in HTML, CSS, and TS
 
 `site` contains the Nuxt/Next web app to serve as a homepage for chatmad
 
 `docs` contains the cryptographic spec, and the rest of documentation written in TeX
+
+`slackbot` irrelevant | contains a slackbot that notifies in a private slack channel when commits are made, devlogs are posted, and forwards announcements to other channels
 
 `research` contains a collection of external resources i used to study the Signal protocol
 
@@ -51,7 +54,9 @@ this is a project by me, [Muhammad Ali](https://alimad.co), the idea for this or
 
 ## ysws
 
-this project would be shipped to [phantom.hackclub.com](https://phantom.hackclub.com)
+this project would be shipped to [voyage.hackclub.com](https://voyage.hackclub.com)
+
+and we'll also apply to [fellows.hackclub.com](https://fellows.hackclub.com)
 
 ## are you stupid?   
 
