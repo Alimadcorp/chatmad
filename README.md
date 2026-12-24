@@ -2,6 +2,8 @@
 
 join [#chatmad](https://hackclub.enterprise.slack.com/archives/C0CNP3VEV4H) on Slack!
 
+view the project on [voyage](https://voyage.hackclub.com/projects/1586)
+
 objectives: a lightweight, post-quantum & post-compromise secure, serverless, scalable, self-hostable, powerful and yet convinient app
 
 this repository contains:
@@ -24,7 +26,7 @@ this repository contains:
 
 `app` contains the Flutter application for Android and iOS
 
-`desktop` contains the Rust standalone desktop app for Windows & Linux
+`desktop` contains the Rust/C++ standalone desktop app for Windows & Linux
 
 `tui` contains the terminal-user-interface client written in Rust/GO
 
