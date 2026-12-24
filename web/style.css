@@ -1,0 +1,30 @@
+:root {
+    --primary: #7cd9f8;
+    --background: #111111;
+}
+
+body, html {
+    margin: 0;
+    height: 100dvh;
+    background: var(--background);
+    color: var(--primary);
+}
+
+::selection {
+    
+}
+
+* {
+    --webkit-tap-highlight: transparent;
+}
+
+#app {
+    margin: 0 auto;
+    text-align: center;
+    height: 100%;
+    overflow: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
