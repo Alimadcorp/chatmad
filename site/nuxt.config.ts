@@ -41,5 +41,16 @@ export default defineNuxtConfig({
     families: [
       { name: 'Sour Gummy', provider: 'google' }
     ]
+  },
+  $development: {
+    nitro: {
+      publicAssets: [
+        {
+          baseURL: '/app',
+          dir: '../web',
+          maxAge: 0
+        }
+      ]
+    }
   }
 })
