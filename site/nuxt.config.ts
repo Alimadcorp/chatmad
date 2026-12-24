@@ -1,3 +1,6 @@
+import fs from 'node:fs'
+import path from 'node:path'
+
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   modules: [
@@ -42,15 +45,31 @@ export default defineNuxtConfig({
       { name: 'Sour Gummy', provider: 'google' }
     ]
   },
-  $development: {
-    nitro: {
-      publicAssets: [
-        {
-          baseURL: '/app',
-          dir: '../web',
-          maxAge: 0
+
+  vite: {
+    plugins: [
+      {
+        name: 'dev-web-app',
+        configureServer(server) {
+          const webDir = path.resolve(process.cwd(), '../web')
+          server.middlewares.use((req, res, next) => {
+            const url = req.url?.split('?')[0]
+            if (url === '/app') {
+              res.writeHead(302, { Location: '/app/' }).end()
+              return
+            }
+            if (url?.startsWith('/app/')) {
+              const file = path.join(webDir, url === '/app/' ? 'index.html' : url.slice(5))
+              if (file.startsWith(webDir) && fs.existsSync(file) && fs.statSync(file).isFile()) {
+                res.setHeader('Content-Type', Bun.file(file).type)
+                fs.createReadStream(file).pipe(res)
+                return
+              }
+            }
+            next()
+          })
         }
-      ]
-    }
+      }
+    ]
   }
 })
