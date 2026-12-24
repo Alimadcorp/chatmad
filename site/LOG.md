@@ -29,7 +29,7 @@ parameters: channel, pwd?
         "channel": "comments:chatmad-blog-1",
         "country": ".",
         "status": "OK",
-        "text": "hii",
+        "text": "hiii",
         "time": "2026-12-08T18:09:20.339Z"
     }
 ]
