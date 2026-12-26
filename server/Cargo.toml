@@ -4,11 +4,10 @@ version = "0.1.0"
 edition = "2021"
 
 [dependencies]
-axum =  { version = "0.8", features = ["ws"]}
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "tokio", "ws"] }
 tokio = { version = "1", features = ["net", "rt-multi-thread", "macros", "sync"] }
-serde = { version = "1.0.230", default-features = false, features = ["derive"] }
+serde = { version = "1", default-features = false, features = ["derive"] }
 serde_json = { version = "1", default-features = false, features = ["alloc"] }
-
 
 [profile.release]
 opt-level = "z"
