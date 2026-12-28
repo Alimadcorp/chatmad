@@ -77,4 +77,168 @@
 
 /* The Chat will begin yaaaaaaaaaaaaan */
 
+.chat-window {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+
+}
+
+.chat-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 24px;
+  border-bottom: 1px solid #292631;
+  
+}
+
+.chat-header div:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+}
+
+.chat-header small {
+  color: #9993a8;
+  font-size: 12px;
+
+}
+
+.messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+}
+
+.no-messages {
+  margin: auto;
+  color: #9993a8;
+
+}
+
+.message-row { display: flex; }
+
+.message-row.sent { justify-content: flex-end; }
+
+.message-bubble {
+  max-width: 70%;
+  padding: 11px 14px;
+  border-radius: 14px 14px 3px 14px;
+  background: #7044b8;
+  color: white;
+  overflow-wrap: anywhere;
+
+}
+
+.message-bubble p { margin: 0 0 6px; }
+
+.message-bubble small { 
+  display: block;
+  text-align: right;
+  font-size: 11px;
+  opacity: 0.75;
+
+}
+
+.message-composer {
+  display: flex;
+  gap: 12px;
+  padding: 18px 24px;
+  border-top: 1px solid #292631;
+
+}
+
+.meassge-composer input {
+  flex: 1;
+  min-width: 0;
+  padding: 13px 16px;
+  border: 1px solid #383342;
+  border-radius: 10px;
+  outline: none;
+  background: #17151e;
+  color: #f3f0fa;
+
+}
+
+.message-composer input:focus { border-color: #8755d6; }
+
+.message-composer button {
+  padding: 0 22px;
+  border: none;
+  border-radius: 10px;
+  background: #7044b8;
+  color: white;
+  font-weight: 600;
+
+}
+
+.message-composer button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+
+}
+
+/* conversation cards */
+
+.conversation {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #292631;
+  border-radius: 14px;
+  background: #17151e;
+  color: #f3f0fa;
+  text-align: left;
+  appearance: none;
+  transition: background 0.2s ease, border-color 0.2s ease;
+
+}
+
+.conversation-hover {
+  background: #211c2b;
+  border-color: #7044b8;
+
+}
+
+.conversation .avatar { flex-shrink: 0; }
+
+.conversation-info { 
+  flex: 1;
+  min-width: 0;
+
+}
+
+.conversation-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+
+}
+
+.conversation-top small { color: #928ba1; }
+
+.conversatiom-info p {
+  margin: 6px 0 0;
+  color: #a9a3b5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  
+}
+
+
+
+
+
 
