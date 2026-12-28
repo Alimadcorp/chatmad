@@ -4,7 +4,7 @@ this folder contains contains the NuxtJS web app to serve as a homepage for chat
 
 ## setup
 
-Make sure to install the dependencies:
+Make sure to install the dependencies
 
 ```bash
 npm install
