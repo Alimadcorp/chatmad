@@ -1,18 +1,28 @@
-use chrono::Local;
-use cursive::{
-    align::HAlign,
-    event::Key,
-    theme::{BaseColor, BorderStyle, Color, Palette, PaletteColor, Theme},
-    traits::*,
-    views::{Dialog, DummyView, EditView, LinearLayout, Panel, ScrollView, TextView},
-    Cursive,
-};
 
+use chrono::Local;
+use crossterm::{
+    event::{self, Event, KeyCode, KeyEventKind, KeyModifiers},
+    execute,
+    terminal::{disable_raw_mode, enable_raw_mode, EnterAlternateScreen, LeaveAlternateScreen},
+};
 use futures_util::{SinkExt, StreamExt};
-use std::{env, error::Error};
+use ratatui::{
+    backend::CrosstermBackend,
+    layout::{Constraint, Direction, Layout},
+    style::{Color, Modifier, Style},
+    text::{Line, Text},
+    widgets::{Block, Borders, Paragraph, Wrap},
+    Terminal,
+};
+use serde::{Deserialize, Serialize};
+use std::{
+    env,
+    error::Error,
+    io,
+    time::Duration,
+};
 use tokio::sync::mpsc;
 use tokio_tungstenite::{connect_async, tungstenite::Message};
-use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct ChatMessage {
@@ -22,144 +32,102 @@ struct ChatMessage {
     message_type: String,
 }
 
+struct App {
+    username: String,
+    input: String,
+    messages: Vec<String>,
+    scroll: u16,
+    auto_scroll: bool,
+}
+
+impl App {
+    fn new(username: String) -> Self {
+        Self {
+            username,
+            input: String::new(),
+            messages: Vec::new(),
+            scroll: 0,
+            auto_scroll: true,
+        }
+    }
+
+    fn add_message(&mut self, message: String) {
+        self.messages.push(message);
+        self.auto_scroll = true;
+    }
+
+    fn clear_messages(&mut self) {
+        self.messages.clear();
+        self.scroll = 0;
+        self.auto_scroll = true;
+    }
+}
+
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn Error>> {
-    // fetch the username from args
-    // cargo run -bin client <Username>
     let username = env::args()
         .nth(1)
-        .expect("Please provide a username like: ./client <Username>");
+        .expect("Please provide a username: cargo run --bin client <Username>");
 
-    // create cursive runnable
-    let mut siv = cursive::default();
-    siv.set_theme(create_theme());
-
-    // header to display usnm
-    let head = TextView::new(format!(
-        r#"Chatmad - User: {} - Time: {}"#,
-        username,
-        Local::now().format("%H:%M:%S")
-    ))
-    .style(Color::Light(BaseColor::Green))
-    .h_align(HAlign::Center);
-
-    // message area with scrollable text view
-    let messages = TextView::new("")
-        .with_name("messages")
-        .min_height(20)
-        .scrollable();
-    let messages = ScrollView::new(messages)
-        .scroll_strategy(cursive::view::ScrollStrategy::StickToBottom)
-        .min_width(60)
-        .full_width();
-
-    // todo: input textarea
-    let input = EditView::new()
-        .on_submit(move |s, text| send_message(s, text.to_string()))
-        .with_name("input")
-        .max_height(3)
-        .min_width(50)
-        .full_width();
-
-    // help text
-    let help = TextView::new("Esc: Quit | Enter to send | Commands: /help /clear /quit")
-        .style(Color::Dark(BaseColor::White));
-
-    // layout
-    let layout = LinearLayout::vertical()
-        .child(Panel::new(head))
-        .child(
-            Dialog::around(messages)
-                .title("Messages")
-                .title_position(HAlign::Center)
-                .full_width(),
-        )
-        .child(
-            Dialog::around(input)
-                .title("Message")
-                .title_position(HAlign::Center)
-                .full_width(),
-        )
-        .child(Panel::new(help).full_width());
-
-    // centered layout
-    let centered_layout = LinearLayout::horizontal()
-        .child(DummyView.full_width())
-        .child(layout)
-        .child(DummyView.full_width());
-
-    // finally add it as a fullscreen layer
-    siv.add_fullscreen_layer(centered_layout);
-    siv.focus_name("input").unwrap(); // focus on input
-
-    // input bindings!
-    siv.add_global_callback(Key::Esc, |s| s.quit()); // esc to quit
-    siv.add_global_callback('/', |s| {
-        s.call_on_name("input", |view: &mut EditView| {
-            view.set_content("/");
-        })
-        .expect("error")
-    }); // insert / in input
-
-    // Connect to the axum webSocket server
-
-    // Connect to the Axum WebSocket server
-    let (ws_stream, _) = connect_async("ws://127.0.0.1:6789/ws").await?;
-
-    println!("Connected to Chatmad Server!");
+    // Connect to the WebSocket server.
+    let (ws_stream, _) =
+        connect_async("ws://127.0.0.1:6789/ws").await?;
 
     let (mut ws_writer, mut ws_reader) = ws_stream.split();
 
-    // Channel for sending messages from Cursive to WebSocket
+    // Channel for outgoing messages.
     let (tx, mut rx) = mpsc::unbounded_channel::<String>();
 
-    // Store sender and username for send_message()
-    siv.set_user_data((tx, username.clone()));
+    // Channel for incoming messages.
+    let (incoming_tx, mut incoming_rx) =
+        mpsc::unbounded_channel::<String>();
 
-    // Handle outgoing messages
+    // WebSocket writer task.
     tokio::spawn(async move {
-        while let Some(text) = rx.recv().await {
-            if ws_writer.send(Message::Text(text.into())).await.is_err() {
+        while let Some(message) = rx.recv().await {
+            if ws_writer
+                .send(Message::Text(message.into()))
+                .await
+                .is_err()
+            {
                 break;
             }
         }
     });
 
-    // Handle incoming messages
-    let sink = siv.cb_sink().clone();
-
+    // WebSocket reader task.
     tokio::spawn(async move {
         while let Some(result) = ws_reader.next().await {
             match result {
-                  Ok(Message::Text(text)) => {
-                    match serde_json::from_str::<ChatMessage>(&text){
-                         Ok(chat_message) => {
+                Ok(Message::Text(text)) => {
+                    match serde_json::from_str::<ChatMessage>(&text) {
+                        Ok(chat_message) => {
                             let formatted = format!(
-                                "\n[{}] {}: {}",
+                                "[{}] {}: {}",
                                 chat_message.timestamp,
                                 chat_message.username,
                                 chat_message.content
                             );
-                            if sink
-                            .send(Box::new(move |siv: &mut Cursive| {
-                                siv.call_on_name("messages", |view: &mut TextView| {
-                                    view.append(formatted);
-                                });
-                            }))
-                            .is_err(){ break; }
 
-                         }
-                         Err(error) => {
-                            eprintln!("Invalid message recieved:  {error}");
-                         }
+                            if incoming_tx.send(formatted).is_err() {
+                                break;
+                            }
+                        }
+
+                        Err(error) => {
+                            let _ = incoming_tx.send(format!(
+                                "[System] Invalid message: {error}"
+                            ));
+                        }
                     }
-                  }
-                
+                }
 
                 Ok(Message::Close(_)) => break,
 
                 Err(error) => {
-                    eprintln!("WebSocket error: {error}");
+                    let _ = incoming_tx.send(format!(
+                        "[System] WebSocket error: {error}"
+                    ));
                     break;
                 }
 
@@ -167,77 +135,219 @@ async fn main() -> Result<(), Box<dyn Error>> {
             }
         }
     });
-    // update the ui
-    siv.run();
-    // close and exit the writer gracefully
 
-    return Ok(());
+    let mut app = App::new(username);
+
+    // Initialize terminal.
+    enable_raw_mode()?;
+    let mut stdout = io::stdout();
+    execute!(stdout, EnterAlternateScreen)?;
+
+    let backend = CrosstermBackend::new(stdout);
+    let mut terminal = Terminal::new(backend)?;
+
+    // Run the application.
+    let result = run_app(&mut terminal, &mut app, &tx, &mut incoming_rx).await;
+
+    // Restore terminal.
+    disable_raw_mode()?;
+    execute!(
+        terminal.backend_mut(),
+        LeaveAlternateScreen
+    )?;
+    terminal.show_cursor()?;
+
+    result
 }
 
-// send message implementation through WebSocket
-fn send_message(siv: &mut Cursive, msg: String) {
-    let msg = msg.trim().to_string();
-    if msg.is_empty() {
-        return;
-    }
+async fn run_app(
+    terminal: &mut Terminal<CrosstermBackend<io::Stdout>>,
+    app: &mut App,
+    tx: &mpsc::UnboundedSender<String>,
+    incoming_rx: &mut mpsc::UnboundedReceiver<String>,
+) -> Result<(), Box<dyn Error>> {
+    loop {
+        // Receive incoming messages.
+        while let Ok(message) = incoming_rx.try_recv() {
+            app.add_message(message);
+        }
 
-    match msg.as_str() {
-        "/help" => {
-            siv.call_on_name("messages", |view: &mut TextView| {
-                view.append(
-                    "\n=== Commands ===\n\
-                    /help - Show commands\n\
-                    /clear - Clear messages\n\
-                    /quit - Exit the chat\n\n",
+        // Draw the interface.
+        terminal.draw(|frame| {
+            let area = frame.area();
+
+            let chunks = Layout::default()
+                .direction(Direction::Vertical)
+                .constraints([
+                    Constraint::Length(3),
+                    Constraint::Min(5),
+                    Constraint::Length(3),
+                    Constraint::Length(1),
+                ])
+                .split(area);
+
+            // Header.
+            let header = Paragraph::new(format!(
+                " Chatmad | User: {} | Time: {} ",
+                app.username,
+                Local::now().format("%H:%M:%S")
+            ))
+            .style(
+                Style::default()
+                    .fg(Color::Green)
+                    .add_modifier(Modifier::BOLD),
+            )
+            .block(
+                Block::default()
+                    .borders(Borders::ALL)
+                    .title(" CHATMAD "),
+            );
+
+            frame.render_widget(header, chunks[0]);
+
+            // Messages.
+            let message_text = Text::from(
+                app.messages
+                    .iter()
+                    .map(|message| Line::from(message.clone()))
+                    .collect::<Vec<_>>(),
+            );
+
+            let message_area_height = chunks[1].height.saturating_sub(2);
+
+            let max_scroll = app
+                .messages
+                .len()
+                .saturating_sub(message_area_height as usize)
+                as u16;
+
+            if app.auto_scroll {
+                app.scroll = max_scroll;
+            }
+
+            let messages = Paragraph::new(message_text)
+                .wrap(Wrap { trim: false })
+                .scroll((app.scroll, 0))
+                .block(
+                    Block::default()
+                        .borders(Borders::ALL)
+                        .title(" Messages "),
                 );
-            });
-        }
 
-        "/clear" => {
-            siv.call_on_name("messages", |view: &mut TextView| {
-                view.set_content("");
-            });
-        }
+            frame.render_widget(messages, chunks[1]);
 
-        "/quit" => {
-            siv.quit();
-            return;
-        }
+            // Input.
+            let input = Paragraph::new(app.input.as_str())
+                .style(Style::default().fg(Color::White))
+                .block(
+                    Block::default()
+                        .borders(Borders::ALL)
+                        .title(" Message "),
+                );
 
-        _ => {
-            let (sender, username) = siv
-                .user_data::<(mpsc::UnboundedSender<String>, String)>()
-                .expect("WebSocket sender not found");
+            frame.render_widget(input, chunks[2]);
 
-            let text = format!("{}: {}", username, msg);
+            // Footer.
+            let footer = Paragraph::new(
+                " Enter: Send | ↑↓: Scroll | Esc: Quit | /help /clear /quit",
+            )
+            .style(Style::default().fg(Color::Gray));
 
-            if sender.send(text).is_err() {
-                siv.call_on_name("messages", |view: &mut TextView| {
-                    view.append("\n[System] Failed to send message.\n");
-                });
+            frame.render_widget(footer, chunks[3]);
+
+            // Position cursor inside input box.
+            frame.set_cursor_position((
+                chunks[2].x + 1 + app.input.len() as u16,
+                chunks[2].y + 1,
+            ));
+        })?;
+
+        // Handle keyboard input.
+        if event::poll(Duration::from_millis(50))? {
+            if let Event::Key(key) = event::read()? {
+                if key.kind != KeyEventKind::Press {
+                    continue;
+                }
+
+                match key.code {
+                    KeyCode::Esc => break,
+
+                    KeyCode::Char('c')
+                        if key.modifiers.contains(KeyModifiers::CONTROL) =>
+                    {
+                        break;
+                    }
+
+                    KeyCode::Enter => {
+                        let message = app.input.trim().to_string();
+
+                        if message.is_empty() {
+                            continue;
+                        }
+
+                        match message.as_str() {
+                            "/help" => {
+                                app.add_message(
+                                    "=== Commands ===".to_string(),
+                                );
+                                app.add_message(
+                                    "/help - Show commands".to_string(),
+                                );
+                                app.add_message(
+                                    "/clear - Clear messages".to_string(),
+                                );
+                                app.add_message(
+                                    "/quit - Exit chat".to_string(),
+                                );
+                            }
+
+                            "/clear" => {
+                                app.clear_messages();
+                            }
+
+                            "/quit" => break,
+
+                            _ => {
+                                let outgoing = format!(
+                                    "{}: {}",
+                                    app.username,
+                                    message
+                                );
+
+                                if tx.send(outgoing).is_err() {
+                                    app.add_message(
+                                        "[System] Failed to send message."
+                                            .to_string(),
+                                    );
+                                }
+                            }
+                        }
+
+                        app.input.clear();
+                    }
+
+                    KeyCode::Char(character) => {
+                        app.input.push(character);
+                    }
+
+                    KeyCode::Backspace => {
+                        app.input.pop();
+                    }
+
+                    KeyCode::Up => {
+                        app.auto_scroll = false;
+                        app.scroll = app.scroll.saturating_sub(1);
+                    }
+
+                    KeyCode::Down => {
+                        app.scroll = app.scroll.saturating_add(1);
+                    }
+
+                    _ => {}
+                }
             }
         }
     }
 
-    siv.call_on_name("input", |view: &mut EditView| {
-        view.set_content("");
-    });
-}
-
-fn create_theme() -> Theme {
-    // create a theme for the app
-    let mut theme = Theme::retro();
-    theme.shadow = true;
-    theme.borders = BorderStyle::Simple;
-    let mut palette = Palette::retro();
-    palette[PaletteColor::Background] = Color::Rgb(0, 0, 20);
-    palette[PaletteColor::View] = Color::Rgb(0, 0, 20);
-    palette[PaletteColor::Primary] = Color::Rgb(255, 255, 255);
-    palette[PaletteColor::Secondary] = Color::Rgb(200, 200, 200);
-    palette[PaletteColor::TitlePrimary] = Color::Rgb(20, 255, 20);
-    palette[PaletteColor::Highlight] = Color::Rgb(0, 255, 255);
-    palette[PaletteColor::HighlightInactive] = Color::Rgb(0, 128, 128);
-    palette[PaletteColor::Shadow] = Color::Rgb(0, 0, 40);
-    theme.palette = palette;
-    return theme;
+    Ok(())
 }
