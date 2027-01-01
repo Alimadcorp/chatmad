@@ -97,13 +97,13 @@ app.post('/api/github', async (req, res) => {
       const added = stats.additions || 0;
       const removed = stats.deletions || 0;
       const net = added - removed;
-      const netStr = net >= 0 ? `+${net}` : `${net}`;
+      const netStr = net == 0 ? `changed ${stats.total} lines` : `added ${net} lines`;
       const username = commit.author?.username || commit.author?.name || 'unknown';
       const firstLineMsg = (commit.message || '').split('\n')[0];
 
       await slack.chat.postMessage({
         channel: process.env.SLACK_CHANNEL_ID,
-        text: `<${commit.url}|${firstLineMsg.replace(/\n/g, '\n>')}> on \`${branch}\` added ${net} lines`,
+        text: `<${commit.url}|${firstLineMsg.replace(/\n/g, '\n>')}> on \`${branch}\` ${netStr}`,
         username: username,
         icon_url: 'https://github.com/' + username + '.png',
         blocks: [
