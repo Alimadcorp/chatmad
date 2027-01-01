@@ -103,7 +103,7 @@ app.post('/api/github', async (req, res) => {
 
       await slack.chat.postMessage({
         channel: process.env.SLACK_CHANNEL_ID,
-        text: `*${username}* committed <${commit.url}|${firstLineMsg.replace(/\n/g, '\n>')}> on \`${branch}\ (${netStr})`,
+        text: `<${commit.url}|${firstLineMsg.replace(/\n/g, '\n>')}> on \`${branch}\` added ${net} lines`,
         username: username,
         icon_url: 'https://github.com/' + username + '.png',
         blocks: [
@@ -111,7 +111,7 @@ app.post('/api/github', async (req, res) => {
             type: 'section',
             text: {
               type: 'mrkdwn',
-              text: `*${username}* committed <${commit.url}|${firstLineMsg.replace(/\n/g, '\n>')}> on \`${branch}\ (${netStr})`
+              text: `<${commit.url}|${firstLineMsg.replace(/\n/g, '\n>')}> on \`${branch}\` added ${net} lines`
             }
           }
         ]
