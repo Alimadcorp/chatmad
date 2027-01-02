@@ -66,6 +66,7 @@ docs/**
 !docs/**/*.tex
 !docs/chatmad.pdf
 !docs/README.md
+!docs/chatmad/**
 
 # web client 
 client.js
